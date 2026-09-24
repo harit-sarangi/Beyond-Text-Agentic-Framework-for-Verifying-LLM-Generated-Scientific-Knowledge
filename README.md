@@ -1,4 +1,4 @@
-# Agentic Document Extraction, Reasoning & Evaluation Framework
+# Beyond Text: An Agentic Framework for Verifying LLM-Generated Scientific Knowledge Using Multimodal Evidence
 
 An end-to-end multimodal agentic architecture designed for complex document intelligence, deep knowledge extraction, ground-truth-anchored multi-step reasoning, and strict factual consistency verification.
 
