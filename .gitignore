@@ -1,0 +1,50 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Virtual Environments
+venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+.venv/
+
+# Environment Variables and Secrets (CRITICAL)
+.env
+.env.local
+.env.*.local
+*.env
+
+# Caches and temporary directories
+.pytest_cache/
+.coverage
+htmlcov/
+.cache/
+data/.cache/
+D/
+D?/
+
+# Data and large binaries / extracted modalities
+data/raw_inputs/*
+!data/raw_inputs/.gitkeep
+data/extracted_modalities/*
+!data/extracted_modalities/.gitkeep
+data/vectara/*
+!data/vectara/.gitkeep
+
+# Logs and local reports
+logs/
+reports/
+!logs/.gitkeep
+!reports/.gitkeep
+
+# IDE and OS files
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+.DS_Store
+Thumbs.db

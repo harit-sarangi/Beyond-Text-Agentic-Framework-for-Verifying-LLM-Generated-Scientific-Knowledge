@@ -1,0 +1,602 @@
+[
+  {
+    "query_id": "vectara_afe36247",
+    "doc_id": "2405.01155v3",
+    "question": "Which molecule has a higher reward score, aripiprazole or celecoxib?",
+    "ground_truth": "Aripiprazole",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_14"
+    ],
+    "raw_source_type": "text-table",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_56e8a093",
+    "doc_id": "2405.01155v3",
+    "question": "What role do synthesis constraints play in molecule design?",
+    "ground_truth": "Synthesis constraints ensure that the designed molecules can be practically synthesized in a laboratory setting. They guide the selection of reactions and materials to create viable synthetic routes.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_30"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_a596fd52",
+    "doc_id": "2405.01155v3",
+    "question": "Why is an extensive collection of building blocks necessary for synthetic accessibility?",
+    "ground_truth": "An extensive collection is crucial because it ensures that a wide range of potential molecules can be synthesized across a large chemical space, facilitating diverse molecular design.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_9"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_3973387a",
+    "doc_id": "2405.01155v3",
+    "question": "Does any synthesis pathway have a QED value greater than 0.4?",
+    "ground_truth": "Yes, one of the synthesis pathways has a QED value of 0.48.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_30"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_35e715dc",
+    "doc_id": "2405.01155v3",
+    "question": "How does SynFlowNet improve molecule synthesizability compared to traditional methods?",
+    "ground_truth": "SynFlowNet enhances molecule synthesizability by generating molecules within a synthetically accessible chemical space using documented chemical reactions and purchasable starting materials. This approach offers greater sample diversity than fragment-based models and is more efficient than traditional Reinforcement Learning methods.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_1"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_e7836af3",
+    "doc_id": "2405.01155v3",
+    "question": "How does Enamine REAL Space contribute to experimental setups involving purchasable compounds?",
+    "ground_truth": "Enamine REAL Space provides a large catalogue of purchasable compounds that can be used in experimental setups. By utilizing a subset of these compounds, researchers can generate a significant portion of the REAL space, ensuring that generated molecules are readily available for experimentation.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_23"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_43c72135",
+    "doc_id": "2405.01155v3",
+    "question": "How does fragment-based drug discovery work?",
+    "ground_truth": "Fragment-based drug discovery involves screening small chemical compounds, known as fragments, to see if they bind effectively to biological targets. These fragments are then combined into larger molecules for potential therapeutic use.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_17"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_8c2f819a",
+    "doc_id": "2405.01155v3",
+    "question": "What is the main difference between GFlowNet and RL in synthesis-aware molecular generation?",
+    "ground_truth": "The key difference is that GFlowNet aims to maximize both performance and diversity by sampling terminal states proportionally to their reward, rather than generating the single highest-return sequence of actions like RL.",
+    "expected_modality": "text",
+    "expected_assets": [
+      "section_5"
+    ],
+    "raw_source_type": "text",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_b58781cc",
+    "doc_id": "2405.01155v3",
+    "question": "How does building block sampling contribute to the design of novel molecules?",
+    "ground_truth": "Building block sampling contributes by selecting appropriate molecular fragments or \"building blocks\" based on probabilities derived from binary Morgan fingerprints. This method helps generate diverse molecular structures that are synthetically feasible.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_1"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_979423e7",
+    "doc_id": "2405.01155v3",
+    "question": "Why is it important to consider SeH-related examples in molecular design?",
+    "ground_truth": "Considering SeH-related examples helps explore specific chemical properties or functionalities associated with selenium-hydrogen bonds, which may be relevant for certain applications or studies within chemistry or pharmacology.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_30"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_660775e4",
+    "doc_id": "2412.10243v3",
+    "question": "Which application class is considered most critical for safety and protection in industrial networks?",
+    "ground_truth": "The Safety and Protection application class is considered highly critical, with a PCP value of 6, indicating its importance in maintaining secure operations within industrial networks.",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_7"
+    ],
+    "raw_source_type": "text-table",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_5510bade",
+    "doc_id": "2412.10243v3",
+    "question": "How are emerging technologies transforming manufacturing processes in Industry 4.0?",
+    "ground_truth": "Emerging technologies like IIoT, AI, ML, Big Data analytics, and Edge computing are transforming manufacturing processes by integrating advanced digital processes that enhance efficiency, reduce costs, and improve decision-making capabilities.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_3"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_8ecb0a58",
+    "doc_id": "2412.10243v3",
+    "question": "How do condition sensors contribute to industrial automation?",
+    "ground_truth": "Condition sensors monitor machinery conditions and send data to local controllers for analysis. This helps in identifying defects or maintenance needs promptly to ensure smooth operation.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_4"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_af8938dd",
+    "doc_id": "2412.10243v3",
+    "question": "How does Time-Sensitive Networking prioritize different types of network traffic in industrial applications?",
+    "ground_truth": "Time-Sensitive Networking prioritizes network traffic using a strict priority algorithm based on Priority Code Point (PCP) values. Traffic is categorized into classes such as Background, Best effort, Excellent effort, Critical Application, Video, Voice, Internetwork Control, and Network Control. Each class is assigned a PCP value that determines its priority level for transmission.",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_2"
+    ],
+    "raw_source_type": "text-table-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_8431b20d",
+    "doc_id": "2412.10243v3",
+    "question": "How does upgrading network cables impact industrial network performance?",
+    "ground_truth": "Upgrading from 100 Mbps to 1 Gbps ethernet cables improves bandwidth, which enhances overall network performance by supporting more data-intensive applications.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_9"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_717233bc",
+    "doc_id": "2412.10243v3",
+    "question": "How does the Time Aware Shaper (TAS) ensure timely message delivery in networks?",
+    "ground_truth": "The Time Aware Shaper (TAS) ensures timely message delivery by controlling queue gates through a Gate Control List (GCL), which schedules traffic to meet specific timing requirements.",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_2"
+    ],
+    "raw_source_type": "text-table-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_2ca85e92",
+    "doc_id": "2412.10243v3",
+    "question": "Does the Gate Control List (GCL) manage queue gates for scheduled traffic?",
+    "ground_truth": "Yes, the Gate Control List (GCL) manages queue gates for scheduled traffic.",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_2"
+    ],
+    "raw_source_type": "text-table-image",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_edd92e55",
+    "doc_id": "2412.10243v3",
+    "question": "What role does the update unit play in maintaining a smart factory's operations?",
+    "ground_truth": "The update unit distributes software updates across applications in the network. This ensures that all components are running on the latest versions of their respective software for optimal performance and security.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_4"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_a927e57a",
+    "doc_id": "2412.10243v3",
+    "question": "Is there a direct connection between edge servers and cloud servers in this network setup?",
+    "ground_truth": "Yes, there is a direct connection between edge servers and cloud servers.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_3"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_e4b77df6",
+    "doc_id": "2412.10243v3",
+    "question": "What is the function of Priority Code Point (PCP) values in network traffic management?",
+    "ground_truth": "Priority Code Point (PCP) values are used to classify and prioritize network traffic into different classes, determining the order of transmission based on priority levels.",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_2"
+    ],
+    "raw_source_type": "text-table-image",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_ff28931d",
+    "doc_id": "2408.14335v2",
+    "question": "What are double $\\infty$-categories and how do they generalize strict double categories?",
+    "ground_truth": "Double $\\infty$-categories are two-dimensional structures with objects and two directions of 1-cells, serving as generalizations of strict double categories. They can be viewed as special kinds of double Segal spaces with additional completeness conditions.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_2"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_19ce7868",
+    "doc_id": "2408.14335v2",
+    "question": "How do extensions of companionships and conjunctions relate to functor double Segal spaces?",
+    "ground_truth": "Extensions of companionships and conjunctions in double Segal spaces are characterized by companionable and conjointable 2-cells. This characterization helps understand how these structures function within functor double Segal spaces.",
+    "expected_modality": "text",
+    "expected_assets": [
+      "section_0"
+    ],
+    "raw_source_type": "text",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_6566951c",
+    "doc_id": "2408.14335v2",
+    "question": "What conditions make arrows exponentiable in an $\\infty$-category with pullbacks?",
+    "ground_truth": "Arrows are considered exponentiable if they satisfy certain equivalences involving right adjoints and base changes along specific functors within an $\\infty$-category with pullbacks.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_3"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_3b42c72e",
+    "doc_id": "2408.14335v2",
+    "question": "How is the internal hom functor used in cartesian closed categories?",
+    "ground_truth": "The internal hom functor maps between presheaves and plays a crucial role in defining mappings within cartesian closed categories, particularly when dealing with exponentiable objects.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_3"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_65ca2ed3",
+    "doc_id": "2408.14335v2",
+    "question": "What are double Segal spaces and how do they relate to bisimplicial sets?",
+    "ground_truth": "Double Segal spaces are presheaves on a bisimplicial set with specific local conditions, generalizing Rezk's Segal spaces. They focus on structures, properties, and completeness conditions within these mathematical frameworks.",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_4"
+    ],
+    "raw_source_type": "text-table-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_a9e4e241",
+    "doc_id": "2408.14335v2",
+    "question": "What are some key propositions related to companion properties in double \u221e-categories?",
+    "ground_truth": "Key propositions related to companion properties include definitions that establish when certain transformations act as left adjoints or strict with conjoints within the framework of higher category theory.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_7"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_60398064",
+    "doc_id": "2408.14335v2",
+    "question": "What is a double \u221e-category in the context of higher category theory?",
+    "ground_truth": "A double \u221e-category is a structure in higher category theory that involves functors and lax natural transformations between (\u221e, 2)-categories. It includes concepts like Gray tensor products and explores properties such as completeness and companion properties.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_7"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_305265c1",
+    "doc_id": "2408.14335v2",
+    "question": "What is a characteristic of locally complete 2-fold Segal spaces in terms of generating local maps?",
+    "ground_truth": "They are generated by (Seg), (deg), and (lhc).",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_4"
+    ],
+    "raw_source_type": "text-table-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_d5aa8d2d",
+    "doc_id": "2408.14335v2",
+    "question": "What are the local objects for the subcategory $\\mathrm{Cat}^{2}(\\mathcal{S})$?",
+    "ground_truth": "Double Segal spaces",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_4"
+    ],
+    "raw_source_type": "text-table-image",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_ba40f2aa",
+    "doc_id": "2408.14335v2",
+    "question": "What role do Conduch\u00e9 fibrations play in locally cartesian closed $\\infty$-toposes?",
+    "ground_truth": "Conduch\u00e9 fibrations serve as examples highlighting properties of locally cartesian closed $\\infty$-toposes, demonstrating how universal colimits contribute to their structure.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_3"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_9d07f71a",
+    "doc_id": "2408.16004v3",
+    "question": "Can Granger causality detect instantaneous causality?",
+    "ground_truth": "No, Granger causality cannot detect instantaneous (contemporaneous) causality.",
+    "expected_modality": "text",
+    "expected_assets": [
+      "section_2"
+    ],
+    "raw_source_type": "text",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_a96d36db",
+    "doc_id": "2408.16004v3",
+    "question": "What is the \"likely\" confidence interval for greenhouse gases' contribution to warming?",
+    "ground_truth": "The \"likely\" confidence interval for greenhouse gases' contribution to warming is $\\left(0.21^{\\circ} \\mathrm{C}, 1.78^{\\circ} \\mathrm{C}\\right)$.",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_11"
+    ],
+    "raw_source_type": "text-table-image",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_497262f4",
+    "doc_id": "2408.16004v3",
+    "question": "Is there a statistically significant impact of aerosols on climate change based on their $P$-value?",
+    "ground_truth": "The table does not provide a specific $P$-value for aerosols, so statistical significance cannot be determined from this information alone.",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_11"
+    ],
+    "raw_source_type": "text-table-image",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_de27af1c",
+    "doc_id": "2408.16004v3",
+    "question": "What role does ENSO play in the relationship between global warming and extreme precipitation?",
+    "ground_truth": "ENSO (El Ni\u00f1o-Southern Oscillation) acts as an intermediary factor that can modulate the effects of global warming on extreme precipitation by influencing natural climate variability.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_5"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_dedeacd2",
+    "doc_id": "2408.16004v3",
+    "question": "During which seasons is seasonal maximum daily precipitation non-stationary at a significance level greater than $0.01$?",
+    "ground_truth": "Seasonal maximum daily precipitation is non-stationary in winter $(P = 0.047)$ and spring $(P = 0.019)$ at a significance level greater than $0.01$.",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_18"
+    ],
+    "raw_source_type": "text-table",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_c6103320",
+    "doc_id": "2408.16004v3",
+    "question": "What is the best estimate of the temperature change attributed to anthropogenic forcing?",
+    "ground_truth": "The best estimate of the temperature change attributed to anthropogenic forcing is $0.77^{\\circ} \\mathrm{C}$.",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_11"
+    ],
+    "raw_source_type": "text-table-image",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_f09d9319",
+    "doc_id": "2408.16004v3",
+    "question": "What role do greenhouse gases play in the current trends of global temperature changes?",
+    "ground_truth": "Greenhouse gases significantly contribute to the increase in global mean surface temperatures, with an estimated impact of about 1.00\u00b0C.",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_11"
+    ],
+    "raw_source_type": "text-table-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_82b7c5cd",
+    "doc_id": "2408.16004v3",
+    "question": "What is the difference between Pearl causality and Granger causality in climate science?",
+    "ground_truth": "Pearl causality involves counterfactuals with dynamical models for causal inference, while Granger causality focuses on predictive relationships from observational data without prior formal assessment of causal implications.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_1"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_42167e4f",
+    "doc_id": "2408.16004v3",
+    "question": "Does volcanic activity have a cooling effect on global mean surface temperature?",
+    "ground_truth": "Yes, volcanic activity has a cooling effect on global mean surface temperature.",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_11"
+    ],
+    "raw_source_type": "text-table-image",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_678c1097",
+    "doc_id": "2408.16004v3",
+    "question": "What is the difference between Granger causality and Pearl causality in climate change studies?",
+    "ground_truth": "Granger causality identifies predictive relationships between variables using a statistical framework, while Pearl causality uses a counterfactual framework to model scenarios and determine outcomes if certain causes were absent. Pearl's approach is more rigorous for complex systems like climate change.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_5"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_f4c820ee",
+    "doc_id": "2405.17070v2",
+    "question": "What are the challenges in mid-term electricity load forecasting?",
+    "ground_truth": "Mid-term electricity load forecasting faces challenges such as capturing daily, weekly, and annual seasonal patterns, autoregressive effects, weather and holiday impacts, and socio-economic non-stationarities. These multifaceted characteristics make modeling complex compared to short-term forecasts.",
+    "expected_modality": "text",
+    "expected_assets": [
+      "section_0"
+    ],
+    "raw_source_type": "text",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_2a3d1ef1",
+    "doc_id": "2405.17070v2",
+    "question": "What are the computational time differences between GAM models and other machine learning benchmarks for electricity load forecasting in France and Germany?",
+    "ground_truth": "The Generalized Additive Models (GAM) have computation times ranging from 2.6 to 4.8 seconds, which are longer than simpler linear benchmarks but shorter than more complex models like deep neural networks that can take up to an hour. In France, the FNN benchmark takes about 6.73 seconds, while in Germany it takes about 9.08 seconds.",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_19"
+    ],
+    "raw_source_type": "text-table",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_19347c88",
+    "doc_id": "2405.17070v2",
+    "question": "What external inputs are incorporated into the final load forecast?",
+    "ground_truth": "The final load forecast incorporates smoothed temperatures, seasonal data, holiday information, and ETS unit root states.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_9"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_124b8ce4",
+    "doc_id": "2405.17070v2",
+    "question": "How long does autoregressive postprocessing add to computation times?",
+    "ground_truth": "About one second",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_19"
+    ],
+    "raw_source_type": "text-table",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_0c2f0d36",
+    "doc_id": "2405.17070v2",
+    "question": "How do ETS models assign weights to past observations?",
+    "ground_truth": "ETS models apply exponential smoothing to assign exponentially diminishing weights to past observations.",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_8"
+    ],
+    "raw_source_type": "text-table",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_e15161ee",
+    "doc_id": "2405.17070v2",
+    "question": "How do Generalized Additive Models (GAM) contribute to mid-term electricity load forecasting?",
+    "ground_truth": "GAMs contribute by modeling non-linear relationships between inputs like temperature, seasonality, and holidays with the electricity load, allowing for more accurate predictions over a mid-term horizon.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_9"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_2c2c63c9",
+    "doc_id": "2405.17070v2",
+    "question": "What are the key differences between Autoregressive (AR) and Error-Trend-Seasonal (ETS) models in electricity load forecasting?",
+    "ground_truth": "The main differences between AR and ETS models lie in their approach to handling past data and forecasting. AR models use a set of past observations with weights determined by minimizing the Akaike information criterion, without specific assumptions on these weights. In contrast, ETS models apply exponential smoothing with diminishing weights to decompose time series into components like level and seasonal factors, using smoothing parameters for regulation.",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_8"
+    ],
+    "raw_source_type": "text-table",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_679f1070",
+    "doc_id": "2405.17070v2",
+    "question": "Are temperature effects incorporated into any forecasting models for short-term forecasts in France?",
+    "ground_truth": "Yes, temperature effects are incorporated into forecasting models like GAM for short-term forecasts in France.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_18"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_03c61e1a",
+    "doc_id": "2405.17070v2",
+    "question": "How do holidays affect electricity load in France and Germany?",
+    "ground_truth": "Holidays significantly impact electricity load, with variations observed during Easter and Christmas. The effects differ between weekday and fixed date holidays, influencing the load patterns over time.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_26"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_5e416a47",
+    "doc_id": "2405.17070v2",
+    "question": "What is the Mean Absolute Error (MAE) range for France during peak hours?",
+    "ground_truth": "The MAE for France during peak hours ranges from approximately 4 to over 5 GW.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_18"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "extractive"
+  }
+]

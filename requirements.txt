@@ -1,0 +1,13 @@
+pymupdf
+pdfplumber
+pandas
+pillow
+python-docx
+tabulate
+openai
+python-dotenv
+pydantic
+sentence-transformers
+bert-score
+pyyaml
+pytest
