@@ -117,7 +117,7 @@ class ReportRenderer:
             if rm:
                 exp_mod = (rm.expected_modality or "UNSPECIFIED").upper()
                 cited_mods = ", ".join(m.upper() for m in rm.cited_modalities) if rm.cited_modalities else "NONE"
-                is_correct = rm.status == "CORRECT"
+                is_correct = (rm.status == "CORRECT") or rm.modality_match
                 verdict_color = "#10b981" if is_correct else "#f43f5e"
                 verdict_text = "✓ CORRECT MODALITY MATCH" if is_correct else f"⚠ {rm.status}"
 

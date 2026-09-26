@@ -85,3 +85,75 @@ def test_resource_matching_mismatch(mock_manifest_file):
     assert match_res["status"] == "MISMATCH"
     assert match_res["modality_match"] is False
 
+def test_resource_matching_composite_modalities(mock_manifest_file):
+    grounder = SpatialGrounder(mock_manifest_file)
+    # LLM cited table, expected is composite "text-table" (common in Vectara)
+    text = "Found in [tbl_p1_1]."
+    citations = grounder.resolve_citations(text)
+    match_res = grounder.verify_modality_alignment(
+        query_id="q3",
+        expected_source="text-table",
+        resolved_tags=citations
+    )
+    assert match_res["status"] == "CORRECT"
+    assert match_res["modality_match"] is True
+
+    # LLM cited image, expected is "text-image"
+    text_img = "Refer to [img_p2_1]."
+    citations_img = grounder.resolve_citations(text_img)
+    match_res_img = grounder.verify_modality_alignment(
+        query_id="q4",
+        expected_source="text-image",
+        resolved_tags=citations_img
+    )
+    assert match_res_img["status"] == "CORRECT"
+    assert match_res_img["modality_match"] is True
+
+def test_resource_matching_table_with_text_and_synthetic_section(mock_manifest_file):
+    grounder = SpatialGrounder(mock_manifest_file)
+    # LLM cited both table and text, expected modality is TABLE, expected_assets is ['section_11'] from Vectara
+    text = "Overview in [tbl_p1_1] and explanation in [txt_p1_b1]."
+    citations = grounder.resolve_citations(text)
+    match_res = grounder.verify_modality_alignment(
+        query_id="vectara_660775e4",
+        expected_source="table",
+        resolved_tags=citations,
+        expected_assets=["section_11"]
+    )
+    assert match_res["modality_match"] is True
+    assert match_res["status"] == "CORRECT"
+
+
+def test_resolve_citations_composite_and_ranges(tmp_path):
+    manifest = {
+        "doc_id": "test_composite",
+        "modalities": {
+            "tables": [{"id": "tbl_p1_1", "page": 1, "bbox": [0, 0, 10, 10], "markdown": "m"}],
+            "images": [{"id": "img_p2_1", "page": 2, "bbox": [0, 0, 10, 10]}],
+            "text": [
+                {"id": "txt_p1_b1", "page": 1, "bbox": [0, 0, 10, 10], "content": "c1"},
+                {"id": "txt_p1_b2", "page": 1, "bbox": [0, 0, 10, 10], "content": "c2"},
+                {"id": "txt_p1_b3", "page": 1, "bbox": [0, 0, 10, 10], "content": "c3"}
+            ]
+        }
+    }
+    manifest_file = tmp_path / "extracted_manifest.json"
+    manifest_file.write_text(json.dumps(manifest), encoding="utf-8")
+    grounder = SpatialGrounder(str(manifest_file))
+
+    # Test comma-separated in bracket
+    text1 = "See [txt_p1_b1, txt_p1_b2]."
+    c1 = grounder.resolve_citations(text1)
+    assert len(c1) == 2
+    assert {c["asset_id"] for c in c1} == {"txt_p1_b1", "txt_p1_b2"}
+    assert all(c["status"] == "GROUNDED" for c in c1)
+
+    # Test range in bracket
+    text2 = "Detailed in [txt_p1_b1-b3; tbl_p1_1]."
+    c2 = grounder.resolve_citations(text2)
+    assert len(c2) == 4
+    assert {c["asset_id"] for c in c2} == {"txt_p1_b1", "txt_p1_b2", "txt_p1_b3", "tbl_p1_1"}
+    assert all(c["status"] == "GROUNDED" for c in c2)
+
+
+

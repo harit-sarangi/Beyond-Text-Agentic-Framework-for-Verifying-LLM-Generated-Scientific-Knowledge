@@ -8,7 +8,11 @@ from src.stage2_evaluation.evaluation_metrics import (
     run_track_2_token_f1,
     run_track_3_semantic_f1,
     compute_neural_similarity,
-    compute_reference_free_grounding
+    compute_reference_free_grounding,
+    compute_nli_faithfulness,
+    compute_citation_quality,
+    compute_cross_modal_conflict_index,
+    normalize_text
 )
 from src.models.pipeline_trace import (
     CitationTrace,
@@ -52,6 +56,9 @@ class Stage2Evaluator:
         ref_free_scores = []
         all_resolved_citations = []
         query_traces: list[QueryPipelineTrace] = []
+        faithfulness_scores = []
+        citation_f1_scores = []
+        cmci_scores = []
 
         meta_map = {q["query_id"]: q for q in query_metadata}
         audit_by_query = {}
@@ -114,11 +121,32 @@ class Stage2Evaluator:
             rf_score = compute_reference_free_grounding(pred_answer, citations)
             ref_free_scores.append({"query_id": q_id, **rf_score})
 
+            # 3b. NLI Faithfulness (new metric)
+            evidence_chunks = [normalize_text(c.get("raw_content", "")) for c in citations if c.get("status") == "GROUNDED" and c.get("raw_content")]
+            nli_result = compute_nli_faithfulness(pred_answer, evidence_chunks)
+            faithfulness_scores.append(nli_result["faithfulness_score"])
+            
+            # 3c. Citation Quality (ALCE-style)
+            citation_quality = compute_citation_quality(pred_answer, citations)
+            citation_f1_scores.append(citation_quality["citation_f1"])
+            
+            # 3d. Cross-Modal Conflict Index (CMCI)
+            cmci_result = compute_cross_modal_conflict_index(pred_answer, citations)
+            cmci_scores.append(cmci_result["cmci_score"])
+
             # 4. Per-Query Metrics
             per_query_metrics = {
                 "grounding_rate": f"{rf_score['grounding_rate']}%",
                 "evidence_alignment": f"{rf_score['evidence_alignment_score']}%",
-                "grounding_status": rf_score["status"]
+                "grounding_status": rf_score["status"],
+                "faithfulness_score": f"{nli_result['faithfulness_score']}%",
+                "faithfulness_status": nli_result["status"],
+                "contradiction_rate": f"{nli_result['contradiction_rate']}%",
+                "citation_precision": f"{citation_quality['citation_precision']}%",
+                "citation_recall": f"{citation_quality['citation_recall']}%",
+                "citation_f1": f"{citation_quality['citation_f1']}%",
+                "cmci_score": f"{cmci_result['cmci_score']}%",
+                "cmci_status": cmci_result["status"]
             }
 
             if gold_ans:
@@ -180,6 +208,9 @@ class Stage2Evaluator:
             "reference_free_evaluation": {
                 "avg_grounding_rate": round(avg_ground_rate, 2),
                 "avg_evidence_alignment": round(avg_evi_alignment, 2),
+                "avg_faithfulness": round(sum(faithfulness_scores) / len(faithfulness_scores) if faithfulness_scores else 0, 2),
+                "avg_citation_f1": round(sum(citation_f1_scores) / len(citation_f1_scores) if citation_f1_scores else 0, 2),
+                "avg_cmci": round(sum(cmci_scores) / len(cmci_scores) if cmci_scores else 0, 2),
                 "query_scores": ref_free_scores
             },
             "reference_based_evaluation": ref_based,
@@ -211,7 +242,10 @@ class Stage2Evaluator:
             aggregate_metrics={
                 "spatial_precision": spatial_metrics["retrieval_precision"],
                 "modality_accuracy": round(mod_acc, 2),
-                "evidence_alignment": round(avg_evi_alignment, 2)
+                "evidence_alignment": round(avg_evi_alignment, 2),
+                "avg_faithfulness": round(sum(faithfulness_scores) / len(faithfulness_scores) if faithfulness_scores else 0, 2),
+                "avg_citation_f1": round(sum(citation_f1_scores) / len(citation_f1_scores) if citation_f1_scores else 0, 2),
+                "avg_cmci": round(sum(cmci_scores) / len(cmci_scores) if cmci_scores else 0, 2)
             },
             cost_summary={
                 "total_cost_usd": cost_summary.get("total_cost_usd", 0.0),

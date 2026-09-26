@@ -11,3 +11,8 @@ sentence-transformers
 bert-score
 pyyaml
 pytest
+fastmcp
+streamlit
+nltk
+numpy
+torchvision

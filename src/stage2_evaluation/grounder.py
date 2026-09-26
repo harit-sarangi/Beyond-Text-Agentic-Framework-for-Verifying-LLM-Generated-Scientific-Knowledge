@@ -30,36 +30,85 @@ class SpatialGrounder:
                     "caption": a.get("caption", "")
                 }
 
+    @staticmethod
+    def _parse_bracket_content(content: str) -> list[str]:
+        """Parse comma, semicolon, slash, and range-separated asset IDs inside a bracket."""
+        raw_tokens = re.split(r"[,;/\s]+", content)
+        expanded = []
+
+        for tok in raw_tokens:
+            tok = tok.strip()
+            if not tok:
+                continue
+
+            # Full tag ranges: txt_p8_b94-txt_p8_b120 or txt_p8_b94–txt_p8_b120
+            full_range = re.match(r"^(txt_p\d+_b)(\d+)\s*[-–—]\s*txt_p\d+_b(\d+)$", tok)
+            if full_range:
+                prefix = full_range.group(1)
+                start_idx = int(full_range.group(2))
+                end_idx = int(full_range.group(3))
+                if start_idx <= end_idx and (end_idx - start_idx) <= 50:
+                    for idx in range(start_idx, end_idx + 1):
+                        expanded.append(f"{prefix}{idx}")
+                    continue
+
+            # Abbreviated block ranges: txt_p1_b15-b16 or txt_p1_b15-16
+            abbr_range = re.match(r"^(txt_p\d+_b)(\d+)\s*[-–—]\s*(?:b)?(\d+)$", tok)
+            if abbr_range:
+                prefix = abbr_range.group(1)
+                start_idx = int(abbr_range.group(2))
+                end_idx = int(abbr_range.group(3))
+                if start_idx <= end_idx and (end_idx - start_idx) <= 50:
+                    for idx in range(start_idx, end_idx + 1):
+                        expanded.append(f"{prefix}{idx}")
+                    continue
+
+            # Single asset ID starting with tbl_, img_, or txt_
+            if re.match(r"^(tbl_|img_|txt_)", tok):
+                clean_tok = re.sub(r"[^\w\.\-].*$", "", tok)
+                if clean_tok:
+                    expanded.append(clean_tok)
+
+        return expanded
+
     def resolve_citations(self, text: str) -> list[dict]:
-        tag_matches = re.findall(r"\[(tbl_[^\]]+|img_[^\]]+|txt_[^\]]+)\]", text)
+        """Resolves provenance tags to physical coordinates stored in extracted_manifest.json.
+        
+        Supports single tags [tbl_p1_1], comma/semicolon lists [txt_p1_b1, txt_p1_b2],
+        and block ranges [txt_p1_b15-b16] or [txt_p8_b94–txt_p8_b120].
+        """
+        # Find all brackets containing at least one asset prefix
+        bracket_matches = re.findall(r"\[([^\]]*(?:tbl_|img_|txt_)[^\]]*)\]", text)
         resolved = []
 
-        for tag in tag_matches:
-            info = self.asset_index.get(tag)
-            if info:
-                b = info["bbox"]
-                area = max(0.0, (b[2] - b[0])) * max(0.0, (b[3] - b[1]))
-                resolved.append({
-                    "asset_id": tag,
-                    "modality": info["modality"],
-                    "page": info["page"],
-                    "bbox": b,
-                    "bbox_area": round(area, 2),
-                    "file_path": info["file_path"],
-                    "raw_content": info["raw_content"],
-                    "status": "GROUNDED"
-                })
-            else:
-                resolved.append({
-                    "asset_id": tag,
-                    "modality": "unknown",
-                    "page": None,
-                    "bbox": [0, 0, 0, 0],
-                    "bbox_area": 0.0,
-                    "file_path": None,
-                    "raw_content": "",
-                    "status": "UNGROUNDED_HALLUCINATION"
-                })
+        for bracket in bracket_matches:
+            tags = self._parse_bracket_content(bracket)
+            for tag in tags:
+                info = self.asset_index.get(tag)
+                if info:
+                    b = info["bbox"]
+                    area = max(0.0, (b[2] - b[0])) * max(0.0, (b[3] - b[1]))
+                    resolved.append({
+                        "asset_id": tag,
+                        "modality": info["modality"],
+                        "page": info["page"],
+                        "bbox": b,
+                        "bbox_area": round(area, 2),
+                        "file_path": info["file_path"],
+                        "raw_content": info["raw_content"],
+                        "status": "GROUNDED"
+                    })
+                else:
+                    resolved.append({
+                        "asset_id": tag,
+                        "modality": "unknown",
+                        "page": None,
+                        "bbox": [0, 0, 0, 0],
+                        "bbox_area": 0.0,
+                        "file_path": None,
+                        "raw_content": "",
+                        "status": "UNGROUNDED_HALLUCINATION"
+                    })
         return resolved
 
     def compute_spatial_precision(self, resolved_citations: list[dict]) -> dict:
@@ -102,19 +151,35 @@ class SpatialGrounder:
 
         expected = (expected_source or "text").lower().strip()
         
-        # Check if any cited modality matches expected source (e.g., table, image, text, multi)
+        # Normalize composite labels like 'text-table' into atomic set {'text', 'table'}
+        def _split_modality_labels(labels: list[str]) -> set[str]:
+            atoms = set()
+            for label in labels:
+                atoms.update(label.lower().replace("_", "-").split("-"))
+            return atoms
+        
+        expected_atoms = _split_modality_labels([expected])
+        cited_atoms = _split_modality_labels(cited_modalities)
+        
+        # Check if any cited modality matches expected source
         if expected in ("multi", "multimodal", "any"):
             modality_match = len(cited_modalities) >= 1
         else:
-            modality_match = any(m in expected for m in cited_modalities)
+            modality_match = bool(expected_atoms & cited_atoms)  # set intersection
 
-        # Asset-level matching if ground truth assets are specified
+        # Asset-level matching if real physical assets are specified
         expected_assets = expected_assets or []
+        # Exclude synthetic section tags (e.g., 'section_11') from external benchmarks like Vectara
+        physical_expected = [
+            ea for ea in expected_assets 
+            if not ea.lower().startswith("section_") and any(m in ea.lower() for m in ("tbl", "img", "txt"))
+        ]
+        
         asset_match = True
-        if expected_assets:
+        if physical_expected:
             asset_match = any(
                 any(ea.lower() in ca.lower() for ca in cited_assets)
-                for ea in expected_assets
+                for ea in physical_expected
             )
 
         status = "CORRECT" if (modality_match and asset_match) else "MISMATCH"

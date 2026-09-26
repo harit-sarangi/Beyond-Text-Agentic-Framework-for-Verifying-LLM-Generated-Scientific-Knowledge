@@ -40,6 +40,11 @@ def generate_master_dashboard(
     ref_based_docs = [s for s in all_summaries if s.get("mode") == "REFERENCE_BASED"]
     num_ref_based = len(ref_based_docs)
 
+    # New Reference-Free Metric Averages (Faithfulness, Citation F1, CMCI)
+    avg_faithfulness = sum(s.get("reference_free_evaluation", {}).get("avg_faithfulness", 0.0) for s in all_summaries) / total_docs if total_docs > 0 else 0.0
+    avg_citation_f1 = sum(s.get("reference_free_evaluation", {}).get("avg_citation_f1", 0.0) for s in all_summaries) / total_docs if total_docs > 0 else 0.0
+    avg_cmci = sum(s.get("reference_free_evaluation", {}).get("avg_cmci", 0.0) for s in all_summaries) / total_docs if total_docs > 0 else 0.0
+
     def parse_float_metric(val):
         if val is None or val == "N/A" or "N/A" in str(val):
             return None
@@ -379,6 +384,18 @@ def generate_master_dashboard(
                 <div class="kpi-item">
                     <div class="kpi-k">Evidence Alignment</div>
                     <div class="kpi-v" style="color:#c084fc;">{avg_alignment:.1f}%</div>
+                </div>
+                <div class="kpi-item">
+                    <div class="kpi-k">NLI Faithfulness</div>
+                    <div class="kpi-v" style="color:#fb923c;">{avg_faithfulness:.1f}%</div>
+                </div>
+                <div class="kpi-item">
+                    <div class="kpi-k">Citation F1</div>
+                    <div class="kpi-v" style="color:#a78bfa;">{avg_citation_f1:.1f}%</div>
+                </div>
+                <div class="kpi-item">
+                    <div class="kpi-k">CMCI (lower=better)</div>
+                    <div class="kpi-v" style="color:#f87171;">{avg_cmci:.1f}%</div>
                 </div>
             </div>
         </div>

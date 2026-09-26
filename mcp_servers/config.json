@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "data-server": {
+      "command": "python",
+      "args": ["-m", "mcp_servers.data_server"],
+      "cwd": "."
+    },
+    "pipeline-server": {
+      "command": "python",
+      "args": ["-m", "mcp_servers.pipeline_server"],
+      "cwd": "."
+    }
+  }
+}

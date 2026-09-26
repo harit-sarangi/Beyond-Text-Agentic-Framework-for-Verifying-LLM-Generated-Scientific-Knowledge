@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "thesis-pipeline": {
+      "command": "python",
+      "args": ["-m", "mcp_servers.pipeline_server"]
+    },
+    "thesis-data": {
+      "command": "python",
+      "args": ["-m", "mcp_servers.data_server"]
+    }
+  }
+}
+
