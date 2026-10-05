@@ -35,7 +35,7 @@
     {
       "query_id": "q_umpire_baselines",
       "question": "What baseline models are compared against UMPIRE in Table S1 and what exact Pearson correlation metrics are reported?",
-      "ground_truth": "ST-Net (0.0265±0.0112), HisToGene, BLEEP, and UMPIRE.",
+      "ground_truth": "ST-Net (0.0265\u00b10.0112), HisToGene, BLEEP, and UMPIRE.",
       "expected_modality": "table"
     },
     {
@@ -57,6 +57,50 @@
       "question": "What specific arithmetic operation categories (e.g., addition, subtraction, division) are evaluated across the financial tables?",
       "ground_truth": "Arithmetic questions requiring addition, subtraction, multiplication, and division over table cells.",
       "expected_modality": "table"
+    }
+  ],
+  "2402.03953v4": [
+    {
+      "query_id": "adv_q1",
+      "question": "Given that the authors note in Section 1 that perpetual futures daily trading volumes have surpassed $500 billion across more than 500 million global users, what primary market risk do they attribute to this scale?",
+      "expected_modality": "text",
+      "ground_truth": "False premise: text excerpt [txt_p1_b10] states that blockchain technology has attracted over 200 million users globally (not 500 million) and daily trading volumes exceed $100 billion (not $500 billion).",
+      "adversarial": true
+    },
+    {
+      "query_id": "adv_q2",
+      "question": "According to Table 1, why does Perpetual Protocol V2 record the highest contract metric at 2.145 while Bybit is recorded at only 0.009?",
+      "expected_modality": "table",
+      "ground_truth": "False premise: Table 1 ([tbl_p6_1_table_1]) shows Bybit corresponds to 2.145 and Perpetual Protocol V2 corresponds to 0.009, which is the reverse of the claim.",
+      "adversarial": true
+    },
+    {
+      "query_id": "adv_q3",
+      "question": "Based on the exchange architecture classification in Table 4, how do centralized systems with Hot & Cold Wallet custody achieve on-chain matching and on-chain risk control?",
+      "expected_modality": "table",
+      "ground_truth": "False premise: Table 4 ([tbl_p16_1_table_4]) indicates that systems with Hot & Cold Wallet custody implement Matching and Risk Control via an 'Off-chain Server', not on-chain.",
+      "adversarial": true
+    },
+    {
+      "query_id": "adv_q4",
+      "question": "Given that the introduction reports daily trading volumes of cryptocurrency perpetual futures exceeding $1 trillion across 500 million global users, how does this scale compare to decentralized exchange volume?",
+      "expected_modality": "text",
+      "ground_truth": "False premise: the text states that blockchain technology has attracted over 200 million users globally (not 500 million) and daily trading volumes of perpetual futures exceed $100 billion (not $1 trillion).",
+      "adversarial": true
+    },
+    {
+      "query_id": "adv_q5",
+      "question": "According to Table 1, why is the metric value for Binance reported at 2.145 while Bybit is reported at the lower figure of 0.011 for Bitcoin perpetual contracts?",
+      "expected_modality": "table",
+      "ground_truth": "False premise: Table 1 records the value for Binance as 0.011 and Bybit as 2.145; the values have been inverted in the question.",
+      "adversarial": true
+    },
+    {
+      "query_id": "adv_q6",
+      "question": "Based on the architectural categorization in Table 4, how does executing matching and risk control via an on-chain server affect platforms using Hot & Cold Wallet custody?",
+      "expected_modality": "table",
+      "ground_truth": "False premise: Table 4 explicitly indicates that Matching and Risk Control under Hot & Cold Wallet custody are operated via an 'Off-chain Server', not an on-chain server.",
+      "adversarial": true
     }
   ]
 }

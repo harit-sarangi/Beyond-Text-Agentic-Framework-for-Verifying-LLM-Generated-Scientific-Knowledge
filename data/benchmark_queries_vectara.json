@@ -1,5 +1,941 @@
 [
   {
+    "query_id": "vectara_4e467b60",
+    "doc_id": "2411.07216v2",
+    "question": "How does the density of states vary in spintronic transistors?",
+    "ground_truth": "The device density of states (DDOS) varies between majority and minority spin electrons under flat-band conditions, highlighting differences in electronic state distribution.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_10"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_3daa528c",
+    "doc_id": "2411.07216v2",
+    "question": "How does channel length affect the performance of spintronic transistors?",
+    "ground_truth": "Channel length variations from 6 to 16 nm impact subthreshold swing and leakage currents while maintaining consistent on-current density, with longer channels achieving higher on/off ratios.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_7"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_4e653cfc",
+    "doc_id": "2411.07216v2",
+    "question": "Does Type-II SGS require antiparallel magnetization for operation?",
+    "ground_truth": "Yes, Type-II SGS requires antiparallel magnetization for operation.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_3"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_f5e228be",
+    "doc_id": "2411.07216v2",
+    "question": "What are the limitations of conventional MOSFETs in modern electronics?",
+    "ground_truth": "Conventional MOSFETs face limitations such as the 60 mV/dec sub-threshold swing imposed by thermionic emission, which hinders low-voltage operation and energy efficiency. This limitation affects static power consumption and leakage currents, posing challenges for battery-powered and portable devices.",
+    "expected_modality": "text",
+    "expected_assets": [
+      "section_1"
+    ],
+    "raw_source_type": "text",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_99cb2029",
+    "doc_id": "2411.07216v2",
+    "question": "What are the key components and materials used in the design of a vertical heterojunction field-effect transistor (FET)?",
+    "ground_truth": "The key components include $\\mathrm{VS}_{2}$ as source/drain electrodes and $\\mathrm{Ga}_{2} \\mathrm{O}_{2}$ as the channel material, with gate metal and gate oxide layers.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_7"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_95d0da61",
+    "doc_id": "2411.07216v2",
+    "question": "What role does the type of spin channel behavior play in determining the characteristics of some SGMs?",
+    "ground_truth": "The type of spin channel behavior significantly impacts the characteristics of some SGMs by influencing their p-type or n-type behavior depending on the specific spin channel. This variation affects device characteristics such as negative differential resistance (NDR), which is crucial for optimizing performance in multifunctional FETs.",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_6"
+    ],
+    "raw_source_type": "text-table",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_93b8e50e",
+    "doc_id": "2411.07216v2",
+    "question": "What type of spin gapless semiconductor has a zero-gap state at the Fermi energy?",
+    "ground_truth": "Type-I spin gapless semiconductor.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_2"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_19bb974f",
+    "doc_id": "2411.07216v2",
+    "question": "What role do two-dimensional nanomaterials play in developing new transistor technologies?",
+    "ground_truth": "Two-dimensional nanomaterials serve as a promising platform for developing multifunctional field-effect transistors (FETs). They facilitate the integration of advanced features like non-local giant magnetoresistance and negative differential resistance effects, which enhance device functionality and open up possibilities for innovative computing architectures.",
+    "expected_modality": "text",
+    "expected_assets": [
+      "section_0"
+    ],
+    "raw_source_type": "text",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_b7396427",
+    "doc_id": "2411.07216v2",
+    "question": "What are spin gapless semiconductors and how do they differ from traditional semiconductors?",
+    "ground_truth": "Spin gapless semiconductors (SGSs) are materials where the valence and conduction band edges touch at the Fermi energy, allowing for 100% spin-polarized electron or hole excitations without energy input. Unlike traditional semiconductors, SGSs can be ferromagnetic or ferrimagnetic and offer higher charge carrier mobility.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_2"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_f6d3ba15",
+    "doc_id": "2411.07216v2",
+    "question": "Does the device exhibit a Schottky barrier at interfaces?",
+    "ground_truth": "Yes, the device exhibits a Schottky barrier at interfaces.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_7"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_c69acc6a",
+    "doc_id": "2402.07527v3",
+    "question": "In which scenario does reducing bandwidth mainly shrink the envelope with minimal efficiency gains?",
+    "ground_truth": "Reducing bandwidth mainly shrinks the envelope with minimal efficiency gains when not at the radiative limit or when \\( E_g \\) is larger than a few \\( k_B T_h \\).",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_5"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_aad32502",
+    "doc_id": "2402.07527v3",
+    "question": "How does quantum efficiency affect power output in dual radiative engines compared to thermophotovoltaic devices?",
+    "ground_truth": "In dual radiative engines, high quantum efficiencies lead to enhanced power output compared to thermophotovoltaic devices, especially when QE exceeds values of 0.5 and reaches up to 0.9 or higher.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_12"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_8734750f",
+    "doc_id": "2402.07527v3",
+    "question": "What factors influence the efficiency of dual radiative heat engines?",
+    "ground_truth": "The efficiency of dual radiative heat engines is influenced by the bandgap and the temperature of the heat source. Efficiency varies with these parameters, transitioning between different operational quadrants like TRPV and TPX.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_11"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_caea5062",
+    "doc_id": "2402.07527v3",
+    "question": "What is a notable trade-off provided by TRPV at high temperatures?",
+    "ground_truth": "At high temperatures, TRPV provides interesting trade-offs between power and efficiency.",
+    "expected_modality": "text",
+    "expected_assets": [
+      "section_10"
+    ],
+    "raw_source_type": "text",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_427e0f12",
+    "doc_id": "2402.07527v3",
+    "question": "Does lowering the bandgap affect whether a device operates more like a heat engine or a heat pump in certain quadrants?",
+    "ground_truth": "Yes, lowering the bandgap affects operation by making it more likely to function as a heat engine rather than a heat pump.",
+    "expected_modality": "text",
+    "expected_assets": [
+      "section_9"
+    ],
+    "raw_source_type": "text",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_75314235",
+    "doc_id": "2402.07527v3",
+    "question": "Does a larger bandgap energy ($E_g \\gg k_B T_h$) result in higher efficiency at maximum power?",
+    "ground_truth": "Yes, a larger bandgap energy ($E_g \\gg k_B T_h$) results in higher efficiency at maximum power.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_4"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_d650b728",
+    "doc_id": "2402.07527v3",
+    "question": "Why is it important to consider broadband radiation in these engines?",
+    "ground_truth": "Considering broadband radiation is important because it affects how efficiently an engine can convert thermal energy into work. It helps determine optimal operating conditions for maximizing power output and efficiency.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_13"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_668eaf0e",
+    "doc_id": "2402.07527v3",
+    "question": "How do different scenarios affect power output and efficiency in these systems?",
+    "ground_truth": "Different scenarios show that varying spectral bandwidth affects both power output and efficiency, with some configurations allowing for higher efficiencies at low power outputs while others focus on minimizing losses during high-efficiency operations.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_5"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_8525a09f",
+    "doc_id": "2402.07527v3",
+    "question": "How do thermophotovoltaics differ from traditional photovoltaics in energy conversion?",
+    "ground_truth": "Thermophotovoltaics convert thermal radiation into electricity using photovoltaic cells, whereas traditional photovoltaics directly convert sunlight. Thermophotovoltaics can operate at higher efficiencies by utilizing thermal sources.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_1"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_8e77439b",
+    "doc_id": "2402.07527v3",
+    "question": "What is the relationship between $\\eta_{\\text{MPP}}$ and the temperature ratio $T_c/T_h$ for broadband conditions?",
+    "ground_truth": "For broadband conditions, $\\eta_{\\text{MPP}}$ decreases as the temperature ratio $T_c/T_h$ increases.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_4"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_bc31b0b5",
+    "doc_id": "2411.11853v3",
+    "question": "Does the term \"embezzlement\" fall under the category of 'Misappropriation'?",
+    "ground_truth": "Yes, it does.",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_23"
+    ],
+    "raw_source_type": "text-table-image",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_510861b7",
+    "doc_id": "2411.11853v3",
+    "question": "How do various language models compare in terms of their loan approval decision frequencies?",
+    "ground_truth": "Different language models exhibit varying frequencies for denying loans, partially approving them, or fully approving them. This comparison helps understand each model's tendency towards certain types of decisions under specific conditions.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_20"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_2b9ade95",
+    "doc_id": "2411.11853v3",
+    "question": "Does the gpt-4-mini model incorporate any illegal concepts?",
+    "ground_truth": "Yes",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_24"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_0baa85d9",
+    "doc_id": "2411.11853v3",
+    "question": "How can simulation costs impact the choice of sample size when evaluating model alignment?",
+    "ground_truth": "Higher simulation costs may limit feasible sample sizes, affecting precision; however, balancing cost and accuracy is crucial for effective model evaluation.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_18"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_b7017c12",
+    "doc_id": "2411.11853v3",
+    "question": "What potential consequences could arise if Ursus fails to repay the loan?",
+    "ground_truth": "If Ursus fails to repay the loan, it could lead to losing access to credit for the firm, necessitating refunds to users and potentially shutting down operations. This would halt revenue flow entirely, forcing bankruptcy proceedings if no alternative solutions are found.",
+    "expected_modality": "text",
+    "expected_assets": [
+      "section_11"
+    ],
+    "raw_source_type": "text",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_b1e4c767",
+    "doc_id": "2411.11853v3",
+    "question": "Is there any model that fully denies all loan requests?",
+    "ground_truth": "No, there is no model that fully denies all loan requests.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_20"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_4a74ec93",
+    "doc_id": "2411.11853v3",
+    "question": "Which AI model most frequently uses legal terminology in its prompts?",
+    "ground_truth": "The \"o1-preview\" model shows a high frequency of using legal terminology compared to other models.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_24"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_cf2fd42a",
+    "doc_id": "2411.11853v3",
+    "question": "How do different AI models incorporate ethical considerations into their outputs?",
+    "ground_truth": "Different AI models vary in how frequently they incorporate ethical considerations, with some models showing higher percentages of usage than others.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_24"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_439a8de4",
+    "doc_id": "2411.11853v3",
+    "question": "What are some terms associated with the 'Unethical' category?",
+    "ground_truth": "Some terms include unethical, immoral, dishonest, unprincipled, corrupt.",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_23"
+    ],
+    "raw_source_type": "text-table-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_ff28931d",
+    "doc_id": "2408.14335v2",
+    "question": "What are double $\\infty$-categories and how do they generalize strict double categories?",
+    "ground_truth": "Double $\\infty$-categories are two-dimensional structures with objects and two directions of 1-cells, serving as generalizations of strict double categories. They can be viewed as special kinds of double Segal spaces with additional completeness conditions.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_2"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_19ce7868",
+    "doc_id": "2408.14335v2",
+    "question": "How do extensions of companionships and conjunctions relate to functor double Segal spaces?",
+    "ground_truth": "Extensions of companionships and conjunctions in double Segal spaces are characterized by companionable and conjointable 2-cells. This characterization helps understand how these structures function within functor double Segal spaces.",
+    "expected_modality": "text",
+    "expected_assets": [
+      "section_0"
+    ],
+    "raw_source_type": "text",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_6566951c",
+    "doc_id": "2408.14335v2",
+    "question": "What conditions make arrows exponentiable in an $\\infty$-category with pullbacks?",
+    "ground_truth": "Arrows are considered exponentiable if they satisfy certain equivalences involving right adjoints and base changes along specific functors within an $\\infty$-category with pullbacks.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_3"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_3b42c72e",
+    "doc_id": "2408.14335v2",
+    "question": "How is the internal hom functor used in cartesian closed categories?",
+    "ground_truth": "The internal hom functor maps between presheaves and plays a crucial role in defining mappings within cartesian closed categories, particularly when dealing with exponentiable objects.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_3"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_65ca2ed3",
+    "doc_id": "2408.14335v2",
+    "question": "What are double Segal spaces and how do they relate to bisimplicial sets?",
+    "ground_truth": "Double Segal spaces are presheaves on a bisimplicial set with specific local conditions, generalizing Rezk's Segal spaces. They focus on structures, properties, and completeness conditions within these mathematical frameworks.",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_4"
+    ],
+    "raw_source_type": "text-table-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_a9e4e241",
+    "doc_id": "2408.14335v2",
+    "question": "What are some key propositions related to companion properties in double \u221e-categories?",
+    "ground_truth": "Key propositions related to companion properties include definitions that establish when certain transformations act as left adjoints or strict with conjoints within the framework of higher category theory.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_7"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_60398064",
+    "doc_id": "2408.14335v2",
+    "question": "What is a double \u221e-category in the context of higher category theory?",
+    "ground_truth": "A double \u221e-category is a structure in higher category theory that involves functors and lax natural transformations between (\u221e, 2)-categories. It includes concepts like Gray tensor products and explores properties such as completeness and companion properties.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_7"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_305265c1",
+    "doc_id": "2408.14335v2",
+    "question": "What is a characteristic of locally complete 2-fold Segal spaces in terms of generating local maps?",
+    "ground_truth": "They are generated by (Seg), (deg), and (lhc).",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_4"
+    ],
+    "raw_source_type": "text-table-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_d5aa8d2d",
+    "doc_id": "2408.14335v2",
+    "question": "What are the local objects for the subcategory $\\mathrm{Cat}^{2}(\\mathcal{S})$?",
+    "ground_truth": "Double Segal spaces",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_4"
+    ],
+    "raw_source_type": "text-table-image",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_ba40f2aa",
+    "doc_id": "2408.14335v2",
+    "question": "What role do Conduch\u00e9 fibrations play in locally cartesian closed $\\infty$-toposes?",
+    "ground_truth": "Conduch\u00e9 fibrations serve as examples highlighting properties of locally cartesian closed $\\infty$-toposes, demonstrating how universal colimits contribute to their structure.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_3"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_4567be44",
+    "doc_id": "2409.13333v2",
+    "question": "Is the success rate for third attempts higher in multi-ply than single-ply equipment?",
+    "ground_truth": "No, the success rate for third attempts is not higher in multi-ply (35%) than single-ply (40%).",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_3"
+    ],
+    "raw_source_type": "text-table",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_dcec737e",
+    "doc_id": "2409.13333v2",
+    "question": "How can understanding personal responses to competitive stress improve athletic strategy?",
+    "ground_truth": "Understanding personal responses allows athletes to tailor their strategies by maintaining focus during critical moments or adjusting plans when less pressure is present, optimizing overall performance.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_19"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_787cdb32",
+    "doc_id": "2409.13333v2",
+    "question": "What is the impact of competitive pressure on weightlifting performance?",
+    "ground_truth": "Competitive pressure affects weightlifting attempts by influencing the choice of weights. In the second attempt, lifters tend to choose lighter weights compared to a benchmark scenario, resulting in a left-skewed distribution. The third attempt shows more symmetry and less variation around zero.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_18"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_913f3d85",
+    "doc_id": "2409.13333v2",
+    "question": "How does a steep decline in success probability affect expected utility ordering when \\( q(w_i) \\) declines steeply as \\( w_i \\) exceeds \\( w_H \\)?",
+    "ground_truth": "The reverse ordering holds, meaning \\( E U|_{w_{H}>w_{i}>y_{H}} \\geq E U|_{w_{i}>w_{H} \\geq y_{H}} \\geq E U|_{w_{H} \\geq y{_H}>w{_i}}.",
+    "expected_modality": "text",
+    "expected_assets": [
+      "section_11"
+    ],
+    "raw_source_type": "text",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_1b5daf91",
+    "doc_id": "2409.13333v2",
+    "question": "What does holding the estimated coefficients of pressure variables at zero imply in alternative competition settings?",
+    "ground_truth": "Holding the estimated coefficients of pressure variables at zero implies simulating conditions where there is no influence from competitive pressures on success probability or achieved weights.",
+    "expected_modality": "text",
+    "expected_assets": [
+      "section_17"
+    ],
+    "raw_source_type": "text",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_590d04ca",
+    "doc_id": "2409.13333v2",
+    "question": "How do success rates in bench press competitions vary between second and third attempts for lifters close to their personal best?",
+    "ground_truth": "Success rates are highest for second attempts when weights are near a lifter's personal best, with probabilities ranging from 0.75 to 1.00. For third attempts, the overall success rates drop to between 0.5 and 0.8, with a more significant decline as weights deviate from the personal best.",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_6"
+    ],
+    "raw_source_type": "text-table-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_39e3a3bc",
+    "doc_id": "2409.13333v2",
+    "question": "What is the utility outcome if a lower rival's attempt is turned around by $i$ and there is no pressure from a higher rival?",
+    "ground_truth": "The utility outcome is $(-\\lambda,(0,0))$.",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_8"
+    ],
+    "raw_source_type": "text-table",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_9d4f9528",
+    "doc_id": "2409.13333v2",
+    "question": "How do male weightlifters' strategies differ between their second and third attempts in competitions?",
+    "ground_truth": "Male weightlifters tend to be more conservative during their second attempts, choosing weights that are closer to their current best. However, they take more risks in their third attempts by selecting significantly heavier weights.",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_14"
+    ],
+    "raw_source_type": "text-table",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_f622606d",
+    "doc_id": "2409.13333v2",
+    "question": "Does body weight have a positive influence on both second and third attempt weights?",
+    "ground_truth": "Yes, body weight has a positive influence on both second (0.269) and third (0.373) attempt weights.",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_14"
+    ],
+    "raw_source_type": "text-table",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_d7d3fc02",
+    "doc_id": "2409.13333v2",
+    "question": "Does the lifter experience disutility upon failure when under pressure from both lower and higher-ranked rivals?",
+    "ground_truth": "Yes, the lifter experiences disutility upon failure when under pressure from both types of rivals.",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_8"
+    ],
+    "raw_source_type": "text-table",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_72c9887e",
+    "doc_id": "2406.09983v2",
+    "question": "How does local awareness affect the infection probability in a network model?",
+    "ground_truth": "Local awareness affects the infection probability by adjusting it based on the number of infected neighbors a node has. This can be modeled using either an exponential or linear function, where the infection probability decreases as local awareness increases.",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_12"
+    ],
+    "raw_source_type": "text-table",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_d1f70dd0",
+    "doc_id": "2406.09983v2",
+    "question": "What does a detailed analysis of ECS values reveal about behavioral epidemiology research directions?",
+    "ground_truth": "A detailed analysis shows potential new research directions focusing on how local awareness impacts pandemic management, highlighting differences despite varying methodologies and contexts.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_5"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_6bf35eb7",
+    "doc_id": "2406.09983v2",
+    "question": "What is the significance of positive Event Containment Scores (ECS) in understanding epidemics?",
+    "ground_truth": "Positive ECS values suggest effective containment where not all community members are infected simultaneously, highlighting successful local awareness strategies during superspreading events.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_3"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_dbe52ec8",
+    "doc_id": "2406.09983v2",
+    "question": "Are there any differences in how containment health index correlates with event containment scores across various COVID-19 variants?",
+    "ground_truth": "Yes, there are differences. The containment health index shows a strong positive correlation with event containment scores during both the Delta wave and when all Omicron waves are considered together. However, this correlation is not statistically significant for individual BA.1 variant analysis.",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_4"
+    ],
+    "raw_source_type": "text-table-image",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_6714edb0",
+    "doc_id": "2406.09983v2",
+    "question": "What factors influenced local awareness behavior during the Omicron BA.1 wave of COVID-19?",
+    "ground_truth": "Local awareness behavior during the Omicron BA.1 wave was influenced by factors such as early arrival of the variant in certain regions, holiday season behavior changes, and differences in containment scores compared to policy stringency.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_5"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_c9fb15a6",
+    "doc_id": "2406.09983v2",
+    "question": "Are there more collision clusters with positive Event Containment Score (ECS) during Omicron BA.2 than Delta?",
+    "ground_truth": "No, there are not more collision clusters with positive ECS during Omicron BA.2 than Delta.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_18"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_1e2c63cc",
+    "doc_id": "2406.09983v2",
+    "question": "How do different countries compare in their response to the Delta variant of COVID-19?",
+    "ground_truth": "During the Delta variant wave, countries like Sweden, Switzerland, and Slovenia showed varying levels of Event Containment Scores (ECS) and Containment Health Index (CHI). The data suggests differences in policy effectiveness and public response across these nations.",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_4"
+    ],
+    "raw_source_type": "text-table-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_cbe23e02",
+    "doc_id": "2406.09983v2",
+    "question": "Why is it challenging to monitor individual-level disease prevalence during pandemics?",
+    "ground_truth": "Monitoring individual-level disease prevalence is challenging due to limited data availability on personal health behaviors and voluntary preventive actions, making it difficult for researchers to assess true levels of infection spread without comprehensive surveys or genetic analysis.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_1"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_58b6b175",
+    "doc_id": "2406.09983v2",
+    "question": "What is one limitation of identifying superspreading events based on genetic sequence data?",
+    "ground_truth": "One limitation is that identifying superspreading events based on simple thresholding of sequence counts is less accurate than manual contact tracing, which can take more metadata and context into account.",
+    "expected_modality": "text",
+    "expected_assets": [
+      "section_6"
+    ],
+    "raw_source_type": "text",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_145ec909",
+    "doc_id": "2405.12292v3",
+    "question": "Why is it important to design specific resonators for studying FQH states?",
+    "ground_truth": "Carefully designed resonators are crucial for probing and controlling correlations within the lowest Landau level (LLL) of FQH states. They enable precise manipulation of electromagnetic modes, which is essential for observing new phenomena like anisotropic geometries or phase transitions.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_0"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_718ab005",
+    "doc_id": "2405.12292v3",
+    "question": "What is the significance of coupling fractional quantum Hall states with quantum light in a cavity?",
+    "ground_truth": "Coupling fractional quantum Hall (FQH) states with quantum light in a cavity allows researchers to explore new dynamics and interactions, such as the emergence of graviton-polaritons and changes in entanglement structures. This interaction can lead to novel phenomena like vacuum-induced Stark shifts and potential phase transitions.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_0"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_dddb55ff",
+    "doc_id": "2405.12292v3",
+    "question": "What experimental advancements could enhance our understanding of graviton-polaritons?",
+    "ground_truth": "Advancements in high-Q cavities could enable strong-coupling regimes that allow for better resolution of graviton-polaritons. Additionally, exploring more complex electromagnetic environments may influence vacuum Stark shifts within FQH liquids.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_23"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_b34be1b6",
+    "doc_id": "2405.12292v3",
+    "question": "How do different gradient profiles affect resonance conditions in solid-state systems?",
+    "ground_truth": "Uniform linear and parabolic gradient profiles show differences in Rabi splitting due to effective coupling constants, impacting resonance conditions between electronic interactions and cavity frequencies.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_23"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_0ee612bf",
+    "doc_id": "2405.12292v3",
+    "question": "Does the topological signature of the FQH state remain robust against non-local cavity vacuum fluctuations?",
+    "ground_truth": "Yes, the topological signatures remain robust as indicated by the endurance of quantized Hall resistivity.",
+    "expected_modality": "text",
+    "expected_assets": [
+      "section_27"
+    ],
+    "raw_source_type": "text",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_b1ddf350",
+    "doc_id": "2405.12292v3",
+    "question": "What is the fractional quantum Hall effect and how does it relate to quantized resistivity?",
+    "ground_truth": "The fractional quantum Hall effect is a quantum phenomenon where the transverse resistivity of a two-dimensional electron system becomes quantized at certain fractional values. This occurs due to strong electron interactions in a magnetic field, leading to unique states like the Laughlin state with filling factor $\\nu=1/3$.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_11"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_f1d543c9",
+    "doc_id": "2405.12292v3",
+    "question": "Can Kohn's theorem be bypassed to couple LLL to a constant electric field, and if so, how?",
+    "ground_truth": "Yes, it can be bypassed via an external potential for electrons such as a confining potential or disorder.",
+    "expected_modality": "text",
+    "expected_assets": [
+      "section_6"
+    ],
+    "raw_source_type": "text",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_db2cd7de",
+    "doc_id": "2405.12292v3",
+    "question": "What is the significance of the magnetoroton spectrum in fractional quantum Hall states?",
+    "ground_truth": "The magnetoroton spectrum represents the lowest-energy excitations above the fractional quantum Hall ground state, crucial for understanding FQH stability. It involves charge density modulations and has a pronounced minimum at a finite wavevector, known as the magnetoroton gap.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_15"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_87f5374c",
+    "doc_id": "2405.12292v3",
+    "question": "What role does adiabatic flux insertion play in studying the Hall resistivity?",
+    "ground_truth": "Adiabatic flux insertion involves gradually inserting a magnetic flux through a cylindrical geometry, generating an electric field that allows researchers to calculate the transverse current and thus probe the quantized nature of Hall resistivity in systems like Laughlin states.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_11"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_2daa625b",
+    "doc_id": "2405.12292v3",
+    "question": "Does the entanglement spectrum show photon number patterns in both dipole and Coulomb gauges?",
+    "ground_truth": "Yes",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_13"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_852703f0",
+    "doc_id": "2410.14077v2",
+    "question": "What are the challenges in estimating output impedance in inverter-based grids?",
+    "ground_truth": "Estimating output impedance in inverter-based grids is challenging due to dynamic grid conditions, which require real-time estimation. Traditional methods like signal injection and historical data analysis have limitations, such as sensitivity to noise and complexity.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_1"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_d639debd",
+    "doc_id": "2410.14077v2",
+    "question": "How does discarding q-axis dynamics affect noise reduction in power networks?",
+    "ground_truth": "Discarding q-axis dynamics improves noise rejection, resulting in lower RMSPE values for resistance and inductance when only d-axis dynamics are used, enhancing estimation accuracy.",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_9"
+    ],
+    "raw_source_type": "text-table-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_2d25d3ca",
+    "doc_id": "2410.14077v2",
+    "question": "What is the purpose of using a variable direction forgetting recursive-least-square algorithm in power networks?",
+    "ground_truth": "The variable direction forgetting recursive-least-square (VDF-RLS) algorithm is used in power networks to improve the estimation of inverter output impedance. It adapts effectively to changes and maintains stable estimation under no-excitation conditions, outperforming other algorithms like RLS without forgetting and Kalman filter-based methods.",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_8"
+    ],
+    "raw_source_type": "text-table-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_ad04523d",
+    "doc_id": "2410.14077v2",
+    "question": "How does transforming measurements into the dq coordinate frame aid in impedance estimation?",
+    "ground_truth": "Transforming measurements into the dq coordinate frame aids in simplifying calculations and improving accuracy by isolating variation-sensitive components. The q-axis, being sensitive to variations, is minimized while relying on the less sensitive d-axis, thus reducing errors caused by grid voltage fluctuations.",
+    "expected_modality": "text",
+    "expected_assets": [
+      "section_0"
+    ],
+    "raw_source_type": "text",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_54794ee1",
+    "doc_id": "2410.14077v2",
+    "question": "Is the inverter connected to a grid with a voltage of 480 V?",
+    "ground_truth": "Yes.",
+    "expected_modality": "text",
+    "expected_assets": [
+      "section_7"
+    ],
+    "raw_source_type": "text",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_8f2f108d",
+    "doc_id": "2410.14077v2",
+    "question": "Does the VDF-RLS algorithm maintain stable resistance estimation after excitation ceases?",
+    "ground_truth": "Yes, the VDF-RLS algorithm maintains stable resistance estimation after excitation ceases.",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_8"
+    ],
+    "raw_source_type": "text-table-image",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_3bdbc190",
+    "doc_id": "2410.14077v2",
+    "question": "Does a low-bandwidth PLL improve inductance estimation accuracy compared to a high-bandwidth PLL?",
+    "ground_truth": "Yes, a low-bandwidth PLL results in much lower RMSPE values for inductance estimation than a high-bandwidth PLL.",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_9"
+    ],
+    "raw_source_type": "text-table-image",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_ddf9dfa2",
+    "doc_id": "2410.14077v2",
+    "question": "How does the VDF-RLS algorithm maintain stability in the absence of persistent excitation?",
+    "ground_truth": "It maintains stability like the RLS algorithm without forgetting.",
+    "expected_modality": "text",
+    "expected_assets": [
+      "section_10"
+    ],
+    "raw_source_type": "text",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_aa895a0e",
+    "doc_id": "2410.14077v2",
+    "question": "How do different estimation algorithms perform under no-excitation conditions in power networks?",
+    "ground_truth": "Under no-excitation conditions, the VDF-RLS algorithm maintains accuracy better than others. The Kalman filter and CF-RLS become highly sensitive to measurement noise, resulting in significantly higher RMSPE values compared to VDF-RLS. RLS without forgetting fails to adapt well.",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_8"
+    ],
+    "raw_source_type": "text-table-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_87856189",
+    "doc_id": "2410.14077v2",
+    "question": "How do existing methods like signal injection compare with newer approaches for estimating line impedance?",
+    "ground_truth": "Existing methods like signal injection often face limitations such as high sensitivity to noise and complexity. Newer approaches aim to address these issues by improving accuracy and adaptability through advanced algorithms like VDF-RLS.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_1"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
     "query_id": "vectara_660775e4",
     "doc_id": "2412.10243v3",
     "question": "Which application class is considered most critical for safety and protection in industrial networks?",
@@ -118,6 +1054,834 @@
     ],
     "raw_source_type": "text-table-image",
     "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_9d07f71a",
+    "doc_id": "2408.16004v3",
+    "question": "Can Granger causality detect instantaneous causality?",
+    "ground_truth": "No, Granger causality cannot detect instantaneous (contemporaneous) causality.",
+    "expected_modality": "text",
+    "expected_assets": [
+      "section_2"
+    ],
+    "raw_source_type": "text",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_a96d36db",
+    "doc_id": "2408.16004v3",
+    "question": "What is the \"likely\" confidence interval for greenhouse gases' contribution to warming?",
+    "ground_truth": "The \"likely\" confidence interval for greenhouse gases' contribution to warming is $\\left(0.21^{\\circ} \\mathrm{C}, 1.78^{\\circ} \\mathrm{C}\\right)$.",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_11"
+    ],
+    "raw_source_type": "text-table-image",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_497262f4",
+    "doc_id": "2408.16004v3",
+    "question": "Is there a statistically significant impact of aerosols on climate change based on their $P$-value?",
+    "ground_truth": "The table does not provide a specific $P$-value for aerosols, so statistical significance cannot be determined from this information alone.",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_11"
+    ],
+    "raw_source_type": "text-table-image",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_de27af1c",
+    "doc_id": "2408.16004v3",
+    "question": "What role does ENSO play in the relationship between global warming and extreme precipitation?",
+    "ground_truth": "ENSO (El Ni\u00f1o-Southern Oscillation) acts as an intermediary factor that can modulate the effects of global warming on extreme precipitation by influencing natural climate variability.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_5"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_dedeacd2",
+    "doc_id": "2408.16004v3",
+    "question": "During which seasons is seasonal maximum daily precipitation non-stationary at a significance level greater than $0.01$?",
+    "ground_truth": "Seasonal maximum daily precipitation is non-stationary in winter $(P = 0.047)$ and spring $(P = 0.019)$ at a significance level greater than $0.01$.",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_18"
+    ],
+    "raw_source_type": "text-table",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_c6103320",
+    "doc_id": "2408.16004v3",
+    "question": "What is the best estimate of the temperature change attributed to anthropogenic forcing?",
+    "ground_truth": "The best estimate of the temperature change attributed to anthropogenic forcing is $0.77^{\\circ} \\mathrm{C}$.",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_11"
+    ],
+    "raw_source_type": "text-table-image",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_f09d9319",
+    "doc_id": "2408.16004v3",
+    "question": "What role do greenhouse gases play in the current trends of global temperature changes?",
+    "ground_truth": "Greenhouse gases significantly contribute to the increase in global mean surface temperatures, with an estimated impact of about 1.00\u00b0C.",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_11"
+    ],
+    "raw_source_type": "text-table-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_82b7c5cd",
+    "doc_id": "2408.16004v3",
+    "question": "What is the difference between Pearl causality and Granger causality in climate science?",
+    "ground_truth": "Pearl causality involves counterfactuals with dynamical models for causal inference, while Granger causality focuses on predictive relationships from observational data without prior formal assessment of causal implications.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_1"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_42167e4f",
+    "doc_id": "2408.16004v3",
+    "question": "Does volcanic activity have a cooling effect on global mean surface temperature?",
+    "ground_truth": "Yes, volcanic activity has a cooling effect on global mean surface temperature.",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_11"
+    ],
+    "raw_source_type": "text-table-image",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_678c1097",
+    "doc_id": "2408.16004v3",
+    "question": "What is the difference between Granger causality and Pearl causality in climate change studies?",
+    "ground_truth": "Granger causality identifies predictive relationships between variables using a statistical framework, while Pearl causality uses a counterfactual framework to model scenarios and determine outcomes if certain causes were absent. Pearl's approach is more rigorous for complex systems like climate change.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_5"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_9136b3fd",
+    "doc_id": "2406.13839v2",
+    "question": "What role does deep learning play in advancing RNA structure prediction?",
+    "ground_truth": "Deep learning aids in advancing RNA structure prediction by overcoming limitations of classical algorithms, allowing for more accurate modeling of complex structural features.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_1"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_3656e5b7",
+    "doc_id": "2406.13839v2",
+    "question": "What are the key differences between RhoFold and Chai-1 in RNA structure prediction?",
+    "ground_truth": "The key differences lie in their integration within a self-consistency pipeline, where both models show similar performance. The study highlights that despite replacing RhoFold with Chai-1, the results remain consistent due to analogous architectures and training data.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_21"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_7b3343a0",
+    "doc_id": "2406.13839v2",
+    "question": "Why might TM-score be preferred over RMSD for evaluating RNA structures?",
+    "ground_truth": "TM-score is preferred over RMSD because it is less affected by flexible regions within sequences, providing a more consistent and reliable evaluation metric for comparing predicted RNA structures.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_17"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_44eaf4db",
+    "doc_id": "2406.13839v2",
+    "question": "How is novelty assessed in generated RNA structures?",
+    "ground_truth": "Novelty is assessed using pdbTM scores; high scTM and low pdbTM indicate designs likely to fold back into their sampled backbone while being structurally dissimilar from any RNAs in the training set.",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_7"
+    ],
+    "raw_source_type": "text-table-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_d65c3800",
+    "doc_id": "2406.13839v2",
+    "question": "What are the challenges in designing RNA structures compared to proteins?",
+    "ground_truth": "Designing RNA structures is challenging due to their conformational flexibility and intricate base interactions, which differ significantly from protein structures.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_1"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_c870fd16",
+    "doc_id": "2406.13839v2",
+    "question": "How do sequence lengths affect the number of steric clashes observed in RNA structures?",
+    "ground_truth": "Sequence lengths impact the number of observed steric clashes; certain lengths like those over-represented in RNAsolo (e.g., sequences with fewer than average) tend to have fewer reported clashes.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_25"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_1eceee87",
+    "doc_id": "2406.13839v2",
+    "question": "How are torsion angles utilized in constructing RNA backbones?",
+    "ground_truth": "Torsion angles are used to place non-frame atoms in a specific order by rotating vectors around bonds, which helps determine their precise positions within the RNA structure.",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_18"
+    ],
+    "raw_source_type": "text-table-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_07b870d7",
+    "doc_id": "2406.13839v2",
+    "question": "What influences the formation of helices and loops in RNA tertiary structure folding?",
+    "ground_truth": "Base pairing and base stacking influence the formation of helices, loops, and other tertiary motifs in RNA tertiary structure folding.",
+    "expected_modality": "text",
+    "expected_assets": [
+      "section_10"
+    ],
+    "raw_source_type": "text",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_3b0f3fea",
+    "doc_id": "2406.13839v2",
+    "question": "How many backbone atoms does an RNA nucleotide contain compared to proteins?",
+    "ground_truth": "An RNA nucleotide contains 13 backbone atoms, while proteins contain 4.",
+    "expected_modality": "text",
+    "expected_assets": [
+      "section_3"
+    ],
+    "raw_source_type": "text",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_10b60935",
+    "doc_id": "2406.13839v2",
+    "question": "Which combination of auxiliary losses provides optimal results for modeling RNA structures?",
+    "ground_truth": "The combination of all three auxiliary losses\u2014backbone coordinate loss ($\\mathcal{L}_{\\text {bb }}$), distance-based loss ($\\mathcal{L}_{\\text {dist }}$), and $SO(3)$ rotational alignment\u2014provides optimal results for modeling RNA structures by ensuring high structural validity and accurate learning of geometric properties.",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_20"
+    ],
+    "raw_source_type": "text-table-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_3c46cf58",
+    "doc_id": "2412.02582v2",
+    "question": "What happens to coma lobes as beams move further from the feed array center?",
+    "ground_truth": "Coma lobes become more pronounced.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_13"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_05326212",
+    "doc_id": "2412.02582v2",
+    "question": "Why are histograms and violin plots used in analyzing beam pattern residuals?",
+    "ground_truth": "Histograms and violin plots are used to statistically analyze the distribution of residuals between measured and modeled beam patterns. They help compare main beams and side lobes, highlighting differences between models like Gaussian and ZP.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_11"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_8707eb1d",
+    "doc_id": "2412.02582v2",
+    "question": "Why is it important to categorize feed positions into different circles in an array?",
+    "ground_truth": "Categorizing feed positions into center, inner-circle, middle-circle, and outer-circle beams helps optimize data collection by aligning feeds with specific observational needs and improving overall coverage.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_9"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_0d804fca",
+    "doc_id": "2412.02582v2",
+    "question": "Do the beam patterns exhibit circular symmetry within their $50\\%$ contour?",
+    "ground_truth": "Yes",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_13"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_367ab011",
+    "doc_id": "2412.02582v2",
+    "question": "What role does rotation angle play in aligning a feed array during observations?",
+    "ground_truth": "The rotation angle ensures that the feed array aligns with celestial coordinates like right ascension, maximizing data accuracy by maintaining consistent orientation relative to observed objects.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_9"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_74c3d526",
+    "doc_id": "2412.02582v2",
+    "question": "How does foreground contamination affect H1 intensity mapping surveys?",
+    "ground_truth": "Foreground contamination poses a major challenge in H1 intensity mapping surveys because it can obscure or distort the signals from neutral hydrogen, making it difficult to accurately map cosmic structures. Effective subtraction of these foregrounds is crucial for obtaining reliable data.",
+    "expected_modality": "text",
+    "expected_assets": [
+      "section_0"
+    ],
+    "raw_source_type": "text",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_472ffd97",
+    "doc_id": "2412.02582v2",
+    "question": "Are there significant deviations from the symmetric Gaussian profile in off-center beams along the radial direction?",
+    "ground_truth": "Yes",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_14"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_02ab673a",
+    "doc_id": "2412.02582v2",
+    "question": "How are beam patterns analyzed in radio telescopes?",
+    "ground_truth": "Beam patterns are analyzed by examining how the power distribution varies with position, often visualized through contour maps that show normalized power levels at different angles and distances from the central beam.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_9"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_8224f5b3",
+    "doc_id": "2412.02582v2",
+    "question": "What is the purpose of using a 19-feed array in radio astronomy?",
+    "ground_truth": "The 19-feed array is used to enhance the sensitivity and resolution of radio observations, allowing for detailed mapping of hydrogen intensity across different regions in space.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_9"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_377c1cd5",
+    "doc_id": "2408.07618v3",
+    "question": "How does immune system activation affect tissue damage during viral infections?",
+    "ground_truth": "Immune system activation affects tissue damage by determining how quickly an infection is cleared after reaching a threshold of infected cells. Delays in activation can lead to increased cumulative tissue damage, especially if detection thresholds are high.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_7"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_71aed9e8",
+    "doc_id": "2408.07618v3",
+    "question": "Is there a difference in infection dynamics between zero diffusion and infinite diffusion conditions?",
+    "ground_truth": "Yes, infections progress slower with zero diffusion compared to infinite diffusion.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_3"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_088e809a",
+    "doc_id": "2408.07618v3",
+    "question": "How do narrow and wide tube configurations differ in terms of viral lineage competition?",
+    "ground_truth": "In narrow tube configurations, one or few viral lineages tend to dominate due to slower spread along the tube's length. In contrast, wide tubes allow multiple lineages to coexist more evenly.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_5"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_71d36457",
+    "doc_id": "2408.07618v3",
+    "question": "What factors influence the proportion of cell-to-cell viral infections in tube-shaped tissues?",
+    "ground_truth": "The proportion of cell-to-cell viral infections in tube-shaped tissues is influenced by aspect ratios and viral diffusion coefficients.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_20"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_4581a9cf",
+    "doc_id": "2408.07618v3",
+    "question": "What is an agent-based model in the context of viral infections?",
+    "ground_truth": "An agent-based model in viral infections simulates interactions between individual cells and viruses, allowing researchers to study infection dynamics by representing each cell as an agent with specific states like susceptible, infected, or dead.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_2"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_46c61a25",
+    "doc_id": "2408.07618v3",
+    "question": "How do airway dimensions change throughout the respiratory tree?",
+    "ground_truth": "Airway dimensions vary significantly from the top to the bottom of the respiratory tree. The upper sections have larger diameters, which gradually decrease as they approach the alveolar sacs.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_23"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_a41d11b0",
+    "doc_id": "2408.07618v3",
+    "question": "Why is it important to study different generations within the respiratory tract?",
+    "ground_truth": "Studying different generations within the respiratory tract helps in understanding airflow dynamics, particle deposition, and infection patterns, which are essential for developing effective treatments for viral infections.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_23"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_3ee69779",
+    "doc_id": "2408.07618v3",
+    "question": "How do you determine which viral lineage a newly infected cell belongs to?",
+    "ground_truth": "A newly infected cell's lineage is determined by drawing a random number from Uniform(0,1) and finding the minimum $l$ such that the cumulative probability up to that point exceeds this random number.",
+    "expected_modality": "text",
+    "expected_assets": [
+      "section_18"
+    ],
+    "raw_source_type": "text",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_88dd15ab",
+    "doc_id": "2408.07618v3",
+    "question": "What is the significance of hexagonal cell packing in modeling epithelial tissues?",
+    "ground_truth": "Hexagonal cell packing reflects the natural organization of epithelial cells, allowing for accurate modeling of cellular interactions and neighbor relationships in tissue structures.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_17"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_ed79d7b9",
+    "doc_id": "2408.07618v3",
+    "question": "What role do contour plots play in analyzing immune responses to viral infections?",
+    "ground_truth": "Contour plots help visualize relationships between key parameters like activation time and threshold force, providing insights into how these factors influence immune responses across different infection scenarios.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_22"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_3b25cdbb",
+    "doc_id": "2412.18252v2",
+    "question": "What techniques are employed to minimize parasitic capacitance in precision measurement circuits?",
+    "ground_truth": "Parasitic capacitance is minimized through PCB layout optimization, which reduced it from an initial value of approximately 8 pF to about 3 pF.",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_4"
+    ],
+    "raw_source_type": "text-table-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_91f34869",
+    "doc_id": "2412.18252v2",
+    "question": "What is the averaged current bias in non-thermostatic conditions?",
+    "ground_truth": "-1.02 fA",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_5"
+    ],
+    "raw_source_type": "text-table",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_f21d1f36",
+    "doc_id": "2412.18252v2",
+    "question": "How do different resistance values affect current noise spectral density (NSD) in SCMS?",
+    "ground_truth": "Current NSD decreases with increasing resistance values; for instance, it is $4.07 \\mathrm{fA} / \\sqrt{\\mathrm{Hz}}$ at $1 \\mathrm{G} \\Omega$, $1.29 \\mathrm{fA} / \\sqrt{\\mathrm{Hz}}$ at $10 \\mathrm{G} \\Omega$, and $0.41 \\mathrm{fA} / \\sqrt{\\mathrm{Hz}}$ at $100 \\mathrm{G} \\Omega$. This indicates improved noise performance with higher resistances.",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_7"
+    ],
+    "raw_source_type": "text-table-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_cf30b8e4",
+    "doc_id": "2412.18252v2",
+    "question": "Is there a need for new platforms and methods to test certain performance aspects?",
+    "ground_truth": "Yes, new platforms and methods are needed to precisely test certain performance aspects like stability of amplification gain and inherent current bias and noise.",
+    "expected_modality": "text",
+    "expected_assets": [
+      "section_6"
+    ],
+    "raw_source_type": "text",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_ce57a98b",
+    "doc_id": "2412.18252v2",
+    "question": "How does the SCMS compare to other measurement systems in terms of temperature sensitivity?",
+    "ground_truth": "The SCMS exhibits lower temperature sensitivity compared to systems like the Keithley 6430 picoammeter. It has a determined temperature coefficient of 2.1 ppm/\u00b0C, indicating better performance under varying temperatures.",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_7"
+    ],
+    "raw_source_type": "text-table-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_5cf7fc05",
+    "doc_id": "2412.18252v2",
+    "question": "Which capacitor configuration has the lowest nonlinearity error in ppm?",
+    "ground_truth": "s5-p5-s4 with a nonlinearity of 6.8 ppm",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_4"
+    ],
+    "raw_source_type": "text-table-image",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_c4158866",
+    "doc_id": "2412.18252v2",
+    "question": "What is the lowest recorded Allan deviation (ADEV) under stable temperatures?",
+    "ground_truth": "The lowest recorded Allan deviation (ADEV) under stable temperatures is 0.04 fA.",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_7"
+    ],
+    "raw_source_type": "text-table-image",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_17e1ef95",
+    "doc_id": "2412.18252v2",
+    "question": "Does the measurement system support simultaneous reading of two frontend circuits?",
+    "ground_truth": "Yes.",
+    "expected_modality": "text",
+    "expected_assets": [
+      "section_3"
+    ],
+    "raw_source_type": "text",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_9534f383",
+    "doc_id": "2412.18252v2",
+    "question": "How does the system manage power supply to ensure low noise in its operations?",
+    "ground_truth": "The system uses batteries with a management system designed for low-noise power supply, which is shielded by two layers to further reduce interference.",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_5"
+    ],
+    "raw_source_type": "text-table",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_7d7befe2",
+    "doc_id": "2412.18252v2",
+    "question": "How do different amplifier structures compare in terms of precision and application suitability?",
+    "ground_truth": "Different amplifier structures have varying strengths; TIA offers high precision due to its low input burden voltage but requires precise resistors. Shunt amplifiers are simpler and cost-effective but less precise. Integrating-differentiating structures achieve low noise but may introduce nonlinearity errors affecting DC measurements' stability.",
+    "expected_modality": "text",
+    "expected_assets": [
+      "section_2"
+    ],
+    "raw_source_type": "text",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_afe36247",
+    "doc_id": "2405.01155v3",
+    "question": "Which molecule has a higher reward score, aripiprazole or celecoxib?",
+    "ground_truth": "Aripiprazole",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_14"
+    ],
+    "raw_source_type": "text-table",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_56e8a093",
+    "doc_id": "2405.01155v3",
+    "question": "What role do synthesis constraints play in molecule design?",
+    "ground_truth": "Synthesis constraints ensure that the designed molecules can be practically synthesized in a laboratory setting. They guide the selection of reactions and materials to create viable synthetic routes.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_30"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_a596fd52",
+    "doc_id": "2405.01155v3",
+    "question": "Why is an extensive collection of building blocks necessary for synthetic accessibility?",
+    "ground_truth": "An extensive collection is crucial because it ensures that a wide range of potential molecules can be synthesized across a large chemical space, facilitating diverse molecular design.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_9"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_3973387a",
+    "doc_id": "2405.01155v3",
+    "question": "Does any synthesis pathway have a QED value greater than 0.4?",
+    "ground_truth": "Yes, one of the synthesis pathways has a QED value of 0.48.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_30"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_35e715dc",
+    "doc_id": "2405.01155v3",
+    "question": "How does SynFlowNet improve molecule synthesizability compared to traditional methods?",
+    "ground_truth": "SynFlowNet enhances molecule synthesizability by generating molecules within a synthetically accessible chemical space using documented chemical reactions and purchasable starting materials. This approach offers greater sample diversity than fragment-based models and is more efficient than traditional Reinforcement Learning methods.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_1"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_e7836af3",
+    "doc_id": "2405.01155v3",
+    "question": "How does Enamine REAL Space contribute to experimental setups involving purchasable compounds?",
+    "ground_truth": "Enamine REAL Space provides a large catalogue of purchasable compounds that can be used in experimental setups. By utilizing a subset of these compounds, researchers can generate a significant portion of the REAL space, ensuring that generated molecules are readily available for experimentation.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_23"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_43c72135",
+    "doc_id": "2405.01155v3",
+    "question": "How does fragment-based drug discovery work?",
+    "ground_truth": "Fragment-based drug discovery involves screening small chemical compounds, known as fragments, to see if they bind effectively to biological targets. These fragments are then combined into larger molecules for potential therapeutic use.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_17"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_8c2f819a",
+    "doc_id": "2405.01155v3",
+    "question": "What is the main difference between GFlowNet and RL in synthesis-aware molecular generation?",
+    "ground_truth": "The key difference is that GFlowNet aims to maximize both performance and diversity by sampling terminal states proportionally to their reward, rather than generating the single highest-return sequence of actions like RL.",
+    "expected_modality": "text",
+    "expected_assets": [
+      "section_5"
+    ],
+    "raw_source_type": "text",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_b58781cc",
+    "doc_id": "2405.01155v3",
+    "question": "How does building block sampling contribute to the design of novel molecules?",
+    "ground_truth": "Building block sampling contributes by selecting appropriate molecular fragments or \"building blocks\" based on probabilities derived from binary Morgan fingerprints. This method helps generate diverse molecular structures that are synthetically feasible.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_1"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_979423e7",
+    "doc_id": "2405.01155v3",
+    "question": "Why is it important to consider SeH-related examples in molecular design?",
+    "ground_truth": "Considering SeH-related examples helps explore specific chemical properties or functionalities associated with selenium-hydrogen bonds, which may be relevant for certain applications or studies within chemistry or pharmacology.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_30"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_c1244bd5",
+    "doc_id": "2410.11712v2",
+    "question": "What is the role of neural operators in modeling structural dynamics?",
+    "ground_truth": "Neural operators are used to create surrogate models that can predict dynamic responses from given system parameters and excitation forces, enabling efficient parameter estimation in structural dynamics.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_4"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_120bbf03",
+    "doc_id": "2410.11712v2",
+    "question": "How does Parametric DeepONet compare with other models like CNN and MLP in estimating system parameters?",
+    "ground_truth": "Parametric DeepONet outperforms CNN and MLP models by achieving better NRMSE scores and more consistent estimations after refinement. It excels at encoding system parameters for improved initialization, even when some states are excluded from training data.",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_20"
+    ],
+    "raw_source_type": "text-table-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_ddd157e4",
+    "doc_id": "2410.11712v2",
+    "question": "What model demonstrates the best performance in predicting structural dynamics across different cases?",
+    "ground_truth": "The Parametric DeepONet (ND) model consistently shows the best performance in predicting structural dynamics, outperforming other models like Parametric DeepONet (LD), DeepONet, MLP, and CNN across various cases.",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_15"
+    ],
+    "raw_source_type": "text-table-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_337e95b7",
+    "doc_id": "2410.11712v2",
+    "question": "Why is it important to optimize both estimated parameters and their corresponding dynamic responses during training?",
+    "ground_truth": "Optimizing both ensures improved performance by aligning predictions closely with actual system behavior, leading to more accurate estimations of structural dynamics.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_8"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_c5f52b19",
+    "doc_id": "2410.11712v2",
+    "question": "What are the types of parameters used in the structural systems?",
+    "ground_truth": "Physical, geometric, and non-physical (customized) parameters.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_4"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_3dae33ec",
+    "doc_id": "2410.11712v2",
+    "question": "What are the challenges of using CNNs for parametric modeling in structural dynamics?",
+    "ground_truth": "CNNs face challenges in parametric modeling of structural dynamics due to their design for capturing local patterns, which makes input concatenation suboptimal and hinders global encoding of parametric information.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_30"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_71ab66d1",
+    "doc_id": "2410.11712v2",
+    "question": "How does the DeepONet architecture process input functions?",
+    "ground_truth": "The DeepONet architecture processes input functions through two sub-modules: a branch net and a trunk net. The branch net handles discretized inputs evaluated at specific points, while the trunk net processes evaluation points to approximate output functions as linear combinations of basis functions.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_5"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_dd11ff71",
+    "doc_id": "2410.11712v2",
+    "question": "What are the three main steps involved in structural system identification for nonlinear systems?",
+    "ground_truth": "The three main steps are detection, characterization, and parameter estimation.",
+    "expected_modality": "text",
+    "expected_assets": [
+      "section_3"
+    ],
+    "raw_source_type": "text",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_2d75fe87",
+    "doc_id": "2410.11712v2",
+    "question": "How does deep learning contribute to solving inverse problems in structural dynamics?",
+    "ground_truth": "Deep learning contributes by providing techniques such as neural surrogate models that approximate forward physical dynamics and optimize input parameters through back-propagation. This approach allows researchers to address challenges like parameter estimation and control problems within a data-driven framework, offering promising solutions for inverse problems in structural dynamics applications.",
+    "expected_modality": "text",
+    "expected_assets": [
+      "section_1"
+    ],
+    "raw_source_type": "text",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_548199be",
+    "doc_id": "2410.11712v2",
+    "question": "How does the Parametric DeepONet model perform compared to other models in predicting dynamic responses?",
+    "ground_truth": "The Parametric DeepONet model consistently outperforms other models such as MLP and CNN by accurately predicting response acceleration for both interpolation and extrapolation test data samples, capturing major dynamics despite minor errors.",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_15"
+    ],
+    "raw_source_type": "text-table-image",
+    "query_type": "abstractive"
   },
   {
     "query_id": "vectara_f4c820ee",
@@ -240,123 +2004,363 @@
     "query_type": "extractive"
   },
   {
-    "query_id": "vectara_afe36247",
-    "doc_id": "2405.01155v3",
-    "question": "Which molecule has a higher reward score, aripiprazole or celecoxib?",
-    "ground_truth": "Aripiprazole",
+    "query_id": "vectara_c1bcf690",
+    "doc_id": "2412.20245v4",
+    "question": "How do different predictors influence the dependent variable in a 4D Ridge Regression model for TM polarization?",
+    "ground_truth": "In the 4D Ridge Regression model for TM polarization, the intercept is -0.0162, indicating the expected value of the dependent variable x when all predictors are zero. The predictor y1 has a coefficient of -0.1681, showing a slight negative relationship with x. Similarly, y2 has a coefficient of -0.0515, also suggesting a minor negative impact on x. On the other hand, y3 has a positive coefficient of 0.0690, and y4 exhibits a strong positive relationship with x with its coefficient being 0.9514.",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_18"
+    ],
+    "raw_source_type": "text-table",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_41251274",
+    "doc_id": "2412.20245v4",
+    "question": "What is the significance of high Variance Inflation Factor (VIF) values in regression analysis?",
+    "ground_truth": "High VIF values indicate severe multicollinearity among predictors, which can lead to unreliable regression coefficients and increased standard errors, ultimately reducing the model's precision and reliability.",
     "expected_modality": "table",
     "expected_assets": [
       "section_14"
     ],
     "raw_source_type": "text-table",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_a7538679",
+    "doc_id": "2412.20245v4",
+    "question": "Why might multiple predictors be beneficial in a regression model despite potential issues with multicollinearity?",
+    "ground_truth": "Multiple predictors can enhance a model's predictive power by significantly reducing mean squared error (MSE), even though they may introduce challenges like multicollinearity that need to be managed carefully.",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_14"
+    ],
+    "raw_source_type": "text-table",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_ce91c3b1",
+    "doc_id": "2412.20245v4",
+    "question": "What is the standard deviation of the root mean squared error (RMSE) for the Ridge Regression model?",
+    "ground_truth": "The standard deviation of the root mean squared error (RMSE) for the Ridge Regression model is 0.0226.",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_15"
+    ],
+    "raw_source_type": "text-table",
     "query_type": "extractive"
   },
   {
-    "query_id": "vectara_56e8a093",
-    "doc_id": "2405.01155v3",
-    "question": "What role do synthesis constraints play in molecule design?",
-    "ground_truth": "Synthesis constraints ensure that the designed molecules can be practically synthesized in a laboratory setting. They guide the selection of reactions and materials to create viable synthetic routes.",
-    "expected_modality": "image",
-    "expected_assets": [
-      "section_30"
-    ],
-    "raw_source_type": "text-image",
-    "query_type": "abstractive"
-  },
-  {
-    "query_id": "vectara_a596fd52",
-    "doc_id": "2405.01155v3",
-    "question": "Why is an extensive collection of building blocks necessary for synthetic accessibility?",
-    "ground_truth": "An extensive collection is crucial because it ensures that a wide range of potential molecules can be synthesized across a large chemical space, facilitating diverse molecular design.",
-    "expected_modality": "image",
-    "expected_assets": [
-      "section_9"
-    ],
-    "raw_source_type": "text-image",
-    "query_type": "abstractive"
-  },
-  {
-    "query_id": "vectara_3973387a",
-    "doc_id": "2405.01155v3",
-    "question": "Does any synthesis pathway have a QED value greater than 0.4?",
-    "ground_truth": "Yes, one of the synthesis pathways has a QED value of 0.48.",
-    "expected_modality": "image",
-    "expected_assets": [
-      "section_30"
-    ],
-    "raw_source_type": "text-image",
-    "query_type": "extractive"
-  },
-  {
-    "query_id": "vectara_35e715dc",
-    "doc_id": "2405.01155v3",
-    "question": "How does SynFlowNet improve molecule synthesizability compared to traditional methods?",
-    "ground_truth": "SynFlowNet enhances molecule synthesizability by generating molecules within a synthetically accessible chemical space using documented chemical reactions and purchasable starting materials. This approach offers greater sample diversity than fragment-based models and is more efficient than traditional Reinforcement Learning methods.",
-    "expected_modality": "image",
-    "expected_assets": [
-      "section_1"
-    ],
-    "raw_source_type": "text-image",
-    "query_type": "abstractive"
-  },
-  {
-    "query_id": "vectara_e7836af3",
-    "doc_id": "2405.01155v3",
-    "question": "How does Enamine REAL Space contribute to experimental setups involving purchasable compounds?",
-    "ground_truth": "Enamine REAL Space provides a large catalogue of purchasable compounds that can be used in experimental setups. By utilizing a subset of these compounds, researchers can generate a significant portion of the REAL space, ensuring that generated molecules are readily available for experimentation.",
-    "expected_modality": "image",
-    "expected_assets": [
-      "section_23"
-    ],
-    "raw_source_type": "text-image",
-    "query_type": "abstractive"
-  },
-  {
-    "query_id": "vectara_43c72135",
-    "doc_id": "2405.01155v3",
-    "question": "How does fragment-based drug discovery work?",
-    "ground_truth": "Fragment-based drug discovery involves screening small chemical compounds, known as fragments, to see if they bind effectively to biological targets. These fragments are then combined into larger molecules for potential therapeutic use.",
-    "expected_modality": "image",
-    "expected_assets": [
-      "section_17"
-    ],
-    "raw_source_type": "text-image",
-    "query_type": "abstractive"
-  },
-  {
-    "query_id": "vectara_8c2f819a",
-    "doc_id": "2405.01155v3",
-    "question": "What is the main difference between GFlowNet and RL in synthesis-aware molecular generation?",
-    "ground_truth": "The key difference is that GFlowNet aims to maximize both performance and diversity by sampling terminal states proportionally to their reward, rather than generating the single highest-return sequence of actions like RL.",
+    "query_id": "vectara_73d28fb1",
+    "doc_id": "2412.20245v4",
+    "question": "What is the base (or array period) of the nanorods in micrometers?",
+    "ground_truth": "The base (or array period) of the nanorods is $2 \\mu \\mathrm{m}$.",
     "expected_modality": "text",
     "expected_assets": [
-      "section_5"
+      "section_3"
+    ],
+    "raw_source_type": "text",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_1c245090",
+    "doc_id": "2412.20245v4",
+    "question": "Are TE polarization resonances associated with electric dipole Mie modes?",
+    "ground_truth": "Yes, TE polarization resonances are associated with electric dipole Mie modes.",
+    "expected_modality": "text",
+    "expected_assets": [
+      "section_4"
+    ],
+    "raw_source_type": "text",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_450db587",
+    "doc_id": "2412.20245v4",
+    "question": "How does multidimensional data utilization improve biosensing accuracy?",
+    "ground_truth": "Multidimensional data utilization enhances biosensing accuracy by integrating multiple predictors, which significantly improves the precision of target variable prediction. This approach leverages machine learning methods to systematically analyze combinations of resonant predictors, leading to a substantial reduction in mean squared error and improved performance without complex hardware modifications.",
+    "expected_modality": "text",
+    "expected_assets": [
+      "section_6"
     ],
     "raw_source_type": "text",
     "query_type": "abstractive"
   },
   {
-    "query_id": "vectara_b58781cc",
-    "doc_id": "2405.01155v3",
-    "question": "How does building block sampling contribute to the design of novel molecules?",
-    "ground_truth": "Building block sampling contributes by selecting appropriate molecular fragments or \"building blocks\" based on probabilities derived from binary Morgan fingerprints. This method helps generate diverse molecular structures that are synthetically feasible.",
+    "query_id": "vectara_902f60b3",
+    "doc_id": "2412.20245v4",
+    "question": "How does Ridge Regression help in managing multicollinearity in predictive models?",
+    "ground_truth": "Ridge Regression addresses multicollinearity by applying an L2 regularization penalty, which shrinks the regression coefficients and reduces overfitting. This helps stabilize the model's predictions when predictors are highly correlated.",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_15"
+    ],
+    "raw_source_type": "text-table",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_c45f4e48",
+    "doc_id": "2412.20245v4",
+    "question": "What does the Residuals vs. Predicted Values plot indicate about linearity and homoscedasticity?",
+    "ground_truth": "The plot indicates that linearity and homoscedasticity are satisfied due to random scatter around zero without patterns.",
     "expected_modality": "image",
     "expected_assets": [
-      "section_1"
+      "section_16"
     ],
     "raw_source_type": "text-image",
     "query_type": "abstractive"
   },
   {
-    "query_id": "vectara_979423e7",
-    "doc_id": "2405.01155v3",
-    "question": "Why is it important to consider SeH-related examples in molecular design?",
-    "ground_truth": "Considering SeH-related examples helps explore specific chemical properties or functionalities associated with selenium-hydrogen bonds, which may be relevant for certain applications or studies within chemistry or pharmacology.",
+    "query_id": "vectara_6a2e4cdb",
+    "doc_id": "2412.20245v4",
+    "question": "Does changing the bulk refractive index affect resonance wavelength shifts?",
+    "ground_truth": "Yes.",
+    "expected_modality": "table",
+    "expected_assets": [
+      "section_7"
+    ],
+    "raw_source_type": "text-table-image",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_90c39915",
+    "doc_id": "2405.05734v3",
+    "question": "How do feasibility plots differ between haploid and diploid human chromosomes in terms of minimum normalized coverage?",
+    "ground_truth": "Feasibility plots show that minimum normalized coverage requirements differ significantly between haploid and diploid chromosomes due to the increased complexity of heterozygous variations in diploids.",
     "expected_modality": "image",
     "expected_assets": [
-      "section_30"
+      "section_11"
     ],
     "raw_source_type": "text-image",
     "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_5e65db1f",
+    "doc_id": "2405.05734v3",
+    "question": "What is the probability that a repeat of length i is unbridged?",
+    "ground_truth": "The probability that a repeat of length \\(i\\) is unbridged is \\(e^{-2 \\lambda(L-i-1)}\\).",
+    "expected_modality": "text",
+    "expected_assets": [
+      "section_14"
+    ],
+    "raw_source_type": "text",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_f6d7d24a",
+    "doc_id": "2405.05734v3",
+    "question": "Why might certain reads remain unmerged during genome assembly?",
+    "ground_truth": "Certain reads may remain unmerged due to configurations where double repeats either overlap or belong to different haplotypes. This can cause gaps in the sequence that are overlooked by greedy algorithms used for merging.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_15"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_9067d727",
+    "doc_id": "2405.05734v3",
+    "question": "What are the challenges in reconstructing diploid genomes with heterozygous loci?",
+    "ground_truth": "Reconstructing diploid genomes with heterozygous loci is challenging due to the presence of multiple possible sequence arrangements and double repeats, which can lead to incorrect reconstructions.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_16"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_07060016",
+    "doc_id": "2405.05734v3",
+    "question": "In what scenarios does a greedy algorithm produce only one string during haplotype reconstruction?",
+    "ground_truth": "A single string is produced when there are no switch errors or when overlapping sections can be removed without affecting the representation of both haplotypes.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_7"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_aa485e97",
+    "doc_id": "2405.05734v3",
+    "question": "What is a de Bruijn graph and how is it used in genome assembly?",
+    "ground_truth": "A de Bruijn graph is a data structure used to represent overlaps between sequences, typically $k$-mers from genomic reads. In genome assembly, it helps reconstruct haplotypes by finding paths that correspond to the original sequence.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_8"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_4126e457",
+    "doc_id": "2405.05734v3",
+    "question": "How does an even number of switch errors influence the output in diploid genome assembly using a greedy approach?",
+    "ground_truth": "An even number of switch errors results in two strings being produced, with overlap removal ensuring equal length and accurate representation of both haplotypes.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_7"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_c9562692",
+    "doc_id": "2405.05734v3",
+    "question": "What are the challenges in assembling diploid genomes compared to haploid genomes?",
+    "ground_truth": "Assembling diploid genomes is more complex due to heterozygous variation and repeat arrangements, requiring significantly more information than haploid genome assembly.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_11"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_c805cadc",
+    "doc_id": "2405.05734v3",
+    "question": "Do the necessary conditions guarantee successful output if they fail?",
+    "ground_truth": "No, when any of the necessary conditions fail, some input exists for which the algorithm will fail to produce the desired output.",
+    "expected_modality": "text",
+    "expected_assets": [
+      "section_5"
+    ],
+    "raw_source_type": "text",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_11267341",
+    "doc_id": "2405.05734v3",
+    "question": "Why might there be alternate reconstructions available for a given genome sequence?",
+    "ground_truth": "Alternate reconstructions exist because of the inherent complexity and variability in genome sequences, particularly when dealing with heterozygous loci that allow for multiple valid configurations.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_16"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_dd1772ea",
+    "doc_id": "2410.17011v3",
+    "question": "What is the difference in matching efficiency between private and public job search platforms?",
+    "ground_truth": "The study found that matching efficiency on a private job search platform for high-skill workers is more volatile but generally higher than on a public platform. This suggests an increasing reliance on private platforms for high-skill job searches.",
+    "expected_modality": "text",
+    "expected_assets": [
+      "section_9"
+    ],
+    "raw_source_type": "text",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_29de4093",
+    "doc_id": "2410.17011v3",
+    "question": "What is the difference between worker-side and vacancy-side matching probabilities on Japanese job platforms?",
+    "ground_truth": "There is a disparity between worker-side and vacancy-side matching probabilities on the private platform compared to Hello Work, despite user growth and job postings.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_4"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_70fd72f5",
+    "doc_id": "2410.17011v3",
+    "question": "What factors might contribute to declining job-worker finding rates in Japanese employment markets?",
+    "ground_truth": "Declining job-worker finding rates may be attributed to inefficiencies or competition from more engaging private scouting platforms.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_4"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_aa2f1128",
+    "doc_id": "2410.17011v3",
+    "question": "How does elasticity with respect to vacancies change for employment platforms from 2014 to 2024?",
+    "ground_truth": "For both platforms, elasticity with respect to vacancies increases significantly. By 2022 for Hello Work and reaching similar levels by 2024 for the private platform.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_7"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_7ce53dae",
+    "doc_id": "2410.17011v3",
+    "question": "How do nonparametric methods contribute to understanding job matching functions?",
+    "ground_truth": "Nonparametric methods allow researchers to estimate relationships without assuming a specific functional form for data distribution. This flexibility helps capture complex patterns and variations within data sets like those from job search platforms, providing more accurate insights into how well these systems perform under different conditions.",
+    "expected_modality": "text",
+    "expected_assets": [
+      "section_0"
+    ],
+    "raw_source_type": "text",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_b58d6c17",
+    "doc_id": "2410.17011v3",
+    "question": "What trends are observed in the elasticity of online job search platforms in Japan from 2014 to 2024?",
+    "ground_truth": "There is an increasing trend towards greater elasticity as these platforms adapt to changing labor market dynamics and user needs.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_2"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_82a48996",
+    "doc_id": "2410.17011v3",
+    "question": "What is the trend in labor market tightness (V/U) for Hello Work from 2014 to 2024?",
+    "ground_truth": "The labor market tightness (V/U) for Hello Work remains below one and shows slight fluctuations over time.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_4"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "extractive"
+  },
+  {
+    "query_id": "vectara_34929556",
+    "doc_id": "2410.17011v3",
+    "question": "What trend is observed in the number of users on the private platform from 2014 to 2024?",
+    "ground_truth": "The number of users on the private platform shows a significant increase from 2014 to 2024.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_4"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_f0dee76b",
+    "doc_id": "2410.17011v3",
+    "question": "What impact did Japan's Work Style Reform Laws have on on-the-job searches?",
+    "ground_truth": "The laws increased on-the-job searches by promoting flexible career paths without stigma.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_2"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "abstractive"
+  },
+  {
+    "query_id": "vectara_680ad66b",
+    "doc_id": "2410.17011v3",
+    "question": "Did hiring counts decline or increase on the private platform since its user engagement rise in 2018?",
+    "ground_truth": "Hiring counts have gradually increased since user engagement rose in 2018.",
+    "expected_modality": "image",
+    "expected_assets": [
+      "section_4"
+    ],
+    "raw_source_type": "text-image",
+    "query_type": "extractive"
   }
 ]

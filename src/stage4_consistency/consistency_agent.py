@@ -1,6 +1,7 @@
 import os
 import json
 import time
+import logging
 from openai import OpenAI
 from src.utils.llm_cache import LLMCache
 from src.utils.cost_tracker import tracker
@@ -18,12 +19,14 @@ class ConsistencyAuditor:
     """Stage 4: Multi-Modality Evidence Consistency Auditor with Realistic Verification Thresholds."""
 
     def __init__(self, model_name: str = None):
-        self.model_name = (
+        from src.utils.cost_tracker import normalize_model_name
+        raw_model = (
             model_name 
             or os.getenv("AUDITOR_LLM_MODEL") 
             or os.getenv("DEFAULT_LLM_MODEL") 
             or "google/gemini-3.8-flash"
         )
+        self.model_name = normalize_model_name(raw_model)
         self.cache = LLMCache()
         self.client = LLMClientFactory.create(timeout=120.0)
 
@@ -96,6 +99,26 @@ class ConsistencyAuditor:
         with open(manifest_path, "r", encoding="utf-8") as f:
             manifest = json.load(f)
 
+        # Gather cited text IDs from candidate answers for targeted text inclusion
+        candidate_responses = candidate_result.get("batch_responses", [])
+        import re
+        cited_text_ids = set()
+        for r in candidate_responses:
+            ans = r.get("answer", "")
+            for m in re.finditer(r"\[((?:docx_)?txt_[^\]]+)\]", ans):
+                cited_text_ids.add(m.group(1))
+
+        # Include all tables, all figures, and cited narrative text (plus up to 40 primary text blocks)
+        text_modalities = manifest["modalities"].get("text", [])
+        included_texts = []
+        for t in text_modalities:
+            if t["id"] in cited_text_ids or len(included_texts) < 40:
+                included_texts.append({
+                    "id": t["id"],
+                    "page": t.get("page", 1),
+                    "content": t.get("content", "")[:600]
+                })
+
         auditor_evidence = {
             "tables": [
                 {"id": t["id"], "caption": t.get("caption"), "markdown": t.get("markdown")}
@@ -105,19 +128,20 @@ class ConsistencyAuditor:
                 {"id": img["id"], "caption": img.get("caption")}
                 for img in manifest["modalities"].get("images", [])
             ],
+            "text_blocks": included_texts
         }
 
         system_prompt = (
             "You are a Scientific Multi-Modality Consistency Auditor.\n"
-            "Verify whether claims and metrics in each candidate answer match the provided raw evidence.\n\n"
-            "CRITICAL AUDIT RULES:\n"
+            "Verify whether claims and metrics in each candidate answer match the provided raw evidence (tables, figures, and text).\n\n"
             "CRITICAL AUDIT RULES:\n"
             "1. PASS WHEN ACCURATE: If metrics match raw tables/figures/text, mark overall_status as 'PASS'.\n"
             "2. MULTIPLE/CONFLICTING EVIDENCE: If different modalities report different values for the same metric "
             "(e.g., text states 85% but table reports 83.2%), document this in 'evidence_conflicts' and do NOT fail "
             "the candidate if it faithfully cited one of the stated values.\n"
             "3. FAIL ONLY ON CONTRADICTION OR FABRICATION: Flag demonstrably incorrect numbers, false metric tags, or non-existent asset IDs.\n"
-            "4. PER-QUERY AUDIT: Provide a status ('PASS' or 'FAIL') for each query individually.\n\n"
+            "4. PER-QUERY AUDIT: Provide a status ('PASS' or 'FAIL') for each query individually.\n"
+            "5. CONCISE REPORTING: In 'issues', provide at most 1 brief sentence if FAIL (leave empty if PASS). In 'feedback_for_agent', summarize top corrections in 2-4 concise bullet points. Do NOT write verbose essays or reproduce evidence tables.\n\n"
             "OUTPUT JSON SCHEMA:\n"
             "{\n"
             '  "overall_status": "PASS" | "FAIL",\n'
@@ -138,12 +162,12 @@ class ConsistencyAuditor:
             '  ],\n'
             '  "ungrounded_claims": ["any hallucinated claim or invalid asset ID"],\n'
             '  "feedback_for_agent": "Concrete correction instructions if FAIL."\n'
-            "}"
+            "}\n"
         )
 
         user_content = (
-            f"CANDIDATE RESPONSES TO AUDIT:\n{json.dumps(candidate_result.get('batch_responses', []), indent=2)}\n\n"
-            f"RAW EVIDENCE TABLES & FIGURES:\n{json.dumps(auditor_evidence, indent=2)}"
+            f"CANDIDATE RESPONSES TO AUDIT:\n{json.dumps(candidate_responses, indent=2)}\n\n"
+            f"RAW EVIDENCE (TABLES, FIGURES & TEXT):\n{json.dumps(auditor_evidence, indent=2)}"
         )
 
         payload = {
@@ -153,34 +177,62 @@ class ConsistencyAuditor:
                 {"role": "user", "content": user_content}
             ],
             "response_format": {"type": "json_object"},
-            "temperature": 0.0
+            "temperature": 0.0,
+            "max_tokens": 3000
         }
+        if any(rm in self.model_name.lower() for rm in ["glm", "qwen", "deepseek", "r1"]):
+            payload["extra_body"] = {"reasoning": {"max_tokens": 600}}
+
+        query_ids = [resp.get("query_id") for resp in candidate_responses if resp.get("query_id")]
 
         req_str = json.dumps(payload, sort_keys=True)
         cached_res = self.cache.get(req_str)
         if cached_res:
-            return json.loads(cached_res)
+            parsed_cached = json.loads(cached_res)
+            # Log usage on cache hit if usage data was recorded
+            if isinstance(parsed_cached, dict) and "usage" in parsed_cached:
+                tracker.log_call(self.model_name, parsed_cached["usage"], stage_name="Stage 4 Batch Audit (Cached)", query_ids=query_ids)
+            return parsed_cached
 
         print(f"     [Stage 4] Auditing batch responses with {self.model_name}...")
         t_start = time.time()
 
+        try:
+            from src.utils.pipeline_runner import pipeline_runner
+            pipeline_runner.register_active_client(self.client)
+        except Exception:
+            pass
+
         # Resilient network retry loop
         response = None
-        for attempt in range(1, 4):
+        try:
+            for attempt in range(1, 4):
+                try:
+                    response = self.client.chat.completions.create(**payload)
+                    break
+                except Exception as e:
+                    print(f"     ⚠️ Attempt {attempt}/3: Connection error ({e}). Retrying in 3s...")
+                    if attempt == 3:
+                        raise e
+                    time.sleep(3)
+        finally:
             try:
-                response = self.client.chat.completions.create(**payload)
-                break
-            except Exception as e:
-                print(f"     ⚠️ Attempt {attempt}/3: Connection error ({e}). Retrying in 3s...")
-                if attempt == 3:
-                    raise e
-                time.sleep(3)
+                pipeline_runner.unregister_active_client(self.client)
+            except Exception:
+                pass
 
         elapsed = time.time() - t_start
         print(f"     [Stage 4] Audit completed in {elapsed:.1f}s")
-        tracker.log_call(self.model_name, response.usage, stage_name="Stage 4 Batch Audit")
+        query_ids = [resp.get("query_id") for resp in candidate_result.get("batch_responses", []) if resp.get("query_id")]
+        tracker.log_call(self.model_name, response.usage, stage_name="Stage 4 Batch Audit", query_ids=query_ids)
 
         raw_content = response.choices[0].message.content or "{}"
         audit_res = safe_parse_llm_json(raw_content)
+        if hasattr(response, "usage") and response.usage:
+            audit_res["usage"] = {
+                "prompt_tokens": getattr(response.usage, "prompt_tokens", 0),
+                "completion_tokens": getattr(response.usage, "completion_tokens", 0),
+                "total_tokens": getattr(response.usage, "total_tokens", 0)
+            }
         self.cache.set(req_str, json.dumps(audit_res))
         return audit_res

@@ -156,4 +156,23 @@ def test_resolve_citations_composite_and_ranges(tmp_path):
     assert all(c["status"] == "GROUNDED" for c in c2)
 
 
+def test_resolve_asset_path_handling(tmp_path):
+    # Setup a mock structure: manifest_dir/images/img1.png
+    m_dir = tmp_path / "doc1"
+    images_dir = m_dir / "images"
+    images_dir.mkdir(parents=True)
+    img_file = images_dir / "img1.png"
+    img_file.write_bytes(b"fake_image_bytes")
 
+    # Path 1: relative to manifest_dir
+    p1 = SpatialGrounder._resolve_asset_path("images/img1.png", str(m_dir))
+    assert p1 is not None and p1.replace("\\", "/").endswith("doc1/images/img1.png")
+
+    # Path 2: duplicated path prefix
+    dup_path = f"{str(m_dir)}/{str(m_dir)}/images/img1.png"
+    p2 = SpatialGrounder._resolve_asset_path(dup_path, str(m_dir))
+    assert p2 is not None and p2.replace("\\", "/").endswith("doc1/images/img1.png")
+
+    # Path 3: just filename
+    p3 = SpatialGrounder._resolve_asset_path("img1.png", str(m_dir))
+    assert p3 is not None and p3.replace("\\", "/").endswith("doc1/images/img1.png")

@@ -16,7 +16,9 @@ logger = setup_logging()
 
 def load_queries(
     query_file: str = "data/benchmark_queries.json",
-    vectara_query_file: str = "data/benchmark_queries_vectara.json"
+    vectara_query_file: str = "data/benchmark_queries_vectara.json",
+    custom_query_file: str = None,
+    custom_queries_list: list = None
 ) -> dict:
     queries = {}
     # 1. Load custom thesis queries
@@ -44,13 +46,74 @@ def load_queries(
         except Exception as e:
             print(f"⚠️ Error reading {vectara_query_file}: {e}")
 
+    # 3. Load user-specified custom queries file if provided
+    if custom_query_file and os.path.exists(custom_query_file):
+        try:
+            fname = custom_query_file.lower()
+            if fname.endswith(".json"):
+                with open(custom_query_file, "r", encoding="utf-8") as f:
+                    c_data = json.load(f)
+                if isinstance(c_data, dict):
+                    for k, v in c_data.items():
+                        if k in queries and isinstance(v, list) and isinstance(queries[k], list):
+                            queries[k].extend(v)
+                        else:
+                            queries[k] = v
+                elif isinstance(c_data, list):
+                    if "_universal_queries" not in queries:
+                        queries["_universal_queries"] = []
+                    queries["_universal_queries"].extend(c_data)
+            elif fname.endswith(".csv"):
+                import csv
+                with open(custom_query_file, "r", encoding="utf-8") as f:
+                    reader = csv.DictReader(f)
+                    c_queries = []
+                    for idx, row in enumerate(reader, 1):
+                        q_text = row.get("question") or row.get("query") or ""
+                        if q_text.strip():
+                            c_queries.append({
+                                "query_id": row.get("query_id") or f"cli_csv_q{idx}",
+                                "question": q_text.strip(),
+                                "expected_modality": row.get("expected_modality", "multi"),
+                                "ground_truth": row.get("ground_truth") or None
+                            })
+                    if "_universal_queries" not in queries:
+                        queries["_universal_queries"] = []
+                    queries["_universal_queries"].extend(c_queries)
+            elif fname.endswith(".txt"):
+                with open(custom_query_file, "r", encoding="utf-8") as f:
+                    lines = [l.strip() for l in f if l.strip() and not l.strip().startswith("#")]
+                c_queries = [
+                    {"query_id": f"cli_txt_q{i}", "question": l, "expected_modality": "multi"}
+                    for i, l in enumerate(lines, 1)
+                ]
+                if "_universal_queries" not in queries:
+                    queries["_universal_queries"] = []
+                queries["_universal_queries"].extend(c_queries)
+            print(f"✅ Loaded custom queries from {custom_query_file}")
+        except Exception as e:
+            print(f"⚠️ Error reading custom queries file {custom_query_file}: {e}")
+
+    # 4. Load ad-hoc CLI query strings if passed
+    if custom_queries_list:
+        c_queries = [
+            {"query_id": f"cli_adhoc_q{i}", "question": q_str.strip(), "expected_modality": "multi"}
+            for i, q_str in enumerate(custom_queries_list, 1) if q_str and q_str.strip()
+        ]
+        if "_universal_queries" not in queries:
+            queries["_universal_queries"] = []
+        queries["_universal_queries"].extend(c_queries)
+        print(f"✅ Injected {len(c_queries)} ad-hoc CLI queries")
+
     return queries
 
 def run_benchmark(
     corpus_dir: str = "data/raw_inputs",
     max_retries: int = 2,
     vectara_sample: int = 0,
-    target_docs: list = None
+    target_docs: list = None,
+    custom_query_file: str = None,
+    custom_queries_list: list = None
 ):
     # If dynamic Vectara count requested, download papers and export queries automatically
     if vectara_sample > 0:
@@ -101,12 +164,31 @@ def run_benchmark(
 
     # Create timestamped run folder structure with explicit prefixes
     run_timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+    run_start_time = time.time()
+    run_start_iso = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    run_exceptions = []
     stage2_eval_dir = os.path.join("reports", "Stage_2_Reports", f"Stage_2_Report_{run_timestamp}")
     master_report_dir = os.path.join("reports", "Master_Reports", f"Master_Report_{run_timestamp}")
 
+    os.makedirs(stage2_eval_dir, exist_ok=True)
+    os.makedirs(master_report_dir, exist_ok=True)
+
+    run_config_data = {
+        "run_timestamp": run_timestamp,
+        "start_time": run_start_iso,
+        "reasoning_model": reasoning_agent.model_name,
+        "auditor_model": auditor.model_name,
+        "max_retries": max_retries,
+        "total_files": len(files_to_test),
+        "query_source": "CLI Benchmark Execution",
+        "exceptions": run_exceptions
+    }
+    with open(os.path.join(stage2_eval_dir, "run_config.json"), "w", encoding="utf-8") as f_rc:
+        json.dump(run_config_data, f_rc, indent=2)
+
     stage2_evaluator = Stage2Evaluator(base_report_dir=stage2_eval_dir)
 
-    query_bank = load_queries()
+    query_bank = load_queries(custom_query_file=custom_query_file, custom_queries_list=custom_queries_list)
     universal_queries = query_bank.get("_universal_queries", [
         {"query_id": "q1_methodology_models", "question": "What primary methodology, model architecture, or baseline systems are evaluated in the document, and what empirical advantages are claimed?"},
         {"query_id": "q2_quantitative_metrics", "question": "What key empirical metrics, numerical values, and standard deviations are reported across the tables or text? Retain exact numerical values."},
@@ -209,7 +291,8 @@ def run_benchmark(
                         batch_responses=candidate.get("batch_responses", []),
                         query_metadata=doc_queries,
                         manifest_path=manifest_path,
-                        audit_results=audit
+                        audit_results=audit,
+                        models_used={"reasoning_model": reasoning_agent.model_name, "auditor_model": auditor.model_name}
                     )
                     prec = stage2_summary['spatial_localization']['retrieval_precision']
                     mod_acc = stage2_summary['modality_verification']['accuracy_rate']
@@ -236,7 +319,8 @@ def run_benchmark(
                     batch_responses=candidate.get("batch_responses", []),
                     query_metadata=doc_queries,
                     manifest_path=manifest_path,
-                    audit_results=locals().get("audit")
+                    audit_results=locals().get("audit"),
+                    models_used={"reasoning_model": reasoning_agent.model_name, "auditor_model": auditor.model_name}
                 )
             except Exception as e:
                 print(f"  ⚠️ Stage 2 Diagnostic Trace generation failed: {e}")
@@ -262,6 +346,31 @@ def run_benchmark(
             "time_sec": doc_duration
         })
         print(f"  Completed in {doc_duration}s | Tokens: {summary['total_tokens']:,} | Cost: ${summary['total_cost_usd']:.5f}\n")
+
+        # Record into run_history.jsonl for trend tracking
+        try:
+            os.makedirs("reports", exist_ok=True)
+            history_record = {
+                "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                "run_id": run_timestamp,
+                "doc_id": doc_id,
+                "reasoner_model": reasoning_agent.model_name,
+                "auditor_model": auditor.model_name,
+                "queries_count": len(doc_queries),
+                "spatial_precision": retrieval_prec,
+                "modality_acc": modality_acc,
+                "evidence_alignment": stage2_summary.get("reference_free_evaluation", {}).get("avg_evidence_alignment", 0.0) if stage2_summary else 0.0,
+                "nli_faithfulness": stage2_summary.get("reference_free_evaluation", {}).get("avg_faithfulness", 0.0) if stage2_summary else 0.0,
+                "citation_f1": stage2_summary.get("reference_free_evaluation", {}).get("avg_citation_f1", 0.0) if stage2_summary else 0.0,
+                "cmci": stage2_summary.get("reference_free_evaluation", {}).get("avg_cmci", 0.0) if stage2_summary else 0.0,
+                "status": final_status,
+                "tokens": summary["total_tokens"],
+                "cost_usd": summary["total_cost_usd"]
+            }
+            with open(os.path.join("reports", "run_history.jsonl"), "a", encoding="utf-8") as f_hist:
+                f_hist.write(json.dumps(history_record) + "\n")
+        except Exception:
+            pass
 
     total_benchmark_time = round(time.time() - benchmark_start_time, 2)
 
@@ -311,6 +420,29 @@ def run_benchmark(
           f"Total Wall Time: {total_benchmark_time}s")
     print("=" * 135 + "\n")
 
+    m, s = divmod(int(total_benchmark_time), 60)
+    h, m = divmod(m, 60)
+    formatted_duration = f"{h:02d}:{m:02d}:{s:02d}"
+
+    run_config_data.update({
+        "end_time": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "total_duration_seconds": int(total_benchmark_time),
+        "total_duration_formatted": formatted_duration,
+        "total_cost_usd": round(total_cost_all, 6),
+        "total_tokens": total_tokens_all,
+        "completed_files": len(corpus_results),
+        "failed_files": len(run_exceptions),
+        "exceptions": run_exceptions
+    })
+
+    try:
+        with open(os.path.join(stage2_eval_dir, "run_config.json"), "w", encoding="utf-8") as f_rc:
+            json.dump(run_config_data, f_rc, indent=2)
+        with open(os.path.join(master_report_dir, "run_config.json"), "w", encoding="utf-8") as f_mc:
+            json.dump(run_config_data, f_mc, indent=2)
+    except Exception:
+        pass
+
     # Automatically trigger master dashboard generation into the timestamped Master Reports folder
     try:
         from generate_master_report import generate_master_dashboard
@@ -337,11 +469,15 @@ if __name__ == "__main__":
     parser.add_argument("--vectara-sample", type=int, default=0, help="Dynamically download and test N multimodal papers from Vectara open_ragbench")
     parser.add_argument("--doc-ids", nargs="+", default=None, help="Filter benchmark to specific document ID(s)")
     parser.add_argument("--max-retries", type=int, default=2, help="Max Stage 4 audit retries per paper")
+    parser.add_argument("--queries-file", type=str, default=None, help="Path to custom query file (.json, .csv, or .txt) to evaluate")
+    parser.add_argument("--custom-queries", nargs="+", default=None, help="One or more custom question strings to run directly")
     args = parser.parse_args()
 
     run_benchmark(
         corpus_dir=args.corpus_dir,
         max_retries=args.max_retries,
         vectara_sample=args.vectara_sample,
-        target_docs=args.doc_ids
+        target_docs=args.doc_ids,
+        custom_query_file=args.queries_file,
+        custom_queries_list=args.custom_queries
     )

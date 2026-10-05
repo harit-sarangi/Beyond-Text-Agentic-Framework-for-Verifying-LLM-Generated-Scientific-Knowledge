@@ -5,6 +5,40 @@ import json
 class SpatialGrounder:
     """Resolves provenance tags to physical coordinates stored in extracted_manifest.json."""
 
+    @staticmethod
+    def _resolve_asset_path(raw_path: str, manifest_dir: str) -> str:
+        """Resolves asset file paths robustly, handling relative paths, project-root paths, and duplicate prefixes."""
+        if not raw_path:
+            return None
+        clean = raw_path.replace("\\", "/")
+        # 1. Absolute and exists
+        if os.path.isabs(clean) and os.path.exists(clean):
+            return os.path.normpath(clean)
+        # 2. Exists relative to CWD (e.g. data/extracted_modalities/...)
+        if os.path.exists(clean):
+            return os.path.abspath(clean)
+        # 3. Exists relative to manifest_dir (e.g. images/img_xxx.png)
+        cand_manifest = os.path.join(manifest_dir, clean)
+        if os.path.exists(cand_manifest):
+            return os.path.abspath(cand_manifest)
+        # 4. Check subdirectories under manifest_dir (images/ or tables/)
+        base_name = os.path.basename(clean)
+        for sub in ("images", "tables"):
+            cand_sub = os.path.join(manifest_dir, sub, base_name)
+            if os.path.exists(cand_sub):
+                return os.path.abspath(cand_sub)
+        # 5. Handle duplicate path prefix (e.g. data/extracted_modalities/.../data/extracted_modalities/...)
+        parts = clean.split("/")
+        for i in range(1, len(parts)):
+            sub_path = "/".join(parts[i:])
+            if os.path.exists(sub_path):
+                return os.path.abspath(sub_path)
+            cand_from_m = os.path.join(manifest_dir, sub_path)
+            if os.path.exists(cand_from_m):
+                return os.path.abspath(cand_from_m)
+        # Fallback to normalized manifest candidate
+        return os.path.normpath(cand_manifest)
+
     def __init__(self, manifest_path: str):
         with open(manifest_path, "r", encoding="utf-8") as f:
             self.manifest = json.load(f)
@@ -18,14 +52,14 @@ class SpatialGrounder:
                 if not bbox or len(bbox) != 4:
                     bbox = [0.0, 0.0, 0.0, 0.0]
 
-                rel_img_path = a.get("path") or a.get("image_path")
-                full_img_path = os.path.join(manifest_dir, rel_img_path) if rel_img_path else None
+                raw_path = a.get("path") or a.get("image_path") or a.get("csv_path")
+                full_asset_path = self._resolve_asset_path(raw_path, manifest_dir)
 
                 self.asset_index[a["id"]] = {
                     "modality": "table" if "tbl" in a["id"] else ("image" if "img" in a["id"] else "text"),
                     "page": a.get("page", 1),
                     "bbox": bbox,
-                    "file_path": full_img_path,
+                    "file_path": full_asset_path,
                     "raw_content": a.get("markdown") or a.get("content") or a.get("caption", ""),
                     "caption": a.get("caption", "")
                 }
@@ -41,8 +75,8 @@ class SpatialGrounder:
             if not tok:
                 continue
 
-            # Full tag ranges: txt_p8_b94-txt_p8_b120 or txt_p8_b94–txt_p8_b120
-            full_range = re.match(r"^(txt_p\d+_b)(\d+)\s*[-–—]\s*txt_p\d+_b(\d+)$", tok)
+            # Full tag ranges: txt_p8_b94-txt_p8_b120 or docx_txt_p1_b10-docx_txt_p1_b20
+            full_range = re.match(r"^((?:docx_)?txt_p\d+_b)(\d+)\s*[-–—]\s*(?:docx_)?txt_p\d+_b(\d+)$", tok)
             if full_range:
                 prefix = full_range.group(1)
                 start_idx = int(full_range.group(2))
@@ -52,8 +86,8 @@ class SpatialGrounder:
                         expanded.append(f"{prefix}{idx}")
                     continue
 
-            # Abbreviated block ranges: txt_p1_b15-b16 or txt_p1_b15-16
-            abbr_range = re.match(r"^(txt_p\d+_b)(\d+)\s*[-–—]\s*(?:b)?(\d+)$", tok)
+            # Abbreviated block ranges: txt_p1_b15-b16 or docx_txt_p1_b15-b16
+            abbr_range = re.match(r"^((?:docx_)?txt_p\d+_b)(\d+)\s*[-–—]\s*(?:b)?(\d+)$", tok)
             if abbr_range:
                 prefix = abbr_range.group(1)
                 start_idx = int(abbr_range.group(2))
@@ -63,8 +97,8 @@ class SpatialGrounder:
                         expanded.append(f"{prefix}{idx}")
                     continue
 
-            # Single asset ID starting with tbl_, img_, or txt_
-            if re.match(r"^(tbl_|img_|txt_)", tok):
+            # Single asset ID starting with tbl_, img_, txt_, or docx_txt_
+            if re.match(r"^(tbl_|img_|(?:docx_)?txt_)", tok):
                 clean_tok = re.sub(r"[^\w\.\-].*$", "", tok)
                 if clean_tok:
                     expanded.append(clean_tok)
@@ -77,8 +111,8 @@ class SpatialGrounder:
         Supports single tags [tbl_p1_1], comma/semicolon lists [txt_p1_b1, txt_p1_b2],
         and block ranges [txt_p1_b15-b16] or [txt_p8_b94–txt_p8_b120].
         """
-        # Find all brackets containing at least one asset prefix
-        bracket_matches = re.findall(r"\[([^\]]*(?:tbl_|img_|txt_)[^\]]*)\]", text)
+        # Find all brackets containing at least one asset prefix (including docx_txt_)
+        bracket_matches = re.findall(r"\[([^\]]*(?:tbl_|img_|(?:docx_)?txt_)[^\]]*)\]", text)
         resolved = []
 
         for bracket in bracket_matches:

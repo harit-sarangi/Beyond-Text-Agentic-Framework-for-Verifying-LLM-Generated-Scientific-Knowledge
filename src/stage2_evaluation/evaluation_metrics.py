@@ -2,6 +2,19 @@ import os
 import re
 import numpy as np
 
+# Normalize Windows paths if running under Linux/WSL
+if os.name == 'posix':
+    for env_k in ("HF_HOME", "SENTENCE_TRANSFORMERS_HOME", "TRANSFORMERS_CACHE"):
+        val = os.environ.get(env_k, "")
+        if val and len(val) >= 2 and val[1] == ':':
+            drive = val[0].lower()
+            rest = val[2:].replace("\\", "/").lstrip("/")
+            linux_path = f"/mnt/{drive}/{rest}"
+            if os.path.exists(linux_path):
+                os.environ[env_k] = linux_path
+            else:
+                os.environ.pop(env_k, None)
+
 try:
     import nltk
     _has_nltk = True
@@ -21,35 +34,71 @@ def split_into_sentences(text: str) -> list[str]:
     parts = re.split(r'(?<=[.!?])\s+', str(text).strip())
     return [p.strip() for p in parts if p.strip()]
 
-from sentence_transformers import SentenceTransformer, util
-import bert_score
 import logging
-import torch
 from PIL import Image
 
 logging.getLogger("transformers.modeling_utils").setLevel(logging.ERROR)
+
+import threading
+
+_embedder_lock = threading.Lock()
+_nli_lock = threading.Lock()
+_bert_lock = threading.Lock()
+_clip_lock = threading.Lock()
+_warmup_event = threading.Event()
 
 _embedder = None
 
 def _get_embedder():
     global _embedder
     if _embedder is None:
-        _embedder = SentenceTransformer('all-MiniLM-L6-v2')
+        with _embedder_lock:
+            if _embedder is None:
+                from sentence_transformers import SentenceTransformer
+                try:
+                    # Try offline local load first (0.5s) to avoid remote HF round-trips
+                    _embedder = SentenceTransformer('all-MiniLM-L6-v2', local_files_only=True)
+                except Exception:
+                    _embedder = SentenceTransformer('all-MiniLM-L6-v2')
     return _embedder
+
+class _LazyUtil:
+    def __getattr__(self, name):
+        from sentence_transformers import util
+        return getattr(util, name)
+
+util = _LazyUtil()
 
 # Optional CLIP loader for visual-textual compatibility
 _clip_model = None
 _clip_processor = None
+_clip_score_cache = {}
 
 def _load_clip():
     global _clip_model, _clip_processor
     if _clip_model is None:
-        try:
-            from transformers import CLIPProcessor, CLIPModel
-            _clip_model = CLIPModel.from_pretrained("openai/clip-vit-base-patch32")
-            _clip_processor = CLIPProcessor.from_pretrained("openai/clip-vit-base-patch32")
-        except Exception:
-            _clip_model = False
+        with _clip_lock:
+            if _clip_model is None:
+                try:
+                    import torch
+                    from transformers import CLIPProcessor, CLIPModel
+                    device = "cuda" if torch.cuda.is_available() else "cpu"
+                    try:
+                        _clip_model = CLIPModel.from_pretrained(
+                            "openai/clip-vit-base-patch32",
+                            low_cpu_mem_usage=True,
+                            local_files_only=True
+                        ).to(device)
+                        _clip_processor = CLIPProcessor.from_pretrained("openai/clip-vit-base-patch32", local_files_only=True)
+                    except Exception:
+                        _clip_model = CLIPModel.from_pretrained(
+                            "openai/clip-vit-base-patch32",
+                            low_cpu_mem_usage=True
+                        ).to(device)
+                        _clip_processor = CLIPProcessor.from_pretrained("openai/clip-vit-base-patch32")
+                except Exception as e:
+                    logging.warning("CLIP model load failed: %s", e)
+                    _clip_model = False
 
 def normalize_text(text: str) -> str:
     if not text:
@@ -168,8 +217,26 @@ def run_track_3_semantic_f1(extracted_answers: list[str], reference_answers: lis
         "quality": f"{quality:.2%}"
     }
 
-def compute_neural_similarity(extracted_answers: list[str], reference_answers: list[str]) -> dict:
-    """all-MiniLM-L6-v2 Cosine Similarity and BERTScore F1."""
+_bert_scorer = None
+
+def _get_bert_scorer():
+    """Lazy-load and cache BERTScorer singleton to avoid reloading 1.4GB weights on every query."""
+    global _bert_scorer
+    if _bert_scorer is None:
+        with _bert_lock:
+            if _bert_scorer is None:
+                try:
+                    import torch
+                    from bert_score import BERTScorer
+                    device = "cuda" if torch.cuda.is_available() else "cpu"
+                    _bert_scorer = BERTScorer(lang="en", rescale_with_baseline=False, device=device)
+                except Exception as e:
+                    logging.warning("BERTScorer load failed: %s", e)
+                    _bert_scorer = False
+    return _bert_scorer if _bert_scorer else None
+
+def compute_neural_similarity(extracted_answers: list[str], reference_answers: list[str], compute_bertscore: bool = True) -> dict:
+    """all-MiniLM-L6-v2 Cosine Similarity and optional cached BERTScore F1."""
     if not extracted_answers or not reference_answers:
         return {"cosine_similarity": 0.0, "bertscore_f1": 0.0}
 
@@ -186,12 +253,20 @@ def compute_neural_similarity(extracted_answers: list[str], reference_answers: l
     max_c, best_idx = cos_matrix.max(dim=1)
     avg_cosine = float(max_c.mean().item()) * 100.0
 
-    paired_refs = [clean_ref[i] for i in best_idx.tolist()]
-    _, _, F1 = bert_score.score(clean_ext, paired_refs, lang="en", verbose=False)
+    bert_f1 = 0.0
+    if compute_bertscore:
+        paired_refs = [clean_ref[i] for i in best_idx.tolist()]
+        scorer = _get_bert_scorer()
+        if scorer is not None:
+            try:
+                _, _, F1 = scorer.score(clean_ext, paired_refs, verbose=False)
+                bert_f1 = round(float(F1.mean().item()) * 100.0, 2)
+            except Exception:
+                bert_f1 = 0.0
 
     return {
         "cosine_similarity": round(avg_cosine, 2),
-        "bertscore_f1": round(float(F1.mean().item()) * 100.0, 2)
+        "bertscore_f1": bert_f1
     }
 
 # ==============================================================================
@@ -201,16 +276,26 @@ def compute_neural_similarity(extracted_answers: list[str], reference_answers: l
 def compute_clip_score(text: str, image_path: str) -> float:
     """CLIPScore for visual-textual compatibility against cited figure asset."""
     _load_clip()
-    if not _clip_model or not os.path.exists(image_path):
+    if not _clip_model or not image_path or not os.path.exists(image_path):
         return 0.0
 
+    cache_key = (normalize_text(text)[:75], os.path.abspath(image_path))
+    if cache_key in _clip_score_cache:
+        return _clip_score_cache[cache_key]
+
     try:
+        import torch
         image = Image.open(image_path).convert("RGB")
         clean_prompt = normalize_text(text)[:75]
         inputs = _clip_processor(text=[clean_prompt], images=image, return_tensors="pt", padding=True)
-        outputs = _clip_model(**inputs)
-        logits_per_image = outputs.logits_per_image
-        return round(float(logits_per_image.item()), 2)
+        device = next(_clip_model.parameters()).device
+        inputs = {k: v.to(device) for k, v in inputs.items()}
+        with torch.no_grad():
+            outputs = _clip_model(**inputs)
+            logits_per_image = outputs.logits_per_image
+            score = round(float(logits_per_image.item()), 2)
+            _clip_score_cache[cache_key] = score
+            return score
     except Exception:
         return 0.0
 
@@ -279,17 +364,139 @@ def _get_nli_pipeline():
     """Lazy-load NLI pipeline for faithfulness scoring."""
     global _nli_pipeline
     if _nli_pipeline is None:
-        try:
-            from transformers import pipeline as hf_pipeline
-            _nli_pipeline = hf_pipeline(
-                "text-classification",
-                model="cross-encoder/nli-deberta-v3-base",
-                device=-1  # CPU to avoid GPU memory issues with other models
-            )
-        except Exception as e:
-            logging.warning("NLI model load failed: %s. Faithfulness metrics disabled.", e)
-            _nli_pipeline = False
+        with _nli_lock:
+            if _nli_pipeline is None:
+                try:
+                    import torch
+                    from transformers import pipeline as hf_pipeline
+                    device = 0 if torch.cuda.is_available() else -1
+                    try:
+                        _nli_pipeline = hf_pipeline(
+                            "text-classification",
+                            model="cross-encoder/nli-deberta-v3-base",
+                            device=device,
+                            model_kwargs={"local_files_only": True}
+                        )
+                    except Exception:
+                        _nli_pipeline = hf_pipeline(
+                            "text-classification",
+                            model="cross-encoder/nli-deberta-v3-base",
+                            device=device
+                        )
+                except Exception as e:
+                    logging.warning("NLI model load failed: %s. Faithfulness metrics disabled.", e)
+                    _nli_pipeline = False
     return _nli_pipeline if _nli_pipeline else None
+
+
+_warmup_status = {
+    "is_warming": False,
+    "is_ready": False,
+    "current_model": "",
+    "progress": 0.0,
+    "error": None
+}
+_warmup_thread = None
+_warmup_lock = threading.Lock()
+
+def get_warmup_status() -> dict:
+    """Returns the current background model warm-up status."""
+    with _warmup_lock:
+        return dict(_warmup_status)
+
+def start_async_model_warmup():
+    """Spawns a non-blocking background thread to warm up evaluation models without blocking the UI."""
+    global _warmup_thread
+    with _warmup_lock:
+        if _warmup_status["is_ready"] or _warmup_status["is_warming"]:
+            return  # Already ready or currently warming
+        _warmup_status["is_warming"] = True
+        _warmup_status["progress"] = 0.0
+        _warmup_event.clear()
+
+    def _worker():
+        # SentenceTransformer (80MB) and DeBERTa (500MB) are the primary per-query scorers
+        models_to_warm = [
+            ("SentenceTransformer (Embeddings)", _get_embedder, 0.40),
+            ("DeBERTa-v3 (NLI Faithfulness)", _get_nli_pipeline, 0.75),
+            ("BERTScore (RoBERTa-large)", _get_bert_scorer, 0.95),
+            ("CLIP (Vision-Text Grounding)", _load_clip, 1.0)
+        ]
+        try:
+            for name, loader, pct in models_to_warm:
+                with _warmup_lock:
+                    _warmup_status["current_model"] = name
+                loader()
+                with _warmup_lock:
+                    _warmup_status["progress"] = pct
+
+            with _warmup_lock:
+                _warmup_status["is_warming"] = False
+                _warmup_status["is_ready"] = True
+                _warmup_status["current_model"] = "Ready"
+                _warmup_status["progress"] = 1.0
+            _warmup_event.set()
+        except Exception as e:
+            logging.warning("Async model warm-up error: %s", e)
+            with _warmup_lock:
+                _warmup_status["is_warming"] = False
+                _warmup_status["error"] = str(e)
+            _warmup_event.set()
+
+    _warmup_thread = threading.Thread(target=_worker, daemon=True)
+    _warmup_thread.start()
+
+def wait_for_models(timeout: float = 90.0, logger_fn=None) -> bool:
+    """Blocks until background model warmup completes or timeout occurs.
+    
+    Ensures safe synchronization between background UI warmup and evaluation stages.
+    """
+    with _warmup_lock:
+        if _warmup_status["is_ready"]:
+            return True
+        is_warming = _warmup_status["is_warming"]
+
+    if not is_warming:
+        # If not already warming, kick off warmup now
+        if logger_fn:
+            logger_fn("  Starting on-demand model warm-up...")
+        start_async_model_warmup()
+
+    if logger_fn:
+        logger_fn("  Awaiting model warm-up readiness...")
+    
+    ready = _warmup_event.wait(timeout=timeout)
+    if ready:
+        if logger_fn:
+            logger_fn("  Evaluation models verified and ready [OK]")
+    else:
+        if logger_fn:
+            logger_fn(f"  Warning: Model warmup wait timed out after {timeout}s; proceeding with direct fallback.")
+    return ready
+
+def warmup_evaluation_models(logger_fn=None):
+    """Synchronous fallback or direct warmer for evaluation models."""
+    models_to_warm = [
+        ("SentenceTransformer (Embeddings)", _get_embedder),
+        ("DeBERTa-v3 (NLI Faithfulness)", _get_nli_pipeline),
+        ("BERTScore (RoBERTa-large)", _get_bert_scorer),
+        ("CLIP (Vision-Text Grounding)", _load_clip)
+    ]
+    for name, loader in models_to_warm:
+        try:
+            if logger_fn:
+                logger_fn(f"  Pre-warming {name}...")
+            loader()
+        except Exception as e:
+            if logger_fn:
+                logger_fn(f"  Warning: Pre-warming {name} failed: {e}")
+    with _warmup_lock:
+        _warmup_status["is_ready"] = True
+        _warmup_status["is_warming"] = False
+        _warmup_status["progress"] = 1.0
+        _warmup_status["current_model"] = "Ready"
+    _warmup_event.set()
+
 
 
 def compute_nli_faithfulness(pred_answer: str, evidence_chunks: list[str]) -> dict:
@@ -313,42 +520,63 @@ def compute_nli_faithfulness(pred_answer: str, evidence_chunks: list[str]) -> di
 
     # Split answer into claim-level sentences
     claims = split_into_sentences(normalize_text(pred_answer))
-    if not claims:
-        claims = [normalize_text(pred_answer)]
+    valid_claims = [c for c in claims if c and len(c) >= 10]
+    if not valid_claims:
+        valid_claims = [claims[0]] if claims else []
+
+    if not valid_claims:
+        return {
+            "faithfulness_score": 0.0,
+            "contradiction_rate": 0.0,
+            "entailed_claims": 0,
+            "contradicted_claims": 0,
+            "neutral_claims": 0,
+            "total_claims": 0,
+            "status": "NO_CLAIMS"
+        }
 
     embedder = _get_embedder()
     chunk_embs = embedder.encode(clean_chunks, convert_to_tensor=True, show_progress_bar=False)
+    claim_embs = embedder.encode(valid_claims, convert_to_tensor=True, show_progress_bar=False)
+    sim_matrix = util.cos_sim(claim_embs, chunk_embs)
+
+    pairs = []
+    best_sims = []
+    for c_idx, claim in enumerate(valid_claims):
+        sims = sim_matrix[c_idx]
+        best_idx = int(sims.argmax().item())
+        best_sim = float(sims[best_idx].item())
+        best_sims.append(best_sim)
+        premise = clean_chunks[best_idx]
+        if len(premise) > 1500:
+            premise = premise[:1500]
+        pairs.append(f"{premise} [SEP] {claim}")
+
+    try:
+        results = nli(pairs, truncation=True, max_length=512, batch_size=min(8, len(pairs)))
+    except Exception as e:
+        logging.debug("NLI batched inference fallback: %s", e)
+        results = []
+        for pair in pairs:
+            try:
+                results.extend(nli(pair, truncation=True, max_length=512))
+            except Exception:
+                results.append([{"label": "NEUTRAL"}])
 
     entailed = 0
     contradicted = 0
     neutral = 0
 
-    for claim in claims:
-        if not claim or len(claim) < 10:
-            continue
-        try:
-            # Match claim against targeted best-matching evidence chunk to avoid truncation
-            claim_emb = embedder.encode(claim, convert_to_tensor=True, show_progress_bar=False)
-            sims = util.cos_sim(claim_emb, chunk_embs)[0]
-            best_idx = int(sims.argmax().item())
-            best_sim = float(sims[best_idx].item())
-            premise = clean_chunks[best_idx]
-            if len(premise) > 1500:
-                premise = premise[:1500]
-
-            result = nli(f"{premise} [SEP] {claim}", truncation=True, max_length=512)
-            label = result[0]["label"].upper()
-
-            if "ENTAIL" in label:
-                entailed += 1
-            elif "CONTRA" in label:
-                contradicted += 1
-            elif best_sim >= 0.40:
-                # Semantically supported by cited evidence chunk without contradiction
-                entailed += 1
-            else:
-                neutral += 1
-        except Exception:
+    for res, best_sim in zip(results, best_sims):
+        r_item = res[0] if isinstance(res, list) and res else res
+        label = r_item.get("label", "").upper() if isinstance(r_item, dict) else ""
+        if "ENTAIL" in label:
+            entailed += 1
+        elif "CONTRA" in label:
+            contradicted += 1
+        elif best_sim >= 0.40:
+            entailed += 1
+        else:
             neutral += 1
 
     total = entailed + contradicted + neutral

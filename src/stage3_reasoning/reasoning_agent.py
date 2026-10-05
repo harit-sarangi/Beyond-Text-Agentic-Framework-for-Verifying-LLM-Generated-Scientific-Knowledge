@@ -1,11 +1,11 @@
 import os
 import json
 import time
+import logging
 from openai import OpenAI
 from src.utils.llm_cache import LLMCache
 from src.utils.cost_tracker import tracker
 from src.utils.json_parser import safe_parse_llm_json
-from src.utils.vector_store import DocumentVectorStore
 
 try:
     from dotenv import load_dotenv
@@ -19,14 +19,16 @@ class ReasoningAgent:
     """Stage 3: Agentic Reasoning Engine with Context-Budgeting, Cost Tracking & Batch Querying."""
 
     def __init__(self, model_name: str = None):
-        self.model_name = (
+        from src.utils.cost_tracker import normalize_model_name
+        raw_model = (
             model_name 
             or os.getenv("REASONING_LLM_MODEL") 
             or os.getenv("DEFAULT_LLM_MODEL") 
             or "z-ai/glm-5.3-flash"
         )
+        self.model_name = normalize_model_name(raw_model)
         self.cache = LLMCache()
-        self.client = LLMClientFactory.create(timeout=90.0)
+        self.client = LLMClientFactory.create(timeout=120.0)
 
     def _build_context(self, manifest: dict, queries: list = None) -> str:
         if queries:
@@ -36,6 +38,7 @@ class ReasoningAgent:
                     q["question"] if isinstance(q, dict) else str(q)
                     for q in queries
                 ]
+                from src.utils.vector_store import DocumentVectorStore
                 store = DocumentVectorStore(manifest)
                 return store.build_context_string(query_strings, budget=80)
             except Exception as e:
@@ -140,7 +143,7 @@ class ReasoningAgent:
         with open(manifest_path, "r", encoding="utf-8") as f:
             manifest = json.load(f)
 
-        context_str = self._build_context(manifest)
+        context_str = self._build_context(manifest, queries=queries)
 
         query_block = "\n".join(
             [f"- [{q.get('query_id', f'q_{i}')}] {q['question']}" for i, q in enumerate(queries, 1)]
@@ -152,9 +155,10 @@ class ReasoningAgent:
             "STRICT RULES:\n"
             "1. NUMERIC ACCURACY: Retain exact numbers, standard deviations, and headers as printed in tables or text.\n"
             "2. EQUAL MODALITY VALUE: Evidence can derive from text, tables, or figures. Cite exact asset IDs.\n"
-            "3. REASONING TRAJECTORY: Include a concise step-by-step reasoning trajectory for each question.\n"
+            "3. REASONING TRAJECTORY: Include a concise step-by-step reasoning trajectory (2-3 sentences) for each question.\n"
             "4. PROVENANCE TAGS: Every single factual claim or metric must be tagged (e.g., [tbl_p5_1], [txt_p2_b12], [img_p3_1]).\n"
-            "5. OUTPUT FORMAT: Respond ONLY with a valid JSON object matching this schema:\n"
+            "5. CONCISE & FACTUAL: State answers directly with citations without conversational fluff.\n"
+            "6. OUTPUT FORMAT: Respond ONLY with a valid JSON object matching this schema:\n"
             "{\n"
             '  "responses": [\n'
             '    {\n'
@@ -177,6 +181,7 @@ class ReasoningAgent:
                 f"=========================================\n"
             )
 
+        max_tokens_budget = min(3000 + len(queries) * 250, 8192)
         payload = {
             "model": self.model_name,
             "messages": [
@@ -184,23 +189,42 @@ class ReasoningAgent:
                 {"role": "user", "content": user_content}
             ],
             "response_format": {"type": "json_object"},
-            "temperature": 0.0
+            "temperature": 0.0,
+            "max_tokens": max_tokens_budget
         }
+        if any(rm in self.model_name.lower() for rm in ["glm", "qwen", "deepseek", "r1"]):
+            payload["extra_body"] = {"reasoning": {"max_tokens": 800}}
+
+        query_ids = [q.get("query_id") for q in queries if isinstance(q, dict) and q.get("query_id")]
 
         req_str = json.dumps(payload, sort_keys=True)
         cached_res = self.cache.get(req_str)
         if cached_res:
             parsed_cache = json.loads(cached_res)
             if "usage" in parsed_cache:
-                tracker.log_call(self.model_name, parsed_cache["usage"], stage_name="Stage 3 Batch Reasoning")
+                tracker.log_call(self.model_name, parsed_cache["usage"], stage_name="Stage 3 Batch Reasoning", query_ids=query_ids)
             return parsed_cache
 
         print(f"    [Stage 3] Dispatching batch prompt ({len(queries)} queries) to {self.model_name}...")
+        logging.info(f"    [Stage 3] Awaiting LLM generation for {len(queries)} queries ({self.model_name}). This may take 2-5 minutes...")
         t_start = time.time()
-        response = self.client.chat.completions.create(**payload)
+        try:
+            from src.utils.pipeline_runner import pipeline_runner
+            pipeline_runner.register_active_client(self.client)
+        except Exception:
+            pass
+
+        try:
+            response = self.client.chat.completions.create(**payload)
+        finally:
+            try:
+                pipeline_runner.unregister_active_client(self.client)
+            except Exception:
+                pass
         elapsed = time.time() - t_start
         print(f"    [Stage 3] Response received in {elapsed:.1f}s")
-        tracker.log_call(self.model_name, response.usage, stage_name="Stage 3 Batch Reasoning")
+        logging.info(f"    [Stage 3] Response received from {self.model_name} in {elapsed:.1f}s")
+        tracker.log_call(self.model_name, response.usage, stage_name="Stage 3 Batch Reasoning", query_ids=query_ids)
 
         raw_content = response.choices[0].message.content
         if not raw_content:

@@ -42,7 +42,10 @@ class Stage2Evaluator:
         batch_responses: list[dict],
         query_metadata: list[dict],
         manifest_path: str,
-        audit_results: dict = None
+        audit_results: dict = None,
+        progress_callback = None,
+        should_stop_callback = None,
+        **kwargs
     ) -> dict:
         grounder = SpatialGrounder(manifest_path)
 
@@ -65,11 +68,32 @@ class Stage2Evaluator:
         if audit_results and "per_query_audit" in audit_results:
             audit_by_query = {pqa["query_id"]: pqa for pqa in audit_results["per_query_audit"]}
 
-        for item in batch_responses:
-            q_id = item.get("query_id")
-            pred_answer = item.get("answer", "")
-            reasoning_traj = item.get("reasoning_trajectory", "")
+        cost_breakdown = tracker.get_detailed_breakdown()
+
+        for idx, item in enumerate(batch_responses):
+            if should_stop_callback and should_stop_callback():
+                logger.info(f"Stop signal received during evaluation of {doc_id} at query {idx+1}/{len(batch_responses)}")
+                break
+            if progress_callback:
+                try:
+                    progress_callback(idx + 1, len(batch_responses), item.get("query_id", ""))
+                except Exception:
+                    pass
+
+            raw_qid = item.get("query_id")
+            if not raw_qid or not str(raw_qid).strip():
+                if idx < len(query_metadata) and query_metadata[idx].get("query_id"):
+                    q_id = str(query_metadata[idx]["query_id"])
+                else:
+                    q_id = f"query_{idx+1}"
+            else:
+                q_id = str(raw_qid).strip()
+
+            pred_answer = item.get("answer", "") or ""
+            reasoning_traj = item.get("reasoning_trajectory", "") or ""
             q_meta = meta_map.get(q_id, {})
+            if not q_meta and idx < len(query_metadata):
+                q_meta = query_metadata[idx]
             q_text = q_meta.get("question", "")
             gold_ans = q_meta.get("ground_truth")
 
@@ -149,18 +173,23 @@ class Stage2Evaluator:
                 "cmci_status": cmci_result["status"]
             }
 
+            q_cost_info = cost_breakdown.get("by_query", {}).get(q_id, {})
+            if q_cost_info:
+                per_query_metrics["query_cost"] = f"${q_cost_info.get('cost_usd', 0.0):.5f}"
+                per_query_metrics["query_tokens"] = f"{q_cost_info.get('total_tokens', 0):,}"
+
             if gold_ans:
                 reference_texts.append(gold_ans)
                 em_result = run_track_1_em([pred_answer], [gold_ans])
                 tok_f1 = run_track_2_token_f1([pred_answer], [gold_ans])
                 sem_f1 = run_track_3_semantic_f1([pred_answer], [gold_ans])
-                neural_sim = compute_neural_similarity([pred_answer], [gold_ans])
+                neural_sim = compute_neural_similarity([pred_answer], [gold_ans], compute_bertscore=False)
 
                 per_query_metrics.update({
                     "exact_match": em_result,
                     "token_f1": tok_f1["f1_score"],
                     "semantic_f1": sem_f1["f1_score"],
-                    "bertscore_f1": f"{neural_sim['bertscore_f1']}%"
+                    "neural_similarity": f"{neural_sim['cosine_similarity']}%"
                 })
 
             # Audit status for this query
@@ -218,7 +247,8 @@ class Stage2Evaluator:
                 "accuracy_rate": round(mod_acc, 2),
                 "checks": modality_checks
             },
-            "spatial_grounding_details": spatial_groundings
+            "spatial_grounding_details": spatial_groundings,
+            "models_used": kwargs.get("models_used", {})
         }
 
         # ----------------------------------------------------------------------
@@ -250,9 +280,15 @@ class Stage2Evaluator:
             cost_summary={
                 "total_cost_usd": cost_summary.get("total_cost_usd", 0.0),
                 "total_tokens": cost_summary.get("total_tokens", 0),
-                "total_api_calls": cost_summary.get("total_api_calls", 0)
+                "total_api_calls": cost_summary.get("total_api_calls", 0),
+                "prompt_tokens": cost_summary.get("prompt_tokens", 0),
+                "completion_tokens": cost_summary.get("completion_tokens", 0),
+                "by_stage": cost_summary.get("by_stage", {}),
+                "by_model": cost_summary.get("by_model", {})
             }
         )
+
+        eval_summary["cost_summary"] = doc_trace.cost_summary
 
         self._save_reports(doc_id, eval_summary, doc_trace)
         return eval_summary

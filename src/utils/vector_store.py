@@ -2,7 +2,14 @@ import os
 import json
 import logging
 from typing import List, Dict, Any, Optional
-from sentence_transformers import SentenceTransformer, util
+_embedder = None
+
+def _get_shared_embedder(embedder_name: str = "all-MiniLM-L6-v2"):
+    global _embedder
+    if _embedder is None:
+        from sentence_transformers import SentenceTransformer
+        _embedder = SentenceTransformer(embedder_name)
+    return _embedder
 
 logger = logging.getLogger(__name__)
 
@@ -16,7 +23,7 @@ class DocumentVectorStore:
 
     def __init__(self, manifest: dict, embedder_name: str = "all-MiniLM-L6-v2"):
         self.doc_id = manifest.get("doc_id", "unnamed_doc")
-        self.embedder = SentenceTransformer(embedder_name)
+        self.embedder = _get_shared_embedder(embedder_name)
         self.items: List[Dict[str, Any]] = []
         self._embeddings = None
 
@@ -94,6 +101,7 @@ class DocumentVectorStore:
         combined_query = " ".join(queries)
         query_emb = self.embedder.encode(combined_query, convert_to_tensor=True, show_progress_bar=False)
 
+        from sentence_transformers import util
         cos_scores = util.cos_sim(query_emb, self._embeddings)[0]
         top_indices = cos_scores.argsort(descending=True).tolist()
 

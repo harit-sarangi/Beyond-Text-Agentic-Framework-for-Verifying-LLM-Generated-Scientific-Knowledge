@@ -34,6 +34,8 @@ data/extracted_modalities/*
 !data/extracted_modalities/.gitkeep
 data/vectara/*
 !data/vectara/.gitkeep
+data/backups/
+scratch/
 
 # Logs and local reports
 logs/

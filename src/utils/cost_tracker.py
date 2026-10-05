@@ -1,5 +1,5 @@
 import logging
-from typing import Dict, Any
+from typing import Dict, Any, List
 
 log = logging.getLogger("doc_agent.cost_tracker")
 
@@ -13,9 +13,42 @@ OPENROUTER_PRICING = {
     "nvidia/nemotron-3.5-lightning:free": {"prompt": 0.0 / 1e6, "completion": 0.0 / 1e6},
     "z-ai/glm-5.3-flash": {"prompt": 0.075 / 1e6, "completion": 0.25 / 1e6},
     "google/gemini-3.8-flash": {"prompt": 0.75 / 1e6, "completion": 3.75 / 1e6},
+    "google/gemini-3.5-flash": {"prompt": 0.20 / 1e6, "completion": 1.50 / 1e6},
+    "qwen/qwen3.8-flash": {"prompt": 0.15 / 1e6, "completion": 0.47 / 1e6},
+    # Common aliases mapped to prevent KeyErrors
+    "qwen/qwen-3.8-flash": {"prompt": 0.15 / 1e6, "completion": 0.47 / 1e6},
     "google/gemini-2.0-flash-001": {"prompt": 0.10 / 1e6, "completion": 0.40 / 1e6},
-    "qwen/qwen-3.8-flash": {"prompt": 0.16 / 1e6, "completion": 0.47 / 1e6},
 }
+
+# Canonical list of recommended selectable models for UI dropdowns
+AVAILABLE_MODELS: List[str] = [
+    "google/gemini-2.5-flash",
+    "openai/gpt-4o-mini",
+    "google/gemini-3.8-flash",
+    "deepseek/deepseek-chat",
+    "z-ai/glm-5.3-flash",
+    "qwen/qwen3.8-flash",
+    "qwen/qwen-2.5-72b-instruct",
+    "deepseek/deepseek-v4-flash",
+    "nvidia/nemotron-3.5-lightning:free",
+]
+
+MODEL_ALIASES = {
+    "qwen/qwen-3.8-flash": "qwen/qwen3.8-flash",
+    "qwen-3.8-flash": "qwen/qwen3.8-flash",
+    "qwen3.8-flash": "qwen/qwen3.8-flash",
+    "google/gemini-2.0-flash-001": "google/gemini-2.5-flash",
+    "glm-5.3-flash": "z-ai/glm-5.3-flash",
+    "gemini-3.8-flash": "google/gemini-3.8-flash",
+}
+
+def normalize_model_name(model_name: str) -> str:
+    """Normalizes model names, correcting typos, hyphens, and aliases."""
+    if not model_name:
+        return "z-ai/glm-5.3-flash"
+    clean = model_name.strip()
+    return MODEL_ALIASES.get(clean, clean)
+
 
 class CostTracker:
     """Tracks LLM API calls, token counts, and USD costs per execution run."""
@@ -31,7 +64,7 @@ class CostTracker:
         self.total_cost_usd = 0.0
         self.call_history = []
 
-    def log_call(self, model: str, usage: Any, stage_name: str = "Unknown"):
+    def log_call(self, model: str, usage: Any, stage_name: str = "Unknown", query_ids: list = None, query_id: str = None):
         self.api_calls += 1
         
         p_tokens, c_tokens, t_tokens = 0, 0, 0
@@ -46,14 +79,15 @@ class CostTracker:
                 c_tokens = getattr(usage, "completion_tokens", 0)
                 t_tokens = getattr(usage, "total_tokens", p_tokens + c_tokens)
 
-        if model not in OPENROUTER_PRICING:
+        norm_model = normalize_model_name(model)
+        if norm_model not in OPENROUTER_PRICING:
             log.warning(
-                "Model '%s' not found in OPENROUTER_PRICING. Falling back to default gpt-4o-mini pricing.",
-                model
+                "Model '%s' (normalized: '%s') not found in OPENROUTER_PRICING. Falling back to default gpt-4o-mini pricing.",
+                model, norm_model
             )
             pricing = OPENROUTER_PRICING["openai/gpt-4o-mini"]
         else:
-            pricing = OPENROUTER_PRICING[model]
+            pricing = OPENROUTER_PRICING[norm_model]
         cost = (p_tokens * pricing["prompt"]) + (c_tokens * pricing["completion"])
 
         self.prompt_tokens += p_tokens
@@ -61,28 +95,123 @@ class CostTracker:
         self.total_tokens += t_tokens
         self.total_cost_usd += cost
 
+        # Extract attributed query IDs
+        q_targets = []
+        if query_id:
+            q_targets = [str(query_id)]
+        elif query_ids:
+            q_targets = [str(q) for q in query_ids if q]
+
         record = {
             "stage": stage_name,
-            "model": model,
+            "model": norm_model,
             "prompt_tokens": p_tokens,
             "completion_tokens": c_tokens,
             "total_tokens": t_tokens,
             "cost_usd": cost,
+            "query_ids": q_targets,
         }
         self.call_history.append(record)
 
         log.info(
-            "[%s] API Call #%d (%s) | Tokens: %d (P: %d, C: %d) | Cost: $%.6f",
+            "[%s] API Call #%d (%s) | Tokens: %d (P: %d, C: %d) | Cost: $%.6f | Queries: %s",
             stage_name,
             self.api_calls,
-            model,
+            norm_model,
             t_tokens,
             p_tokens,
             c_tokens,
             cost,
+            q_targets if q_targets else "all"
         )
 
+    def get_detailed_breakdown(self) -> Dict[str, Any]:
+        """Aggregate call_history into per-stage, per-model, and per-query summaries."""
+        by_stage: Dict[str, Dict[str, Any]] = {}
+        by_model: Dict[str, Dict[str, Any]] = {}
+        by_query: Dict[str, Dict[str, Any]] = {}
+
+        for record in self.call_history:
+            stage = record.get("stage", "Unknown")
+            model = record.get("model", "Unknown")
+            cost = record.get("cost_usd", 0.0)
+            p_tok = record.get("prompt_tokens", 0)
+            c_tok = record.get("completion_tokens", 0)
+            t_tok = record.get("total_tokens", 0)
+            q_targets = record.get("query_ids") or []
+
+            # Per-stage
+            if stage not in by_stage:
+                by_stage[stage] = {
+                    "cost_usd": 0.0,
+                    "api_calls": 0,
+                    "prompt_tokens": 0,
+                    "completion_tokens": 0,
+                    "total_tokens": 0,
+                }
+            by_stage[stage]["cost_usd"] += cost
+            by_stage[stage]["api_calls"] += 1
+            by_stage[stage]["prompt_tokens"] += p_tok
+            by_stage[stage]["completion_tokens"] += c_tok
+            by_stage[stage]["total_tokens"] += t_tok
+
+            # Per-model
+            if model not in by_model:
+                by_model[model] = {
+                    "cost_usd": 0.0,
+                    "api_calls": 0,
+                    "prompt_tokens": 0,
+                    "completion_tokens": 0,
+                    "total_tokens": 0,
+                }
+            by_model[model]["cost_usd"] += cost
+            by_model[model]["api_calls"] += 1
+            by_model[model]["prompt_tokens"] += p_tok
+            by_model[model]["completion_tokens"] += c_tok
+            by_model[model]["total_tokens"] += t_tok
+
+            # Per-query attribution (split proportionally among queries in the call)
+            if q_targets:
+                n_q = len(q_targets)
+                q_cost = cost / n_q
+                q_t_tok = t_tok / n_q
+                q_p_tok = p_tok / n_q
+                q_c_tok = c_tok / n_q
+                for qid in q_targets:
+                    if qid not in by_query:
+                        by_query[qid] = {
+                            "cost_usd": 0.0,
+                            "api_calls": 0,
+                            "prompt_tokens": 0,
+                            "completion_tokens": 0,
+                            "total_tokens": 0,
+                        }
+                    by_query[qid]["cost_usd"] += q_cost
+                    by_query[qid]["api_calls"] += 1
+                    by_query[qid]["prompt_tokens"] += int(q_p_tok)
+                    by_query[qid]["completion_tokens"] += int(q_c_tok)
+                    by_query[qid]["total_tokens"] += int(q_t_tok)
+
+        for s in by_stage.values():
+            s["cost_usd"] = round(s["cost_usd"], 6)
+        for m in by_model.values():
+            m["cost_usd"] = round(m["cost_usd"], 6)
+        for q in by_query.values():
+            q["cost_usd"] = round(q["cost_usd"], 6)
+
+        return {
+            "by_stage": by_stage,
+            "by_model": by_model,
+            "by_query": by_query,
+            "prompt_tokens": self.prompt_tokens,
+            "completion_tokens": self.completion_tokens,
+            "total_tokens": self.total_tokens,
+            "total_api_calls": self.api_calls,
+            "total_cost_usd": round(self.total_cost_usd, 6),
+        }
+
     def get_summary(self) -> Dict[str, Any]:
+        detailed = self.get_detailed_breakdown()
         return {
             "total_api_calls": self.api_calls,
             "prompt_tokens": self.prompt_tokens,
@@ -90,6 +219,9 @@ class CostTracker:
             "total_tokens": self.total_tokens,
             "total_cost_usd": round(self.total_cost_usd, 6),
             "breakdown": self.call_history,
+            "by_stage": detailed["by_stage"],
+            "by_model": detailed["by_model"],
+            "by_query": detailed["by_query"],
         }
 
 # Global singleton tracker instance

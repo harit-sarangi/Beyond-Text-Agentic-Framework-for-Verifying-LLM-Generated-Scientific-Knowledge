@@ -8,8 +8,8 @@ logger = logging.getLogger(__name__)
 def safe_parse_llm_json(raw_text: str) -> Dict[str, Any]:
     """
     Safely parses JSON responses from LLMs with multi-tier error recovery.
-    Handles Markdown code fences, trailing commas, single quotes,
-    leading/trailing conversational preamble, and truncated outputs.
+    Handles Markdown code fences, unescaped newlines/tabs/quotes, trailing commas,
+    single quotes, truncated outputs, and partial JSON structures.
     """
     if not raw_text or not isinstance(raw_text, str):
         logger.error("Empty or invalid string provided to safe_parse_llm_json")
@@ -17,46 +17,74 @@ def safe_parse_llm_json(raw_text: str) -> Dict[str, Any]:
 
     clean = raw_text.strip()
 
-    # Tier 1: Strip standard markdown code blocks
-    if clean.startswith("```json"):
-        clean = clean[7:]
-    elif clean.startswith("```"):
-        clean = clean[3:]
-    if clean.endswith("```"):
-        clean = clean[:-3]
-    clean = clean.strip()
+    # Tier 1: Strip markdown code blocks anywhere in text
+    fence_match = re.search(r"```(?:json)?\s*([\s\S]*?)\s*```", clean, re.IGNORECASE)
+    if fence_match:
+        fenced_content = fence_match.group(1).strip()
+        try:
+            return json.loads(fenced_content, strict=False)
+        except Exception:
+            clean = fenced_content
 
-    # Try direct parse
+    # Tier 2: Direct parse with strict=False (allows unescaped newlines/control characters)
     try:
-        return json.loads(clean)
-    except json.JSONDecodeError:
+        return json.loads(clean, strict=False)
+    except Exception:
         pass
 
-    # Tier 2: Extract outermost {...} block via regex
-    match = re.search(r"(\{.*\})", clean, re.DOTALL)
+    # Tier 3: Industry-standard json_repair library (heals truncated and malformed JSON)
+    try:
+        import json_repair
+        repaired = json_repair.repair_json(clean, return_objects=True)
+        if isinstance(repaired, dict):
+            return repaired
+        elif isinstance(repaired, list):
+            return {"responses": repaired}
+    except Exception as e_repair:
+        logger.debug("json_repair tier failed: %s", e_repair)
+
+    # Tier 4: Extract outermost {...} block via regex
+    match = re.search(r"(\{[\s\S]*\})", clean)
     if match:
         extracted = match.group(1).strip()
         try:
-            return json.loads(extracted)
-        except json.JSONDecodeError:
-            clean = extracted
+            return json.loads(extracted, strict=False)
+        except Exception:
+            try:
+                import json_repair
+                repaired = json_repair.repair_json(extracted, return_objects=True)
+                if isinstance(repaired, dict):
+                    return repaired
+                elif isinstance(repaired, list):
+                    return {"responses": repaired}
+            except Exception:
+                clean = extracted
 
-    # Tier 3: Remove illegal trailing commas before closing braces/brackets
+    # Tier 5: Clean trailing commas before closing braces/brackets
     cleaned_commas = re.sub(r",\s*([\]\}])", r"\1", clean)
     try:
-        return json.loads(cleaned_commas)
-    except json.JSONDecodeError:
+        return json.loads(cleaned_commas, strict=False)
+    except Exception:
         pass
 
-    # Tier 4: Convert unescaped single quotes to double quotes if valid JSON key pattern
+    # Tier 6: Recover individual query response objects if list was truncated
     try:
-        # Replace 'key': with "key":
-        single_quoted = re.sub(r"'\s*:\s*", '": ', cleaned_commas)
-        single_quoted = re.sub(r"([{,]\s*)'([a-zA-Z0-9_]+)'", r'\1"\2"', single_quoted)
-        return json.loads(single_quoted)
-    except json.JSONDecodeError:
+        obj_matches = re.findall(r"\{\s*\"query_id\"[\s\S]*?\"answer\"[\s\S]*?\}", clean)
+        if obj_matches:
+            recovered_responses = []
+            for om in obj_matches:
+                try:
+                    import json_repair
+                    recovered_obj = json_repair.repair_json(om, return_objects=True)
+                    if isinstance(recovered_obj, dict) and "query_id" in recovered_obj:
+                        recovered_responses.append(recovered_obj)
+                except Exception:
+                    pass
+            if recovered_responses:
+                logger.warning("Recovered %d query responses from truncated LLM output via regex extraction.", len(recovered_responses))
+                return {"responses": recovered_responses}
+    except Exception:
         pass
 
     logger.error("Failed to safely parse LLM JSON response. Content snippet: %s", clean[:200])
     raise ValueError(f"Could not parse valid JSON from LLM response: {clean[:200]}...")
-
