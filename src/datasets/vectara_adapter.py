@@ -159,12 +159,9 @@ class VectaraAdapter:
                 rel = self.qrels.get(qid, {})
 
                 src = q_info.get("source", "text").lower()
-                if "table" in src:
-                    expected_mod = "table"
-                elif "image" in src:
-                    expected_mod = "image"
-                else:
-                    expected_mod = "text"
+                # Keep composite labels ('text-image', 'text-table-image'); the grounder
+                # splits them into atoms for lenient match and strict coverage.
+                expected_mod = src.replace("_", "-") or "text"
 
                 benchmark_items.append({
                     "query_id": f"vectara_{qid[:8]}",

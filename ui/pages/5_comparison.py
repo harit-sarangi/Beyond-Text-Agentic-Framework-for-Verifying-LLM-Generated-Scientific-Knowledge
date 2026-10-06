@@ -58,7 +58,8 @@ if run_dirs:
                     aligns.append(rf.get("avg_evidence_alignment", 0))
                     faiths.append(rf.get("avg_faithfulness", 0))
                     cits.append(rf.get("avg_citation_f1", 0))
-                    cmcis.append(rf.get("avg_cmci", 0))
+                    if rf.get("avg_cmci") is not None:
+                        cmcis.append(rf["avg_cmci"])
             except Exception:
                 pass
 
@@ -67,7 +68,7 @@ if run_dirs:
         avg_a = sum(aligns)/tot_p if tot_p else 0
         avg_f = sum(faiths)/tot_p if tot_p else 0
         avg_c = sum(cits)/tot_p if tot_p else 0
-        avg_cm = sum(cmcis)/tot_p if tot_p else 0
+        avg_cm = sum(cmcis)/len(cmcis) if cmcis else None
 
         # Extract model names for this run
         r_model = "Unknown"
@@ -114,7 +115,7 @@ if run_dirs:
             "Evidence Alignment": f"{avg_a:.1f}%",
             "NLI Faithfulness": f"{avg_f:.1f}%",
             "Citation F1": f"{avg_c:.1f}%",
-            "CMCI (Conflict)": f"{avg_cm:.1f}%"
+            "CMCI (Conflict)": "N/A" if avg_cm is None else f"{avg_cm:.1f}%"
         })
 
     if run_table_rows:
@@ -247,7 +248,7 @@ if st.button("Export as CSV"):
                     "evidence_alignment": rf.get("avg_evidence_alignment", 0),
                     "faithfulness": rf.get("avg_faithfulness", 0),
                     "citation_f1": rf.get("avg_citation_f1", 0),
-                    "cmci": rf.get("avg_cmci", 0),
+                    "cmci": rf.get("avg_cmci"),
                     "grounded_citations": sp.get("grounded_citations", 0),
                     "total_citations": sp.get("total_citations", 0)
                 })

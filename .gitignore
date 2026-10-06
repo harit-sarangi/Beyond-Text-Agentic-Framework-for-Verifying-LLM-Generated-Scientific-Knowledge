@@ -50,3 +50,12 @@ reports/
 *.sublime-workspace
 .DS_Store
 Thumbs.db
+
+# Personal thesis notes (kept locally, never committed)
+docs/thesis/
+
+# Experiment outputs (generated; archived with the final reports, not with the code)
+experiments/**/review_*/
+experiments/**/*.log
+experiments/**/results.json
+experiments/**/injected_results.json

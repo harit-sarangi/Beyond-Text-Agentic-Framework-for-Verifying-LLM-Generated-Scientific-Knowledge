@@ -28,7 +28,7 @@ class LLMConfig:
         default_factory=lambda: os.getenv("AUDITOR_LLM_MODEL", "google/gemini-3.8-flash")
     )
     vision_model: str = field(
-        default_factory=lambda: os.getenv("VISION_LLM_MODEL", "google/gemini-2.0-flash-001")
+        default_factory=lambda: os.getenv("VISION_LLM_MODEL", "google/gemini-3.5-flash-lite")
     )
     api_key: str = field(
         default_factory=lambda: os.getenv("OPENROUTER_API_KEY") or os.getenv("OPENAI_API_KEY", "")
@@ -57,6 +57,19 @@ class EvaluationConfig:
     faithfulness_threshold: float = 35.0
     semantic_f1_threshold: float = 0.20
     max_benchmark_retries: int = 2
+    # CMCI v2.1: LLM adjudication of NLI conflict candidates. Must be a different model
+    # from the reasoner. Set CMCI_ADJUDICATION=0 to fall back to NLI-only CMCI v2.
+    cmci_adjudication: bool = field(
+        default_factory=lambda: os.getenv("CMCI_ADJUDICATION", "1").strip() not in ("0", "false", "no")
+    )
+    # Raw CLIP image-text logit (finding F28): not CLIPScore and not suited to scientific
+    # figures, so off by default; the 600 MB model is then never loaded.
+    clip_score: bool = field(
+        default_factory=lambda: os.getenv("CLIP_SCORE", "0").strip().lower() in ("1", "true", "yes")
+    )
+    cmci_judge_model: str = field(
+        default_factory=lambda: os.getenv("CMCI_JUDGE_MODEL") or os.getenv("AUDITOR_LLM_MODEL", "google/gemini-3.8-flash")
+    )
 
 @dataclass
 class FrameworkConfig:

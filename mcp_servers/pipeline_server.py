@@ -173,63 +173,61 @@ def evaluate_document(
 # Tool: Full Pipeline
 # ---------------------------------------------------------------------------
 @mcp.tool()
-def run_full_pipeline(file_path: str, queries_json: Optional[str] = None) -> str:
-    """Run the complete pipeline: Extract -> Reason -> Audit -> Evaluate.
-    
+def run_full_pipeline(file_path: str, queries_json: Optional[str] = None, audit_mode: str = "llm", max_retries: int = 2) -> str:
+    """Run the complete pipeline: Extract -> Reason -> Audit (with feedback retries) -> Evaluate.
+
+    Uses the same pipeline core as the CLI and the Streamlit UI, so results are comparable.
+
     Args:
         file_path: Absolute path to the PDF or DOCX file.
-        queries_json: Optional JSON string of specific queries. If not provided, uses universal queries.
-        
+        queries_json: Optional JSON list of queries ({"query_id", "question", ...}). If omitted,
+            the document's benchmark queries are used, else the universal queries.
+        audit_mode: "llm" (auditor with retry loop) or "none" (no auditor; ablation baseline).
+        max_retries: Maximum reasoning attempts when the audit fails.
+
     Returns:
-        JSON string with complete pipeline results.
+        JSON string with run status, audit history and the evaluation summary.
     """
     try:
-        # Stage 1: Extract
-        extract_result = json.loads(extract_document(file_path))
-        if extract_result.get("status") != "SUCCESS":
-            return json.dumps({"error": "Extraction failed", "details": extract_result})
-        
-        doc_id = extract_result["doc_id"]
-        manifest_path = extract_result["manifest_path"]
-        
-        # Load queries
+        from src.pipeline_core import ensure_manifest, resolve_doc_queries, run_document
+        from src.stage3_reasoning.reasoning_agent import ReasoningAgent
+        from src.stage4_consistency.consistency_agent import ConsistencyAuditor
+        from src.stage2_evaluation.evaluator import Stage2Evaluator
+
+        if not os.path.exists(file_path):
+            return json.dumps({"error": f"File not found: {file_path}", "status": "FAILED"})
+
+        doc_id, manifest_path = ensure_manifest(file_path, log=logger.info)
         if queries_json:
             queries = json.loads(queries_json)
         else:
-            # Universal queries fallback
-            queries = [
-                {"query_id": "q1_methodology", "question": "What primary methodology, model architecture, or baseline systems are evaluated in the document?"},
-                {"query_id": "q2_metrics", "question": "What key empirical metrics and numerical values are reported?"},
-                {"query_id": "q3_visual", "question": "What workflows or visual trends are depicted in the figures?"},
-                {"query_id": "q4_crosscheck", "question": "Are there numbers in the text that also appear in tables/figures? Do they match?"},
-                {"query_id": "q5_setup", "question": "What datasets, sample sizes, or hardware configurations are used?"},
-                {"query_id": "q6_limitations", "question": "What failure cases, ablation studies, or limitations are acknowledged?"}
-            ]
-        
-        # Stage 3: Reason
-        reason_result = json.loads(reason_over_evidence(manifest_path, json.dumps(queries)))
-        if reason_result.get("status") != "SUCCESS":
-            return json.dumps({"error": "Reasoning failed", "details": reason_result})
-        
-        # Stage 4: Audit
-        candidate = {"batch_responses": reason_result["batch_responses"]}
-        audit_result = json.loads(audit_consistency(json.dumps(candidate), manifest_path))
-        
-        # Stage 2: Evaluate
-        eval_result = json.loads(evaluate_document(
+            from evaluate_multi_papers import load_queries
+            queries = resolve_doc_queries(doc_id, load_queries())
+
+        reasoner = ReasoningAgent()
+        auditor = ConsistencyAuditor() if audit_mode == "llm" else None
+        run = run_document(
             doc_id=doc_id,
-            batch_responses_json=json.dumps(reason_result["batch_responses"]),
-            query_metadata_json=json.dumps(queries),
             manifest_path=manifest_path,
-            audit_results_json=json.dumps(audit_result)
-        ))
-        
+            queries=queries,
+            reasoning_agent=reasoner,
+            evaluator=Stage2Evaluator(),
+            auditor=auditor,
+            audit_mode=audit_mode,
+            max_retries=max_retries,
+            log=logger.info,
+            models_used={"reasoning_model": reasoner.model_name,
+                         "auditor_model": auditor.model_name if auditor else None},
+        )
         return json.dumps({
-            "status": "COMPLETE",
+            "status": "COMPLETE" if run.summary else "PIPELINE_FAILED",
             "doc_id": doc_id,
-            "extraction": extract_result,
-            "audit_status": audit_result.get("overall_status", "UNKNOWN"),
-            "evaluation": eval_result
+            "audit_mode": audit_mode,
+            "audit_status": run.status,
+            "attempts": run.attempts,
+            "audit_history": run.audit_history,
+            "error": run.error,
+            "evaluation": run.summary,
         }, indent=2)
     except Exception as e:
         return json.dumps({"error": str(e), "status": "PIPELINE_FAILED"})

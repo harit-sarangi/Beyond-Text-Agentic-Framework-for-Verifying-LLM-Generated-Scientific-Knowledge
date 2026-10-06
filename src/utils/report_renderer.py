@@ -911,7 +911,7 @@ class ReportRenderer:
             <div class="kpi-val" style="color:#38bdf8;">{total_queries}</div>
         </div>
         <div class="kpi-card">
-            <div class="kpi-title">Spatial Precision</div>
+            <div class="kpi-title">Citation Validity</div>
             <div class="kpi-val" style="color:#10b981;">{precision:.1f}%</div>
         </div>
         <div class="kpi-card">

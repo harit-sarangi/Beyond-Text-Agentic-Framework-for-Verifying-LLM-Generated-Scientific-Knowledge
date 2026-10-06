@@ -108,7 +108,7 @@ class ReasoningAgent:
             parsed_cache = json.loads(cached_res)
             # Log usage even on cache hit so token trackers account for the work
             if "usage" in parsed_cache:
-                tracker.log_call(self.model_name, parsed_cache["usage"], stage_name="Stage 3 Reasoning")
+                tracker.log_call(self.model_name, parsed_cache["usage"], stage_name="Stage 3 Reasoning", cached=True)
             return parsed_cache
 
         response = self.client.chat.completions.create(**payload)
@@ -202,7 +202,7 @@ class ReasoningAgent:
         if cached_res:
             parsed_cache = json.loads(cached_res)
             if "usage" in parsed_cache:
-                tracker.log_call(self.model_name, parsed_cache["usage"], stage_name="Stage 3 Batch Reasoning", query_ids=query_ids)
+                tracker.log_call(self.model_name, parsed_cache["usage"], stage_name="Stage 3 Batch Reasoning", query_ids=query_ids, cached=True)
             return parsed_cache
 
         print(f"    [Stage 3] Dispatching batch prompt ({len(queries)} queries) to {self.model_name}...")
@@ -229,6 +229,9 @@ class ReasoningAgent:
         raw_content = response.choices[0].message.content
         if not raw_content:
             raise ValueError(f"Model {self.model_name} returned empty content (NoneType).")
+        if getattr(response.choices[0], "finish_reason", None) == "length":
+            # A cut-off answer batch must never be cached or evaluated as if complete
+            raise ValueError(f"Model {self.model_name} hit max_tokens={max_tokens_budget}; answer batch truncated.")
 
         parsed_output = safe_parse_llm_json(raw_content)
 

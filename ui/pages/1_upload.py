@@ -24,6 +24,10 @@ if "cfg_max_retries" not in st.session_state:
     st.session_state.cfg_max_retries = 2
 if "cfg_vectara_count" not in st.session_state:
     st.session_state.cfg_vectara_count = 0
+if "cfg_verbalize_figures" not in st.session_state:
+    st.session_state.cfg_verbalize_figures = True
+if "cfg_include_universal" not in st.session_state:
+    st.session_state.cfg_include_universal = False
 if "cfg_reasoning_model" not in st.session_state:
     st.session_state.cfg_reasoning_model = os.getenv("REASONING_LLM_MODEL", "google/gemini-2.5-flash")
 if "cfg_auditor_model" not in st.session_state:
@@ -120,6 +124,18 @@ with st.sidebar:
     st.header("Pipeline Configuration")
     max_retries = st.slider("Max Stage 4 Audit Retries", 1, 4, st.session_state.cfg_max_retries, key="slider_max_retries")
     st.session_state.cfg_max_retries = max_retries
+
+    # Same defaults as the CLI (evaluate_multi_papers.py), so UI and CLI runs are comparable
+    verbalize_figures = st.checkbox(
+        "Describe figures with the vision model", value=st.session_state.cfg_verbalize_figures,
+        key="chk_verbalize_figures",
+        help="CLI: --verbalize-figures. One cached vision call per figure; figures are then evidence through their content, not only their caption.")
+    st.session_state.cfg_verbalize_figures = verbalize_figures
+    include_universal = st.checkbox(
+        "Also ask the 6 general questions on papers with benchmark questions",
+        value=st.session_state.cfg_include_universal, key="chk_include_universal",
+        help="CLI: --include-universal. Off = benchmark questions only, comparable with CLI runs and the B0 baseline.")
+    st.session_state.cfg_include_universal = include_universal
 
     vectara_count = st.number_input(
         "Vectara Papers to Ingest", 0, 20, st.session_state.cfg_vectara_count,
@@ -919,6 +935,8 @@ if run_clicked:
         "reasoning_model": reasoning_model,
         "auditor_model": auditor_model,
         "max_retries": max_retries,
+        "verbalize_figures": verbalize_figures,
+        "include_universal": include_universal,
     }
     started = pipeline_runner.start(pipeline_config)
     if started:

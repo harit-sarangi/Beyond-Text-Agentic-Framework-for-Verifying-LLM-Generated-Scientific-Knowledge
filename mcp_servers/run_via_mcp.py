@@ -102,13 +102,13 @@ def read_report_resource(doc_id: str):
     rf = report.get("reference_free_evaluation", {})
 
     print("\n--- Verified Metric Summary ---")
-    print(f"   • Retrieval Precision: {spatial.get('retrieval_precision', 0):.1f}%")
+    print(f"   • Citation Validity:   {spatial.get('retrieval_precision', 0):.1f}%")
     print(f"   • Grounded Citations:  {spatial.get('grounded_citations', 0)} / {spatial.get('total_citations', 0)}")
     print(f"   • Modality Accuracy:   {mod.get('accuracy_rate', 0):.1f}%")
     print(f"   • Evidence Alignment:  {rf.get('avg_evidence_alignment', 0):.1f}%")
     print(f"   • NLI Faithfulness:    {rf.get('avg_faithfulness', 0):.1f}%")
     print(f"   • Citation F1:         {rf.get('avg_citation_f1', 0):.1f}%")
-    print(f"   • CMCI Conflict Index: {rf.get('avg_cmci', 0):.1f}%")
+    print(f"   • CMCI Conflict Index: {'N/A' if rf.get('avg_cmci') is None else format(rf['avg_cmci'], '.1f') + '%'}")
 
 # ---------------------------------------------------------------------------
 # Stage 1: Modality Extraction
@@ -234,12 +234,12 @@ def run_stage2_tool(doc_id: str):
     rf = eval_res.get("reference_free_evaluation", {})
 
     print(f"\n[OK] Stage 2 Evaluation completed:")
-    print(f"   • Retrieval Precision: {spatial.get('retrieval_precision', 0):.1f}%")
+    print(f"   • Citation Validity:   {spatial.get('retrieval_precision', 0):.1f}%")
     print(f"   • Modality Accuracy:   {mod.get('accuracy_rate', 0):.1f}%")
     print(f"   • Evidence Alignment:  {rf.get('avg_evidence_alignment', 0):.1f}%")
     print(f"   • NLI Faithfulness:    {rf.get('avg_faithfulness', 0):.1f}%")
     print(f"   • Citation F1:         {rf.get('avg_citation_f1', 0):.1f}%")
-    print(f"   • CMCI Conflict Index: {rf.get('avg_cmci', 0):.1f}%")
+    print(f"   • CMCI Conflict Index: {'N/A' if rf.get('avg_cmci') is None else format(rf['avg_cmci'], '.1f') + '%'}")
 
 def run_download_tool(sample_count: int):
     print("=" * 65)
@@ -277,12 +277,12 @@ def run_pipeline_tool(file_path: str):
         rf = eval_data.get("reference_free_evaluation", {})
 
         print("\n--- Verified Evaluation Metrics ---")
-        print(f"  • Spatial Precision:   {spatial.get('retrieval_precision', 0):.1f}%")
+        print(f"  • Citation Validity:   {spatial.get('retrieval_precision', 0):.1f}%")
         print(f"  • Modality Accuracy:   {mod.get('accuracy_rate', 0):.1f}%")
         print(f"  • Evidence Alignment:  {rf.get('avg_evidence_alignment', 0):.1f}%")
         print(f"  • NLI Faithfulness:    {rf.get('avg_faithfulness', 0):.1f}%")
         print(f"  • Citation F1:         {rf.get('avg_citation_f1', 0):.1f}%")
-        print(f"  • CMCI Conflict Index: {rf.get('avg_cmci', 0):.1f}%")
+        print(f"  • CMCI Conflict Index: {'N/A' if rf.get('avg_cmci') is None else format(rf['avg_cmci'], '.1f') + '%'}")
     else:
         print(f"\n[FAILED] Pipeline MCP tool returned error: {result}")
 

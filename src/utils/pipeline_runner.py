@@ -223,6 +223,10 @@ class BackgroundPipelineRunner:
         reasoning_model = config.get("reasoning_model", "z-ai/glm-5.3-flash")
         auditor_model = config.get("auditor_model", "google/gemini-3.8-flash")
         max_retries = config.get("max_retries", 2)
+        audit_mode = config.get("audit_mode", "llm")
+        # Same defaults as the CLI, so UI and CLI runs of the same papers are comparable
+        verbalize_figures = config.get("verbalize_figures", True)
+        include_universal = config.get("include_universal", False)
         run_timestamp = self._state["run_timestamp"]
         stage2_eval_dir = self._state["report_dir"]
         total_files = len(files_to_run)
@@ -241,6 +245,9 @@ class BackgroundPipelineRunner:
             "reasoning_model": reasoning_model,
             "auditor_model": auditor_model,
             "max_retries": max_retries,
+            "audit_mode": audit_mode,
+            "verbalize_figures": verbalize_figures,
+            "include_universal_with_benchmark": include_universal,
             "total_files": total_files,
             "query_source": query_source,
             "exceptions": run_exceptions
@@ -302,63 +309,46 @@ class BackgroundPipelineRunner:
                 self._append_log(f"--- Processing [{idx}/{total_files}]: {filename} ---")
                 tracker.reset()
 
-                # Stage 1: Extraction
-                manifest_path = os.path.join("data/extracted_modalities", doc_id, "extracted_manifest.json")
-                if os.path.exists(manifest_path):
-                    self._append_log("  Stage 1: Using cached extraction manifest.")
-                    with open(manifest_path, "r", encoding="utf-8") as f:
-                        manifest = json.load(f)
-                    doc_id = manifest.get("doc_id", doc_id)
-                else:
-                    self._append_log("  Stage 1: Extracting text, tables, images...")
-                    try:
-                        manifest = extractor.process_file(file_path)
-                        manifest["doc_id"] = doc_id
-                        os.makedirs(os.path.join("data/extracted_modalities", doc_id), exist_ok=True)
-                        manifest_path = os.path.join("data/extracted_modalities", doc_id, "extracted_manifest.json")
-                        with open(manifest_path, "w", encoding="utf-8") as f:
-                            json.dump(manifest, f, indent=2)
-                    except Exception as e_ext:
-                        err_msg = f"Stage 1 Extraction failed: {e_ext}"
-                        self._append_log(f"  ❌ {err_msg}")
-                        run_exceptions.append({
-                            "doc_id": doc_id,
-                            "filename": filename,
-                            "stage": "Stage 1 Extraction",
-                            "error": str(e_ext)
-                        })
-                        result_entry = {
-                            "Document ID": doc_id,
-                            "Status": "EXTRACTION_ERROR",
-                            "Queries": 0,
-                            "Spatial Precision": "0.0%",
-                            "Modality Accuracy": "0.0%",
-                            "Evidence Alignment": "0.0%",
-                            "NLI Faithfulness": "0.0%",
-                            "Citation F1": "0.0%",
-                            "CMCI": "0.0%",
-                            "Inference Cost": "$0.00000",
-                            "Tokens": "0"
-                        }
-                        with self._lock:
-                            self._state["results"].append(result_entry)
-                            self._state["progress"] = idx / total_files
-                        self._save_status_to_disk()
-                        continue
+                # Stage 1: Extraction (+ figure descriptions), shared with the CLI
+                try:
+                    from src.pipeline_core import ensure_manifest
+                    doc_id, manifest_path = ensure_manifest(
+                        file_path, extractor=extractor, verbalize_figures=verbalize_figures,
+                        log=lambda m: self._append_log(m))
+                except Exception as e_ext:
+                    err_msg = f"Stage 1 Extraction failed: {e_ext}"
+                    self._append_log(f"  ❌ {err_msg}")
+                    run_exceptions.append({
+                        "doc_id": doc_id,
+                        "filename": filename,
+                        "stage": "Stage 1 Extraction",
+                        "error": str(e_ext)
+                    })
+                    result_entry = {
+                        "Document ID": doc_id,
+                        "Status": "EXTRACTION_ERROR",
+                        "Queries": 0,
+                        "Citation Validity": "0.0%",
+                        "Modality Accuracy": "0.0%",
+                        "Evidence Alignment": "0.0%",
+                        "NLI Faithfulness": "0.0%",
+                        "Citation F1": "0.0%",
+                        "CMCI": "0.0%",
+                        "Inference Cost": "$0.00000",
+                        "Tokens": "0"
+                    }
+                    with self._lock:
+                        self._state["results"].append(result_entry)
+                        self._state["progress"] = idx / total_files
+                    self._save_status_to_disk()
+                    continue
 
-                # Resolve query set: start with universal queries
-                doc_benchmark = list(universal_queries)
+                # Resolve query set exactly as the CLI does: the paper's benchmark questions if it
+                # has any, else the general questions (both only with include_universal)
+                from src.pipeline_core import resolve_doc_queries
+                doc_benchmark = resolve_doc_queries(doc_id, query_bank, universal_queries,
+                                                    include_universal_with_benchmark=include_universal)
                 existing_ids = {q.get("query_id") for q in doc_benchmark}
-
-                # 1. Add doc-specific benchmark queries if available for this doc
-                doc_specific_from_bank = query_bank.get(doc_id, [])
-                if doc_specific_from_bank != universal_queries:
-                    for bq in doc_specific_from_bank:
-                        clean_qid = bq.get("query_id") or f"doc_q{len(existing_ids)+1}"
-                        if clean_qid in existing_ids:
-                            clean_qid = f"{doc_id}::{clean_qid}"
-                        doc_benchmark.append({**bq, "query_id": clean_qid})
-                        existing_ids.add(clean_qid)
 
                 # 2. Add or override based on query_source
                 if query_source == "Custom Queries Only (Override Benchmark)" and user_custom_queries:
@@ -397,12 +387,6 @@ class BackgroundPipelineRunner:
 
                 self._append_log(f"  Stage 3: Running Reasoning Agent ({len(doc_queries)} queries)...")
 
-                feedback = None
-                final_status = "FAIL"
-                stage2_summary = None
-                candidate = None
-                audit = None
-
                 def eval_step_cb(cur, tot, qid=""):
                     pct = int((cur / tot) * 100) if tot else 0
                     step_lbl = f"Stage 2 Evaluation [{cur}/{tot}] ({pct}%)"
@@ -413,65 +397,28 @@ class BackgroundPipelineRunner:
 
                 eval_stop_cb = lambda: not self._check_pause_and_stop()
 
-                last_error = None
-                for attempt in range(1, max_retries + 1):
-                    if not self._check_pause_and_stop():
-                        break
-                    with self._lock:
-                        self._state["current_step"] = f"Reasoning & Audit (Attempt {attempt}/{max_retries})"
-                    self._save_status_to_disk()
+                from src.pipeline_core import run_document
+                run = run_document(
+                    doc_id=doc_id,
+                    manifest_path=manifest_path,
+                    queries=doc_queries,
+                    reasoning_agent=reasoning_agent,
+                    evaluator=evaluator,
+                    auditor=auditor,
+                    audit_mode=audit_mode,
+                    max_retries=max_retries,
+                    log=self._append_log,
+                    should_stop=eval_stop_cb,
+                    progress_callback=eval_step_cb,
+                    models_used={"reasoning_model": reasoning_model,
+                                 "auditor_model": auditor_model if audit_mode == "llm" else None},
+                )
+                final_status = run.status
+                stage2_summary = run.summary
+                last_error = run.error
 
-                    self._append_log(f"  Attempt {attempt}/{max_retries}: Reasoning & Consistency Audit...")
-                    try:
-                        candidate = reasoning_agent.run_multi_query(doc_queries, manifest_path, feedback=feedback)
-                        audit = auditor.audit_batch(candidate, manifest_path)
-
-                        if audit.get("overall_status") == "PASS":
-                            final_status = "PASS"
-                            self._append_log(f"  Attempt {attempt}: Audit PASSED [OK]")
-                            self._append_log("  Stage 2: Calculating metrics, grounding & traces...")
-                            with self._lock:
-                                self._state["current_step"] = "Stage 2 Evaluation & Trace Rendering"
-                            stage2_summary = evaluator.evaluate_document(
-                                doc_id=doc_id,
-                                batch_responses=candidate.get("batch_responses", []),
-                                query_metadata=doc_queries,
-                                manifest_path=manifest_path,
-                                audit_results=audit,
-                                progress_callback=eval_step_cb,
-                                should_stop_callback=eval_stop_cb,
-                                models_used={"reasoning_model": reasoning_model, "auditor_model": auditor_model}
-                            )
-                            break
-                        else:
-                            feedback = audit
-                            self._append_log(f"  Attempt {attempt}: Audit FAILED (Contradictions found). Self-correcting...")
-                    except Exception as e_att:
-                        last_error = str(e_att)
-                        self._append_log(f"  ⚠️ Attempt {attempt}/{max_retries} warning: {e_att}")
-                        if attempt < max_retries:
-                            time.sleep(2)
-
-                if not self._check_pause_and_stop():
+                if run.status == "STOPPED" or not self._check_pause_and_stop():
                     break
-
-                if stage2_summary is None and candidate:
-                    try:
-                        self._append_log("  Generating Stage 2 diagnostic evaluation for candidate...")
-                        with self._lock:
-                            self._state["current_step"] = "Stage 2 Diagnostic Evaluation"
-                        stage2_summary = evaluator.evaluate_document(
-                            doc_id=doc_id,
-                            batch_responses=candidate.get("batch_responses", []),
-                            query_metadata=doc_queries,
-                            manifest_path=manifest_path,
-                            audit_results=audit if 'audit' in locals() else None,
-                            progress_callback=eval_step_cb,
-                            should_stop_callback=eval_stop_cb,
-                            models_used={"reasoning_model": reasoning_model, "auditor_model": auditor_model}
-                        )
-                    except Exception as e_diag:
-                        self._append_log(f"  Stage 2 diagnostic eval warning: {e_diag}")
 
                 if stage2_summary:
                     prec = stage2_summary["spatial_localization"]["retrieval_precision"]
@@ -479,24 +426,25 @@ class BackgroundPipelineRunner:
                     align = stage2_summary["reference_free_evaluation"]["avg_evidence_alignment"]
                     faith = stage2_summary["reference_free_evaluation"].get("avg_faithfulness", 0.0)
                     cit_f1 = stage2_summary["reference_free_evaluation"].get("avg_citation_f1", 0.0)
-                    cmci = stage2_summary["reference_free_evaluation"].get("avg_cmci", 0.0)
+                    cmci = stage2_summary["reference_free_evaluation"].get("avg_cmci")
+                    cmci_str = "N/A" if cmci is None else f"{cmci:.1f}%"
                     cost_info = tracker.get_summary()
 
                     self._append_log(
                         f"  Metrics: Prec={prec:.1f}% | ModAcc={mod_acc:.1f}% | Align={align:.1f}% | "
-                        f"Faith={faith:.1f}% | CitF1={cit_f1:.1f}% | CMCI={cmci:.1f}% | Cost=${cost_info.get('total_cost_usd', 0.0):.5f}"
+                        f"Faith={faith:.1f}% | CitF1={cit_f1:.1f}% | CMCI={cmci_str} | Cost=${cost_info.get('total_cost_usd', 0.0):.5f}"
                     )
 
                     result_entry = {
                         "Document ID": doc_id,
                         "Status": final_status,
                         "Queries": len(doc_queries),
-                        "Spatial Precision": f"{prec:.1f}%",
+                        "Citation Validity": f"{prec:.1f}%",
                         "Modality Accuracy": f"{mod_acc:.1f}%",
                         "Evidence Alignment": f"{align:.1f}%",
                         "NLI Faithfulness": f"{faith:.1f}%",
                         "Citation F1": f"{cit_f1:.1f}%",
-                        "CMCI": f"{cmci:.1f}%",
+                        "CMCI": cmci_str,
                         "Inference Cost": f"${cost_info.get('total_cost_usd', 0.0):.5f}",
                         "Tokens": f"{cost_info.get('total_tokens', 0):,}"
                     }
@@ -543,7 +491,7 @@ class BackgroundPipelineRunner:
                         "Document ID": doc_id,
                         "Status": "ERROR",
                         "Queries": len(doc_queries),
-                        "Spatial Precision": "0.0%",
+                        "Citation Validity": "0.0%",
                         "Modality Accuracy": "0.0%",
                         "Evidence Alignment": "0.0%",
                         "NLI Faithfulness": "0.0%",

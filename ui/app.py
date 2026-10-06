@@ -119,7 +119,7 @@ try:
             st.subheader("Current Benchmark Overview")
             c1, c2, c3 = st.columns(3)
             c1.metric("Documents Evaluated", total_docs)
-            c2.metric("Avg Retrieval Precision", f"{total_precision/total_docs:.1f}%")
+            c2.metric("Avg Citation Validity", f"{total_precision/total_docs:.1f}%")
             c3.metric("Avg Modality Accuracy", f"{total_mod_acc/total_docs:.1f}%")
 
             c4, c5, c6 = st.columns(3)

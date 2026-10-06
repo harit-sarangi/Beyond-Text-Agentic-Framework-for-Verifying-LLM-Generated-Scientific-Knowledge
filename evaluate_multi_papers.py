@@ -11,6 +11,7 @@ from src.utils.cost_tracker import tracker
 from src.utils.logging_config import setup_logging
 
 from src.datasets.vectara_adapter import VectaraAdapter
+from src.pipeline_core import ensure_manifest, resolve_doc_queries, run_document, DEFAULT_UNIVERSAL_QUERIES
 
 logger = setup_logging()
 
@@ -113,7 +114,10 @@ def run_benchmark(
     vectara_sample: int = 0,
     target_docs: list = None,
     custom_query_file: str = None,
-    custom_queries_list: list = None
+    custom_queries_list: list = None,
+    audit_mode: str = "llm",
+    verbalize_figures: bool = False,
+    include_universal: bool = False
 ):
     # If dynamic Vectara count requested, download papers and export queries automatically
     if vectara_sample > 0:
@@ -179,6 +183,9 @@ def run_benchmark(
         "reasoning_model": reasoning_agent.model_name,
         "auditor_model": auditor.model_name,
         "max_retries": max_retries,
+        "audit_mode": audit_mode,
+        "verbalize_figures": verbalize_figures,
+        "include_universal_with_benchmark": include_universal,
         "total_files": len(files_to_test),
         "query_source": "CLI Benchmark Execution",
         "exceptions": run_exceptions
@@ -189,14 +196,7 @@ def run_benchmark(
     stage2_evaluator = Stage2Evaluator(base_report_dir=stage2_eval_dir)
 
     query_bank = load_queries(custom_query_file=custom_query_file, custom_queries_list=custom_queries_list)
-    universal_queries = query_bank.get("_universal_queries", [
-        {"query_id": "q1_methodology_models", "question": "What primary methodology, model architecture, or baseline systems are evaluated in the document, and what empirical advantages are claimed?"},
-        {"query_id": "q2_quantitative_metrics", "question": "What key empirical metrics, numerical values, and standard deviations are reported across the tables or text? Retain exact numerical values."},
-        {"query_id": "q3_visual_trends", "question": "What workflows, visual trends, or pipeline architectures are depicted across the figures?"},
-        {"query_id": "q4_multimodal_crosscheck", "question": "Identify any numbers, metrics, or claims that are stated in the narrative text and also appear in the tables or figures. Do they match exactly, or are there scoping differences?"},
-        {"query_id": "q5_experimental_setup", "question": "What specific datasets, sample sizes, benchmark splits, or hardware configurations are used to generate the reported results?"},
-        {"query_id": "q6_limitations_ablations", "question": "What failure cases, ablation studies, or structural limitations are acknowledged regarding the presented approach or data?"}
-    ])
+    universal_queries = query_bank.get("_universal_queries") or DEFAULT_UNIVERSAL_QUERIES
 
     print("\n" + "=" * 135)
     print(f"       STARTING BATCH MULTI-QUERY BENCHMARK EVALUATION ({len(files_to_test)} DOCUMENTS FOUND)")
@@ -210,120 +210,47 @@ def run_benchmark(
 
     for idx, file_path in enumerate(files_to_test, 1):
         filename = os.path.basename(file_path)
-        base_doc_id = filename.replace('.pdf', '').replace('.PDF', '').replace('.docx', '').replace('.DOCX', '')
         print(f"[{idx}/{len(files_to_test)}] Processing: {filename}")
-        
         doc_start_time = time.time()
         tracker.reset()
 
-        manifest_path = os.path.join("data/extracted_modalities", base_doc_id, "extracted_manifest.json")
-        
-        if os.path.exists(manifest_path):
-            print(f"  ⚡ Manifest already exists at {manifest_path}. Reusing cached extraction.")
-            try:
-                with open(manifest_path, "r", encoding="utf-8") as f:
-                    manifest = json.load(f)
-                doc_id = manifest.get("doc_id", base_doc_id)
-            except Exception as e:
-                print(f"  ⚠️ Error loading cached manifest: {e}. Re-running extraction...")
-                manifest = None
-        else:
-            manifest = None
-
-        if manifest is None:
-            try:
-                print(f"  ⚙️ Running Stage 1 Modality Extraction for {filename}...")
-                manifest = extractor.process_file(file_path)
-                manifest["doc_id"] = base_doc_id
-                doc_id = base_doc_id
-                
-                os.makedirs(os.path.join("data/extracted_modalities", doc_id), exist_ok=True)
-                manifest_path = os.path.join("data/extracted_modalities", doc_id, "extracted_manifest.json")
-                with open(manifest_path, "w", encoding="utf-8") as f:
-                    json.dump(manifest, f, indent=2)
-            except Exception as e:
-                print(f"  ❌ Stage 1 Extraction Failed for {filename}: {e}\n")
-                corpus_results.append({
-                    "doc_id": filename,
-                    "queries": 0,
-                    "text_blocks": 0,
-                    "tables": 0,
-                    "images": 0,
-                    "status": "STAGE_1_FAIL",
-                    "attempts": 0,
-                    "tokens": 0,
-                    "cost_usd": 0.0,
-                    "precision": 0.0,
-                    "modality_acc": 0.0,
-                    "time_sec": round(time.time() - doc_start_time, 2)
-                })
-                continue
+        try:
+            doc_id, manifest_path = ensure_manifest(file_path, extractor=extractor, verbalize_figures=verbalize_figures)
+            with open(manifest_path, "r", encoding="utf-8") as f:
+                manifest = json.load(f)
+        except Exception as e:
+            print(f"  ❌ Stage 1 Extraction Failed for {filename}: {e}\n")
+            run_exceptions.append({"doc_id": filename, "stage": "Stage 1 Extraction", "error": str(e)})
+            corpus_results.append({
+                "doc_id": filename, "queries": 0, "text_blocks": 0, "tables": 0, "images": 0,
+                "status": "STAGE_1_FAIL", "attempts": 0, "tokens": 0, "cost_usd": 0.0,
+                "precision": 0.0, "modality_acc": 0.0, "time_sec": round(time.time() - doc_start_time, 2)
+            })
+            continue
 
         n_txt = len(manifest["modalities"].get("text", []))
         n_tbl = len(manifest["modalities"].get("tables", []))
         n_img = len(manifest["modalities"].get("images", []))
 
-        doc_queries = query_bank.get(doc_id, universal_queries)
-        print(f"  🔍 Evaluating {len(doc_queries)} queries in consolidated batch mode...")
+        doc_queries = resolve_doc_queries(doc_id, query_bank, universal_queries, include_universal_with_benchmark=include_universal)
+        print(f"  🔍 Evaluating {len(doc_queries)} queries in consolidated batch mode (audit={audit_mode})...")
 
-        feedback = None
-        final_status = "FAIL"
-        attempts_used = 0
-        stage2_summary = None
-
-        for attempt in range(1, max_retries + 1):
-            attempts_used = attempt
-            try:
-                print(f"  └─ Attempt {attempt}: Running Batch Reasoning (Stage 3)...")
-                candidate = reasoning_agent.run_multi_query(doc_queries, manifest_path, feedback=feedback)
-
-                print(f"  └─ Attempt {attempt}: Running Consistency Audit (Stage 4)...")
-                audit = auditor.audit_batch(candidate, manifest_path)
-                
-                status = audit.get("overall_status", "FAIL")
-                if status == "PASS":
-                    final_status = "PASS"
-                    print(f"  └─ Attempt {attempt}: Batch Audit PASSED ✅")
-
-                    print(f"  └─ Running Stage 2 Grounding & Evaluation...")
-                    stage2_summary = stage2_evaluator.evaluate_document(
-                        doc_id=doc_id,
-                        batch_responses=candidate.get("batch_responses", []),
-                        query_metadata=doc_queries,
-                        manifest_path=manifest_path,
-                        audit_results=audit,
-                        models_used={"reasoning_model": reasoning_agent.model_name, "auditor_model": auditor.model_name}
-                    )
-                    prec = stage2_summary['spatial_localization']['retrieval_precision']
-                    mod_acc = stage2_summary['modality_verification']['accuracy_rate']
-                    align = stage2_summary['reference_free_evaluation']['avg_evidence_alignment']
-                    print(f"  └─ Stage 2 Complete | Precision: {prec}% | Modality Acc: {mod_acc}% | Evidence Align: {align}% ✅")
-                    break
-                else:
-                    contradictions = audit.get("contradictions_found", [])
-                    feedback_msg = str(audit.get("feedback_for_agent", "Check evidence."))[:75]
-                    print(f"  └─ Attempt {attempt}: Batch Audit FAILED ⚠️ | Contradictions: {len(contradictions)} | Feedback: {feedback_msg}...")
-                    feedback = audit
-
-            except Exception as e:
-                print(f"  └─ Attempt {attempt} Error: {e}")
-                final_status = "ERROR"
-                break
-
-        # If audit did not pass within max_retries, still run Stage 2 evaluation to generate trace
-        if stage2_summary is None and 'candidate' in locals() and candidate and candidate.get("batch_responses"):
-            print("  └─ Generating Stage 2 Diagnostic Trace for unverified candidate...")
-            try:
-                stage2_summary = stage2_evaluator.evaluate_document(
-                    doc_id=doc_id,
-                    batch_responses=candidate.get("batch_responses", []),
-                    query_metadata=doc_queries,
-                    manifest_path=manifest_path,
-                    audit_results=locals().get("audit"),
-                    models_used={"reasoning_model": reasoning_agent.model_name, "auditor_model": auditor.model_name}
-                )
-            except Exception as e:
-                print(f"  ⚠️ Stage 2 Diagnostic Trace generation failed: {e}")
+        run = run_document(
+            doc_id=doc_id,
+            manifest_path=manifest_path,
+            queries=doc_queries,
+            reasoning_agent=reasoning_agent,
+            evaluator=stage2_evaluator,
+            auditor=auditor,
+            audit_mode=audit_mode,
+            max_retries=max_retries,
+            models_used={"reasoning_model": reasoning_agent.model_name,
+                         "auditor_model": auditor.model_name if audit_mode == "llm" else None},
+        )
+        stage2_summary = run.summary
+        final_status = run.status
+        if run.error:
+            run_exceptions.append({"doc_id": doc_id, "stage": "Pipeline", "error": run.error})
 
         summary = tracker.get_summary()
         doc_duration = round(time.time() - doc_start_time, 2)
@@ -338,31 +265,33 @@ def run_benchmark(
             "tables": n_tbl,
             "images": n_img,
             "status": final_status,
-            "attempts": attempts_used,
+            "attempts": run.attempts,
             "tokens": summary["total_tokens"],
             "cost_usd": summary["total_cost_usd"],
             "precision": retrieval_prec,
             "modality_acc": modality_acc,
             "time_sec": doc_duration
         })
-        print(f"  Completed in {doc_duration}s | Tokens: {summary['total_tokens']:,} | Cost: ${summary['total_cost_usd']:.5f}\n")
+        print(f"  Completed in {doc_duration}s | Status: {final_status} | Tokens: {summary['total_tokens']:,} | Cost: ${summary['total_cost_usd']:.5f}\n")
 
         # Record into run_history.jsonl for trend tracking
         try:
             os.makedirs("reports", exist_ok=True)
+            rf = stage2_summary.get("reference_free_evaluation", {}) if stage2_summary else {}
             history_record = {
                 "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
                 "run_id": run_timestamp,
                 "doc_id": doc_id,
                 "reasoner_model": reasoning_agent.model_name,
-                "auditor_model": auditor.model_name,
+                "auditor_model": auditor.model_name if audit_mode == "llm" else None,
+                "audit_mode": audit_mode,
                 "queries_count": len(doc_queries),
                 "spatial_precision": retrieval_prec,
                 "modality_acc": modality_acc,
-                "evidence_alignment": stage2_summary.get("reference_free_evaluation", {}).get("avg_evidence_alignment", 0.0) if stage2_summary else 0.0,
-                "nli_faithfulness": stage2_summary.get("reference_free_evaluation", {}).get("avg_faithfulness", 0.0) if stage2_summary else 0.0,
-                "citation_f1": stage2_summary.get("reference_free_evaluation", {}).get("avg_citation_f1", 0.0) if stage2_summary else 0.0,
-                "cmci": stage2_summary.get("reference_free_evaluation", {}).get("avg_cmci", 0.0) if stage2_summary else 0.0,
+                "evidence_alignment": rf.get("avg_evidence_alignment", 0.0),
+                "nli_faithfulness": rf.get("avg_faithfulness", 0.0),
+                "citation_f1": rf.get("avg_citation_f1", 0.0),
+                "cmci": rf.get("avg_cmci"),
                 "status": final_status,
                 "tokens": summary["total_tokens"],
                 "cost_usd": summary["total_cost_usd"]
@@ -414,7 +343,7 @@ def run_benchmark(
     pass_percentage = (passed_count / len(corpus_results)) * 100 if corpus_results else 0.0
     avg_precision = (avg_prec_sum / len(corpus_results)) if corpus_results else 0.0
     print(f"Summary: Pass Rate: {passed_count}/{len(corpus_results)} ({pass_percentage:.1f}%) | "
-          f"Avg Spatial Precision: {avg_precision:.1f}% | "
+          f"Avg Citation Validity: {avg_precision:.1f}% | "
           f"Total Tokens: {total_tokens_all:,} | "
           f"Total Cost: ${total_cost_all:.5f} | "
           f"Total Wall Time: {total_benchmark_time}s")
@@ -471,6 +400,9 @@ if __name__ == "__main__":
     parser.add_argument("--max-retries", type=int, default=2, help="Max Stage 4 audit retries per paper")
     parser.add_argument("--queries-file", type=str, default=None, help="Path to custom query file (.json, .csv, or .txt) to evaluate")
     parser.add_argument("--custom-queries", nargs="+", default=None, help="One or more custom question strings to run directly")
+    parser.add_argument("--audit", choices=["llm", "none"], default="llm", help="Stage 4 audit mode ('none' = ablation baseline without auditor)")
+    parser.add_argument("--verbalize-figures", action="store_true", help="Describe figures with the vision model before reasoning (cached, once per figure)")
+    parser.add_argument("--include-universal", action="store_true", help="Also ask the 6 universal questions on documents that have benchmark questions")
     args = parser.parse_args()
 
     run_benchmark(
@@ -479,5 +411,8 @@ if __name__ == "__main__":
         vectara_sample=args.vectara_sample,
         target_docs=args.doc_ids,
         custom_query_file=args.queries_file,
-        custom_queries_list=args.custom_queries
+        custom_queries_list=args.custom_queries,
+        audit_mode=args.audit,
+        verbalize_figures=args.verbalize_figures,
+        include_universal=args.include_universal
     )

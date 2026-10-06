@@ -12,6 +12,11 @@ from src.stage2_evaluation.evaluation_metrics import (
     compute_nli_faithfulness,
     compute_citation_quality,
     compute_cross_modal_conflict_index,
+    compute_cmci_v2,
+    exact_match_score,
+    answer_containment_score,
+    token_f1_score,
+    compute_bertscore_pairs,
     normalize_text
 )
 from src.models.pipeline_trace import (
@@ -32,9 +37,21 @@ class Stage2Evaluator:
     and visual HTML reports with full citation spans and asset paths.
     """
 
-    def __init__(self, base_report_dir: str = "reports/Stage_2_Reports", output_dir: str = None):
+    def __init__(self, base_report_dir: str = "reports/Stage_2_Reports", output_dir: str = None,
+                 cmci_adjudicator=None, cmci_adjudication: bool = None):
         self.base_report_dir = output_dir or base_report_dir
         os.makedirs(self.base_report_dir, exist_ok=True)
+        # CMCI v2.1 judge: explicit object, else created from config when adjudication is enabled
+        if cmci_adjudicator is None:
+            from config import config
+            enabled = config.evaluation.cmci_adjudication if cmci_adjudication is None else cmci_adjudication
+            if enabled:
+                try:
+                    from src.stage2_evaluation.conflict_adjudicator import ConflictAdjudicator
+                    cmci_adjudicator = ConflictAdjudicator()
+                except Exception as e:
+                    logger.warning("CMCI adjudicator unavailable (%s); using NLI-only CMCI v2", e)
+        self.cmci_adjudicator = cmci_adjudicator
 
     def evaluate_document(
         self,
@@ -60,8 +77,14 @@ class Stage2Evaluator:
         all_resolved_citations = []
         query_traces: list[QueryPipelineTrace] = []
         faithfulness_scores = []
+        faithfulness_lenient_scores = []
         citation_f1_scores = []
-        cmci_scores = []
+        cmci_scores = []      # CMCI v2; only queries where it applies (N/A excluded)
+        cmci_v1_scores = []   # CMCI v1 baseline (embedding cosine), multi-modality queries only
+        # Reference-based scores per query with a gold answer (aggregated as means)
+        ref_rows = []         # dicts: em, containment, token_f1, semantic_f1, cosine (all 0-1)
+        ref_pairs = []        # (prediction, gold) aligned, for BERTScore
+        ref_trace_idx = []    # index into query_traces, to attach per-query BERTScore
 
         meta_map = {q["query_id"]: q for q in query_metadata}
         audit_by_query = {}
@@ -149,14 +172,19 @@ class Stage2Evaluator:
             evidence_chunks = [normalize_text(c.get("raw_content", "")) for c in citations if c.get("status") == "GROUNDED" and c.get("raw_content")]
             nli_result = compute_nli_faithfulness(pred_answer, evidence_chunks)
             faithfulness_scores.append(nli_result["faithfulness_score"])
+            faithfulness_lenient_scores.append(nli_result.get("faithfulness_lenient", 0.0))
             
             # 3c. Citation Quality (ALCE-style)
             citation_quality = compute_citation_quality(pred_answer, citations)
             citation_f1_scores.append(citation_quality["citation_f1"])
             
-            # 3d. Cross-Modal Conflict Index (CMCI)
-            cmci_result = compute_cross_modal_conflict_index(pred_answer, citations)
-            cmci_scores.append(cmci_result["cmci_score"])
+            # 3d. Cross-Modal Conflict Index (CMCI v2; v1 kept as baseline)
+            cmci_result = compute_cmci_v2(pred_answer, citations, adjudicator=self.cmci_adjudicator)
+            if cmci_result["cmci_score"] is not None:
+                cmci_scores.append(cmci_result["cmci_score"])
+            cmci_v1_result = compute_cross_modal_conflict_index(pred_answer, citations)
+            if cmci_v1_result["status"] not in ("NO_DATA", "SINGLE_MODALITY"):
+                cmci_v1_scores.append(cmci_v1_result["cmci_score"])
 
             # 4. Per-Query Metrics
             per_query_metrics = {
@@ -164,13 +192,15 @@ class Stage2Evaluator:
                 "evidence_alignment": f"{rf_score['evidence_alignment_score']}%",
                 "grounding_status": rf_score["status"],
                 "faithfulness_score": f"{nli_result['faithfulness_score']}%",
+                "faithfulness_lenient": f"{nli_result.get('faithfulness_lenient', 0.0)}%",
                 "faithfulness_status": nli_result["status"],
                 "contradiction_rate": f"{nli_result['contradiction_rate']}%",
                 "citation_precision": f"{citation_quality['citation_precision']}%",
                 "citation_recall": f"{citation_quality['citation_recall']}%",
                 "citation_f1": f"{citation_quality['citation_f1']}%",
-                "cmci_score": f"{cmci_result['cmci_score']}%",
-                "cmci_status": cmci_result["status"]
+                "cmci_score": "N/A" if cmci_result["cmci_score"] is None else f"{cmci_result['cmci_score']}%",
+                "cmci_status": cmci_result["status"],
+                "cmci_v1_score": f"{cmci_v1_result['cmci_score']}%" if cmci_v1_result["status"] not in ("NO_DATA", "SINGLE_MODALITY") else "N/A"
             }
 
             q_cost_info = cost_breakdown.get("by_query", {}).get(q_id, {})
@@ -180,16 +210,21 @@ class Stage2Evaluator:
 
             if gold_ans:
                 reference_texts.append(gold_ans)
-                em_result = run_track_1_em([pred_answer], [gold_ans])
-                tok_f1 = run_track_2_token_f1([pred_answer], [gold_ans])
-                sem_f1 = run_track_3_semantic_f1([pred_answer], [gold_ans])
-                neural_sim = compute_neural_similarity([pred_answer], [gold_ans], compute_bertscore=False)
+                em = exact_match_score(pred_answer, gold_ans)
+                contain = answer_containment_score(pred_answer, gold_ans)
+                tok_f1 = token_f1_score(pred_answer, gold_ans)
+                sem_f1 = run_track_3_semantic_f1([pred_answer], [gold_ans])["f1_float"]
+                cosine = compute_neural_similarity([pred_answer], [gold_ans], compute_bertscore=False)["cosine_similarity"] / 100.0
+                ref_rows.append({"em": em, "containment": contain, "token_f1": tok_f1, "semantic_f1": sem_f1, "cosine": cosine})
+                ref_pairs.append((pred_answer, gold_ans))
+                ref_trace_idx.append(len(query_traces))
 
                 per_query_metrics.update({
-                    "exact_match": em_result,
-                    "token_f1": tok_f1["f1_score"],
-                    "semantic_f1": sem_f1["f1_score"],
-                    "neural_similarity": f"{neural_sim['cosine_similarity']}%"
+                    "exact_match": "PASS" if em else "FAIL",
+                    "answer_containment": "YES" if contain else "NO",
+                    "token_f1": f"{tok_f1 * 100:.2f}%",
+                    "semantic_f1": f"{sem_f1 * 100:.2f}%",
+                    "neural_similarity": f"{cosine * 100:.2f}%"
                 })
 
             # Audit status for this query
@@ -208,7 +243,8 @@ class Stage2Evaluator:
                 resource_matching=rm_trace,
                 audit_status=q_audit_status,
                 audit_feedback=q_audit_feedback,
-                metrics=per_query_metrics
+                metrics=per_query_metrics,
+                cmci_details=cmci_result.get("conflict_details", [])
             ))
 
         # ----------------------------------------------------------------------
@@ -216,18 +252,50 @@ class Stage2Evaluator:
         # ----------------------------------------------------------------------
         spatial_metrics = grounder.compute_spatial_precision(all_resolved_citations)
         correct_mods = sum(1 for m in modality_checks if m["status"] == "CORRECT")
-        mod_acc = (correct_mods / len(modality_checks) * 100.0) if modality_checks else 100.0
+        mod_acc = (correct_mods / len(modality_checks) * 100.0) if modality_checks else 0.0
+        covered_mods = sum(1 for m in modality_checks if m["status"] == "CORRECT" and m.get("modality_coverage"))
+        mod_cov = (covered_mods / len(modality_checks) * 100.0) if modality_checks else 0.0
 
         avg_ground_rate = sum(r["grounding_rate"] for r in ref_free_scores) / len(ref_free_scores) if ref_free_scores else 0.0
         avg_evi_alignment = sum(r["evidence_alignment_score"] for r in ref_free_scores) / len(ref_free_scores) if ref_free_scores else 0.0
 
-        has_refs = len(reference_texts) > 0
-        ref_based = {
-            "track_1_exact_match": run_track_1_em(extracted_texts, reference_texts) if has_refs else "N/A (Reference-Free)",
-            "track_2_token_f1": run_track_2_token_f1(extracted_texts, reference_texts) if has_refs else {"f1_score": "N/A"},
-            "track_3_semantic_f1": run_track_3_semantic_f1(extracted_texts, reference_texts) if has_refs else {"f1_score": "N/A", "quality": "N/A"},
-            "track_4_neural": compute_neural_similarity(extracted_texts, reference_texts) if has_refs else {"cosine_similarity": "N/A", "bertscore_f1": "N/A"}
-        }
+        # CMCI averages only over queries where it applies; None when it applies nowhere
+        n_queries = len(ref_free_scores)
+        avg_cmci = round(sum(cmci_scores) / len(cmci_scores), 2) if cmci_scores else None
+        avg_cmci_v1 = round(sum(cmci_v1_scores) / len(cmci_v1_scores), 2) if cmci_v1_scores else None
+        cmci_coverage = round(len(cmci_scores) / n_queries * 100.0, 2) if n_queries else 0.0
+
+        # Reference-based: computed per query against that query's own gold answer, then averaged
+        has_refs = len(ref_rows) > 0
+        if has_refs:
+            def _mean_pct(key):
+                return round(sum(r[key] for r in ref_rows) / len(ref_rows) * 100.0, 2)
+
+            bert = compute_bertscore_pairs([p for p, _ in ref_pairs], [g for _, g in ref_pairs])
+            if bert:
+                for trace_idx, score in zip(ref_trace_idx, bert):
+                    query_traces[trace_idx].metrics["bertscore_f1"] = f"{score:.2f}%"
+            ref_based = {
+                "n_reference_queries": len(ref_rows),
+                "track_1_exact_match": f"{_mean_pct('em')}%",
+                "answer_containment": f"{_mean_pct('containment')}%",
+                "track_2_token_f1": {"f1_score": f"{_mean_pct('token_f1')}%"},
+                "track_3_semantic_f1": {"f1_score": f"{_mean_pct('semantic_f1')}%"},
+                "track_4_neural": {
+                    "cosine_similarity": _mean_pct("cosine"),
+                    "bertscore_f1": round(sum(bert) / len(bert), 2) if bert else "N/A"
+                },
+                "aggregation": "mean over queries of per-query scores (SQuAD-normalised EM / token F1)"
+            }
+        else:
+            ref_based = {
+                "n_reference_queries": 0,
+                "track_1_exact_match": "N/A (Reference-Free)",
+                "answer_containment": "N/A",
+                "track_2_token_f1": {"f1_score": "N/A"},
+                "track_3_semantic_f1": {"f1_score": "N/A", "quality": "N/A"},
+                "track_4_neural": {"cosine_similarity": "N/A", "bertscore_f1": "N/A"}
+            }
 
         eval_summary = {
             "doc_id": doc_id,
@@ -238,17 +306,24 @@ class Stage2Evaluator:
                 "avg_grounding_rate": round(avg_ground_rate, 2),
                 "avg_evidence_alignment": round(avg_evi_alignment, 2),
                 "avg_faithfulness": round(sum(faithfulness_scores) / len(faithfulness_scores) if faithfulness_scores else 0, 2),
+                "avg_faithfulness_lenient": round(sum(faithfulness_lenient_scores) / len(faithfulness_lenient_scores) if faithfulness_lenient_scores else 0, 2),
                 "avg_citation_f1": round(sum(citation_f1_scores) / len(citation_f1_scores) if citation_f1_scores else 0, 2),
-                "avg_cmci": round(sum(cmci_scores) / len(cmci_scores) if cmci_scores else 0, 2),
+                "avg_cmci": avg_cmci,
+                "avg_cmci_v1": avg_cmci_v1,
+                "cmci_coverage": cmci_coverage,
+                "cmci_applicable_queries": len(cmci_scores),
                 "query_scores": ref_free_scores
             },
             "reference_based_evaluation": ref_based,
             "modality_verification": {
-                "accuracy_rate": round(mod_acc, 2),
+                "accuracy_rate": round(mod_acc, 2),          # lenient: any expected modality cited
+                "strict_coverage_rate": round(mod_cov, 2),   # strict: all expected modalities cited
+                "no_citation_queries": sum(1 for m in modality_checks if m["status"] == "NO_CITATIONS"),
                 "checks": modality_checks
             },
             "spatial_grounding_details": spatial_groundings,
-            "models_used": kwargs.get("models_used", {})
+            "models_used": kwargs.get("models_used", {}),
+            "run_info": kwargs.get("run_info", {})
         }
 
         # ----------------------------------------------------------------------
@@ -274,11 +349,16 @@ class Stage2Evaluator:
                 "modality_accuracy": round(mod_acc, 2),
                 "evidence_alignment": round(avg_evi_alignment, 2),
                 "avg_faithfulness": round(sum(faithfulness_scores) / len(faithfulness_scores) if faithfulness_scores else 0, 2),
+                "avg_faithfulness_lenient": round(sum(faithfulness_lenient_scores) / len(faithfulness_lenient_scores) if faithfulness_lenient_scores else 0, 2),
                 "avg_citation_f1": round(sum(citation_f1_scores) / len(citation_f1_scores) if citation_f1_scores else 0, 2),
-                "avg_cmci": round(sum(cmci_scores) / len(cmci_scores) if cmci_scores else 0, 2)
+                "avg_cmci": avg_cmci,
+                "avg_cmci_v1": avg_cmci_v1,
+                "cmci_coverage": cmci_coverage
             },
             cost_summary={
-                "total_cost_usd": cost_summary.get("total_cost_usd", 0.0),
+                "total_cost_usd": cost_summary.get("total_cost_usd", 0.0),      # nominal (incl. cache hits)
+                "billed_cost_usd": cost_summary.get("billed_cost_usd", 0.0),    # actually sent this run
+                "cached_api_calls": cost_summary.get("cached_api_calls", 0),
                 "total_tokens": cost_summary.get("total_tokens", 0),
                 "total_api_calls": cost_summary.get("total_api_calls", 0),
                 "prompt_tokens": cost_summary.get("prompt_tokens", 0),

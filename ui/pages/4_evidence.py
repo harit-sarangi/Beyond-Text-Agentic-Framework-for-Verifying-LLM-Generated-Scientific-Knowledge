@@ -125,6 +125,12 @@ if selected_doc:
                         st.image(resolved_path, caption=f"{img['id']} (Page {img.get('page', 'N/A')})", use_container_width=True)
                         if img.get("caption"):
                             st.caption(f"**Caption:** {img['caption']}")
+                    elif img.get("extraction_method") in ("docx_native_chart", "docx_shape_drawing"):
+                        # Native Word chart or shape diagram: no image file, its content was read from the document
+                        st.markdown(f"**{img['id']}** ({img.get('format')}, read from the document)")
+                        if img.get("caption"):
+                            st.caption(f"**Caption:** {img['caption']}")
+                        st.json(img.get("parsed_vision", {}))
                     else:
                         st.warning(f"Image file not found: {img_path}")
                     st.text(f"Page: {img.get('page', 'N/A')} | Res: {img.get('width', '?')}x{img.get('height', '?')}")

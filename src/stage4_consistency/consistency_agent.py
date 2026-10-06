@@ -99,14 +99,19 @@ class ConsistencyAuditor:
         with open(manifest_path, "r", encoding="utf-8") as f:
             manifest = json.load(f)
 
-        # Gather cited text IDs from candidate answers for targeted text inclusion
+        # Gather cited text IDs from candidate answers for targeted text inclusion.
+        # Uses the grounder's parser so grouped citations ([txt_a, txt_b]) and ranges
+        # ([txt_p1_b15-b16]) are expanded the same way as in Stage 2.
+        from src.stage2_evaluation.grounder import SpatialGrounder
         candidate_responses = candidate_result.get("batch_responses", [])
         import re
         cited_text_ids = set()
         for r in candidate_responses:
             ans = r.get("answer", "")
-            for m in re.finditer(r"\[((?:docx_)?txt_[^\]]+)\]", ans):
-                cited_text_ids.add(m.group(1))
+            for bracket in re.findall(r"\[([^\]]*(?:tbl_|img_|(?:docx_)?txt_)[^\]]*)\]", ans):
+                for tag in SpatialGrounder._parse_bracket_content(bracket):
+                    if "txt_" in tag:
+                        cited_text_ids.add(tag)
 
         # Include all tables, all figures, and cited narrative text (plus up to 40 primary text blocks)
         text_modalities = manifest["modalities"].get("text", [])
@@ -125,7 +130,8 @@ class ConsistencyAuditor:
                 for t in manifest["modalities"].get("tables", [])
             ],
             "figures": [
-                {"id": img["id"], "caption": img.get("caption")}
+                {"id": img["id"], "caption": img.get("caption"),
+                 **({"description": img["parsed_vision"]} if img.get("parsed_vision") else {})}
                 for img in manifest["modalities"].get("images", [])
             ],
             "text_blocks": included_texts
@@ -178,10 +184,12 @@ class ConsistencyAuditor:
             ],
             "response_format": {"type": "json_object"},
             "temperature": 0.0,
-            "max_tokens": 3000
+            "max_tokens": 8192
         }
-        if any(rm in self.model_name.lower() for rm in ["glm", "qwen", "deepseek", "r1"]):
-            payload["extra_body"] = {"reasoning": {"max_tokens": 600}}
+        # Reasoning models (incl. Gemini "thinking") spend completion tokens on thinking first;
+        # cap it so the per-query JSON for a 10-query batch fits (with 3000 tokens, 7/26 audits
+        # in run candidate-1 were cut off and every query after the cut-off counted as FAIL).
+        payload["extra_body"] = {"reasoning": {"max_tokens": 1500}}
 
         query_ids = [resp.get("query_id") for resp in candidate_responses if resp.get("query_id")]
 
@@ -191,7 +199,7 @@ class ConsistencyAuditor:
             parsed_cached = json.loads(cached_res)
             # Log usage on cache hit if usage data was recorded
             if isinstance(parsed_cached, dict) and "usage" in parsed_cached:
-                tracker.log_call(self.model_name, parsed_cached["usage"], stage_name="Stage 4 Batch Audit (Cached)", query_ids=query_ids)
+                tracker.log_call(self.model_name, parsed_cached["usage"], stage_name="Stage 4 Batch Audit", query_ids=query_ids, cached=True)
             return parsed_cached
 
         print(f"     [Stage 4] Auditing batch responses with {self.model_name}...")
@@ -203,18 +211,38 @@ class ConsistencyAuditor:
         except Exception:
             pass
 
-        # Resilient network retry loop
-        response = None
+        query_ids = [resp.get("query_id") for resp in candidate_result.get("batch_responses", []) if resp.get("query_id")]
+        audit_res = None
         try:
-            for attempt in range(1, 4):
-                try:
-                    response = self.client.chat.completions.create(**payload)
+            # One retry with a doubled budget if the reply is cut off at max_tokens
+            for budget_try in range(2):
+                response = None
+                # Resilient network retry loop
+                for attempt in range(1, 4):
+                    try:
+                        response = self.client.chat.completions.create(**payload)
+                        break
+                    except Exception as e:
+                        print(f"     ⚠️ Attempt {attempt}/3: Connection error ({e}). Retrying in 3s...")
+                        if attempt == 3:
+                            raise e
+                        time.sleep(3)
+                tracker.log_call(self.model_name, response.usage, stage_name="Stage 4 Batch Audit", query_ids=query_ids)
+                truncated = getattr(response.choices[0], "finish_reason", None) == "length"
+                audit_res = safe_parse_llm_json(response.choices[0].message.content or "{}")
+                if not isinstance(audit_res, dict):
+                    audit_res = {}
+                if not truncated and audit_res.get("overall_status") in ("PASS", "FAIL"):
                     break
-                except Exception as e:
-                    print(f"     ⚠️ Attempt {attempt}/3: Connection error ({e}). Retrying in 3s...")
-                    if attempt == 3:
-                        raise e
-                    time.sleep(3)
+                print(f"     ⚠️ [Stage 4] Audit reply incomplete (truncated={truncated}); retrying with a larger budget")
+                payload = {**payload, "max_tokens": payload["max_tokens"] * 2}
+            else:
+                # Still incomplete: an audit error, not a verdict on the answers
+                elapsed = time.time() - t_start
+                print(f"     [Stage 4] Audit could not be completed in {elapsed:.1f}s")
+                return {"overall_status": "AUDIT_ERROR",
+                        "feedback_for_agent": "",
+                        "error": "auditor reply truncated or without overall_status after retry"}
         finally:
             try:
                 pipeline_runner.unregister_active_client(self.client)
@@ -223,16 +251,12 @@ class ConsistencyAuditor:
 
         elapsed = time.time() - t_start
         print(f"     [Stage 4] Audit completed in {elapsed:.1f}s")
-        query_ids = [resp.get("query_id") for resp in candidate_result.get("batch_responses", []) if resp.get("query_id")]
-        tracker.log_call(self.model_name, response.usage, stage_name="Stage 4 Batch Audit", query_ids=query_ids)
-
-        raw_content = response.choices[0].message.content or "{}"
-        audit_res = safe_parse_llm_json(raw_content)
         if hasattr(response, "usage") and response.usage:
             audit_res["usage"] = {
                 "prompt_tokens": getattr(response.usage, "prompt_tokens", 0),
                 "completion_tokens": getattr(response.usage, "completion_tokens", 0),
                 "total_tokens": getattr(response.usage, "total_tokens", 0)
             }
+        # Cached under the original request so the next run reuses this complete audit
         self.cache.set(req_str, json.dumps(audit_res))
         return audit_res
