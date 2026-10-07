@@ -14,7 +14,7 @@ class FakeAuditor:
     def __init__(self, statuses):
         self.statuses = list(statuses)
 
-    def audit_batch(self, candidate, manifest_path):
+    def audit_batch(self, candidate, manifest_path, queries=None):
         return {"overall_status": self.statuses.pop(0), "contradictions_found": ["x"]}
 
 

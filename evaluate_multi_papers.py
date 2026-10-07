@@ -163,7 +163,11 @@ def run_benchmark(
         return
 
     reasoning_agent = ReasoningAgent()
-    auditor = ConsistencyAuditor()
+    if audit_mode == "agentic":
+        from src.stage4_consistency.agentic_judge import AgenticJudge
+        auditor = AgenticJudge()
+    else:
+        auditor = ConsistencyAuditor()
     extractor = ModalityExtractorEngine()
 
     # Create timestamped run folder structure with explicit prefixes
@@ -245,7 +249,7 @@ def run_benchmark(
             audit_mode=audit_mode,
             max_retries=max_retries,
             models_used={"reasoning_model": reasoning_agent.model_name,
-                         "auditor_model": auditor.model_name if audit_mode == "llm" else None},
+                         "auditor_model": auditor.model_name if audit_mode != "none" else None},
         )
         stage2_summary = run.summary
         final_status = run.status
@@ -283,7 +287,7 @@ def run_benchmark(
                 "run_id": run_timestamp,
                 "doc_id": doc_id,
                 "reasoner_model": reasoning_agent.model_name,
-                "auditor_model": auditor.model_name if audit_mode == "llm" else None,
+                "auditor_model": auditor.model_name if audit_mode != "none" else None,
                 "audit_mode": audit_mode,
                 "queries_count": len(doc_queries),
                 "spatial_precision": retrieval_prec,
@@ -400,7 +404,8 @@ if __name__ == "__main__":
     parser.add_argument("--max-retries", type=int, default=2, help="Max Stage 4 audit retries per paper")
     parser.add_argument("--queries-file", type=str, default=None, help="Path to custom query file (.json, .csv, or .txt) to evaluate")
     parser.add_argument("--custom-queries", nargs="+", default=None, help="One or more custom question strings to run directly")
-    parser.add_argument("--audit", choices=["llm", "none"], default="llm", help="Stage 4 audit mode ('none' = ablation baseline without auditor)")
+    parser.add_argument("--audit", choices=["llm", "agentic", "none"], default="llm",
+                        help="Stage 4 judge: 'llm' one-shot batch judge (B0), 'agentic' per-answer judge with tools, 'none' no judge (ablation)")
     parser.add_argument("--verbalize-figures", action="store_true", help="Describe figures with the vision model before reasoning (cached, once per figure)")
     parser.add_argument("--include-universal", action="store_true", help="Also ask the 6 universal questions on documents that have benchmark questions")
     args = parser.parse_args()

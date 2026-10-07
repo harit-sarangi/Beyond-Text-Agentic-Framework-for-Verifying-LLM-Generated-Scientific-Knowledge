@@ -94,8 +94,9 @@ class ConsistencyAuditor:
         self.cache.set(req_str, json.dumps(audit_res))
         return audit_res
 
-    def audit_batch(self, candidate_result: dict, manifest_path: str) -> dict:
-        """Audits all candidate answers across queries in a single LLM pass with auto-retry."""
+    def audit_batch(self, candidate_result: dict, manifest_path: str, queries: list = None) -> dict:
+        """Audits all candidate answers across queries in a single LLM pass with auto-retry.
+        (`queries` is accepted for interface parity with AgenticJudge and not used.)"""
         with open(manifest_path, "r", encoding="utf-8") as f:
             manifest = json.load(f)
 

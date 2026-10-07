@@ -13,7 +13,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, Callable, Optional
 
-AUDIT_MODES = ("llm", "none")
+AUDIT_MODES = ("llm", "agentic", "none")
 
 DEFAULT_UNIVERSAL_QUERIES = [
     {"query_id": "q1_methodology_models", "question": "What primary methodology, model architecture, or baseline systems are evaluated in the document, and what empirical advantages are claimed?"},
@@ -84,6 +84,18 @@ def resolve_doc_queries(doc_id: str, query_bank: dict, universal_queries: Option
     return queries
 
 
+def _merge_candidates(previous: Optional[dict], new: dict, queries: list[dict]) -> dict:
+    """Answers of a retry replace only the answers of the questions that were asked again."""
+    if not previous:
+        return new
+    by_id = {r.get("query_id"): r for r in previous.get("batch_responses", []) or []}
+    for r in new.get("batch_responses", []) or []:
+        by_id[r.get("query_id")] = r
+    order = [q.get("query_id") for q in queries]
+    merged = [by_id[q] for q in order if q in by_id] + [r for qid, r in by_id.items() if qid not in order]
+    return {**previous, **{k: v for k, v in new.items() if k != "batch_responses"}, "batch_responses": merged}
+
+
 def run_document(
     doc_id: str,
     manifest_path: str,
@@ -100,20 +112,23 @@ def run_document(
 ) -> DocumentRunResult:
     """Reason -> (audit -> retry with feedback)* -> evaluate, for one document.
 
-    audit_mode='llm': up to `max_retries` reasoning attempts; each is audited and a FAIL
-    feeds the audit back to the reasoner. The last candidate is always evaluated.
+    audit_mode='llm' (one-shot judge, ConsistencyAuditor) or 'agentic' (AgenticJudge): up to
+    `max_retries` reasoning attempts; each is audited, and on FAIL only the failed questions are
+    asked again with the judge's feedback (answers that passed are kept). The last candidate is
+    always evaluated.
     audit_mode='none': one reasoning attempt, no audit (ablation baseline). Because
-    reasoning is deterministic and cached, this equals attempt 1 of the 'llm' mode.
+    reasoning is deterministic and cached, this equals attempt 1 of the judged modes.
     """
     if audit_mode not in AUDIT_MODES:
         raise ValueError(f"audit_mode must be one of {AUDIT_MODES}")
-    if audit_mode == "llm" and auditor is None:
-        raise ValueError("audit_mode='llm' requires an auditor")
+    if audit_mode != "none" and auditor is None:
+        raise ValueError(f"audit_mode='{audit_mode}' requires an auditor")
 
     result = DocumentRunResult(doc_id=doc_id, manifest_path=manifest_path, status="ERROR")
     stopped = lambda: bool(should_stop and should_stop())
     attempts_allowed = 1 if audit_mode == "none" else max(1, max_retries)
     feedback = None
+    to_ask = list(queries)
 
     for attempt in range(1, attempts_allowed + 1):
         if stopped():
@@ -121,13 +136,14 @@ def run_document(
             break
         result.attempts = attempt
         try:
-            log(f"  Attempt {attempt}/{attempts_allowed}: Stage 3 reasoning ({len(queries)} queries)")
-            result.candidate = reasoning_agent.run_multi_query(queries, manifest_path, feedback=feedback)
+            log(f"  Attempt {attempt}/{attempts_allowed}: Stage 3 reasoning ({len(to_ask)} queries)")
+            new_candidate = reasoning_agent.run_multi_query(to_ask, manifest_path, feedback=feedback)
+            result.candidate = _merge_candidates(result.candidate, new_candidate, queries)
             if audit_mode == "none":
                 result.status = "NO_AUDIT"
                 break
-            log(f"  Attempt {attempt}/{attempts_allowed}: Stage 4 consistency audit")
-            result.audit = auditor.audit_batch(result.candidate, manifest_path)
+            log(f"  Attempt {attempt}/{attempts_allowed}: Stage 4 consistency audit ({audit_mode})")
+            result.audit = auditor.audit_batch(result.candidate, manifest_path, queries=queries)
             status = result.audit.get("overall_status", "FAIL")
             result.audit_history.append({
                 "attempt": attempt,
@@ -148,7 +164,13 @@ def run_document(
                 break
             result.status = "FAIL"
             feedback = result.audit
-            log(f"  Attempt {attempt}: audit FAILED, feeding critique back to the reasoner")
+            # Ask again only the questions whose answers failed (all, if the judge gives no
+            # per-question verdicts); answers that passed are kept unchanged
+            failed_ids = {p.get("query_id") for p in result.audit.get("per_query_audit") or []
+                          if p.get("status") == "FAIL"}
+            to_ask = [q for q in queries if q.get("query_id") in failed_ids] or list(queries)
+            log(f"  Attempt {attempt}: audit FAILED ({len(failed_ids) or 'all'} answer(s)), "
+                f"feeding critique back to the reasoner")
         except Exception as e:
             result.error = str(e)
             log(f"  Attempt {attempt} error: {e}")

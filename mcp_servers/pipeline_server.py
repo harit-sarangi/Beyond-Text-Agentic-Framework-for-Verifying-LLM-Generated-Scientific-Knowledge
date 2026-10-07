@@ -182,7 +182,7 @@ def run_full_pipeline(file_path: str, queries_json: Optional[str] = None, audit_
         file_path: Absolute path to the PDF or DOCX file.
         queries_json: Optional JSON list of queries ({"query_id", "question", ...}). If omitted,
             the document's benchmark queries are used, else the universal queries.
-        audit_mode: "llm" (auditor with retry loop) or "none" (no auditor; ablation baseline).
+        audit_mode: "llm" (one-shot judge), "agentic" (per-answer judge with tools) or "none" (no judge; ablation).
         max_retries: Maximum reasoning attempts when the audit fails.
 
     Returns:
@@ -205,7 +205,11 @@ def run_full_pipeline(file_path: str, queries_json: Optional[str] = None, audit_
             queries = resolve_doc_queries(doc_id, load_queries())
 
         reasoner = ReasoningAgent()
-        auditor = ConsistencyAuditor() if audit_mode == "llm" else None
+        if audit_mode == "agentic":
+            from src.stage4_consistency.agentic_judge import AgenticJudge
+            auditor = AgenticJudge()
+        else:
+            auditor = ConsistencyAuditor() if audit_mode == "llm" else None
         run = run_document(
             doc_id=doc_id,
             manifest_path=manifest_path,

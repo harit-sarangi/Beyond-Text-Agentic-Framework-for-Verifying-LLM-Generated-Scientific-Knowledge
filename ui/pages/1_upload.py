@@ -28,6 +28,8 @@ if "cfg_verbalize_figures" not in st.session_state:
     st.session_state.cfg_verbalize_figures = True
 if "cfg_include_universal" not in st.session_state:
     st.session_state.cfg_include_universal = False
+if "cfg_audit_mode" not in st.session_state:
+    st.session_state.cfg_audit_mode = "llm"
 if "cfg_reasoning_model" not in st.session_state:
     st.session_state.cfg_reasoning_model = os.getenv("REASONING_LLM_MODEL", "google/gemini-2.5-flash")
 if "cfg_auditor_model" not in st.session_state:
@@ -136,6 +138,13 @@ with st.sidebar:
         value=st.session_state.cfg_include_universal, key="chk_include_universal",
         help="CLI: --include-universal. Off = benchmark questions only, comparable with CLI runs and the B0 baseline.")
     st.session_state.cfg_include_universal = include_universal
+    _judge_labels = {"llm": "One-shot judge (batch, B0)", "agentic": "Agentic judge (per answer, with tools)",
+                     "none": "No judge (ablation)"}
+    audit_mode = st.selectbox(
+        "Stage 4 judge", list(_judge_labels), format_func=_judge_labels.get,
+        index=list(_judge_labels).index(st.session_state.cfg_audit_mode), key="sel_audit_mode",
+        help="CLI: --audit {llm, agentic, none}.")
+    st.session_state.cfg_audit_mode = audit_mode
 
     vectara_count = st.number_input(
         "Vectara Papers to Ingest", 0, 20, st.session_state.cfg_vectara_count,
@@ -937,6 +946,7 @@ if run_clicked:
         "max_retries": max_retries,
         "verbalize_figures": verbalize_figures,
         "include_universal": include_universal,
+        "audit_mode": audit_mode,
     }
     started = pipeline_runner.start(pipeline_config)
     if started:

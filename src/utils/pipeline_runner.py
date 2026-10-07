@@ -261,9 +261,13 @@ class BackgroundPipelineRunner:
             from src.utils.cost_tracker import tracker, normalize_model_name
             reasoning_agent = ReasoningAgent(model_name=normalize_model_name(reasoning_model))
 
-            self._append_log("2/4 Loading Consistency Auditor...", step="2/4 Initializing Auditor")
-            from src.stage4_consistency.consistency_agent import ConsistencyAuditor
-            auditor = ConsistencyAuditor(model_name=normalize_model_name(auditor_model))
+            self._append_log(f"2/4 Loading Stage 4 judge ({audit_mode})...", step="2/4 Initializing Auditor")
+            if audit_mode == "agentic":
+                from src.stage4_consistency.agentic_judge import AgenticJudge
+                auditor = AgenticJudge(model_name=normalize_model_name(auditor_model))
+            else:
+                from src.stage4_consistency.consistency_agent import ConsistencyAuditor
+                auditor = ConsistencyAuditor(model_name=normalize_model_name(auditor_model))
 
             self._append_log("3/4 Loading Modality Extractor...", step="3/4 Initializing Extractor")
             from src.stage1_extraction.extractor import ModalityExtractorEngine
@@ -411,7 +415,7 @@ class BackgroundPipelineRunner:
                     should_stop=eval_stop_cb,
                     progress_callback=eval_step_cb,
                     models_used={"reasoning_model": reasoning_model,
-                                 "auditor_model": auditor_model if audit_mode == "llm" else None},
+                                 "auditor_model": auditor_model if audit_mode != "none" else None},
                 )
                 final_status = run.status
                 stage2_summary = run.summary

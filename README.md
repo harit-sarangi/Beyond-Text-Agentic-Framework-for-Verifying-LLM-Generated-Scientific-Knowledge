@@ -66,7 +66,7 @@ One shared pipeline core (`src/pipeline_core.py`) runs the same stages for the C
 * **Multimodal extraction from PDF and DOCX.** Caption-anchored tables (ruled, booktabs and unruled, including rotated landscape pages, merged and multi-row headers), figure crops bounded by their graphics, text blocks without duplicated table cells or captions, appendices after the bibliography kept. DOCX files are read in document order (tables, inline pictures, native Word charts with their data, shape-drawn diagrams, tab-separated tables).
 * **Figure descriptions.** With `--verbalize-figures`, a vision model describes every figure once (type, labels, trend, readable values); the description becomes evidence. Cached per figure and stable across operating systems.
 * **Evidence-grounded reasoning.** Each question gets its own most relevant passages; all tables and figures are always available. Citations resolve to bounding boxes on the page.
-* **Actor–critic loop.** The auditor (an LLM judge) checks the answers; a failed audit sends a critique back to the reasoner. Truncated or incomplete judge replies are retried and reported as `AUDIT_ERROR`, never as a false FAIL. `--audit none` runs the ablation without a judge.
+* **Actor–critic loop with an agentic judge.** Stage 4 is an LLM-as-a-judge. The **agentic judge** (`--audit agentic`) verifies one answer at a time: exact tool checks per claim (do cited IDs exist, are the numbers in the cited evidence, NLI entailment), then the LLM confirms or dismisses each flag and may search the paper itself (`search_evidence`, `get_evidence`). Exact facts cannot be overridden. Only failed answers are asked again, with concrete fixes. The one-shot batch judge (`--audit llm`) and no judge (`--audit none`) remain for comparison. Truncated or incomplete judge replies are reported as `AUDIT_ERROR`, never as a false FAIL.
 * **Reference-based and reference-free metrics** (see below), including the thesis' own **Cross-Modal Conflict Index (CMCI)**.
 * **Reproducibility.** Temperature 0, SQLite cache of every LLM call (`data/.cache/llm_cache.db`), pinned metric libraries, `rescore_run.py` to re-score saved answers with new metric code at no API cost, and full traces (answers, citations, audit verdicts, CMCI decisions) per question.
 * **Cost accounting.** Cost per stage, model and question, using the cost OpenRouter reports for each call; cache hits are counted separately from billed calls.
@@ -96,20 +96,21 @@ One shared pipeline core (`src/pipeline_core.py`) runs the same stages for the C
 │   ├── stage1_extraction/          # Text, table, figure and DOCX extractors; figure_verbalizer.py
 │   ├── stage2_evaluation/          # Grounder, metrics, CMCI, conflict adjudicator, vision sidecar, evaluator
 │   ├── stage3_reasoning/           # Reasoning agent (actor)
-│   ├── stage4_consistency/         # Consistency auditor (critic)
+│   ├── stage4_consistency/         # Judges: one-shot auditor, agentic judge + its tools
 │   └── utils/                      # LLM client and cache, cost tracker, vector store, UI runner, reports
 ├── ui/
 │   ├── app.py                      # Streamlit entry point and overview
 │   └── pages/                      # 1 upload · 2 pipeline · 3 dashboard · 4 evidence ·
 │                                   # 5 comparison · 6 query bank · 7 CMCI labeling
 ├── experiments/cmci_validation/    # CMCI validation: controlled cases, real-data review, injected conflicts
+├── experiments/judge_validation/   # Judge validation with planted errors (catch rate, false alarms, cost)
 ├── data/
 │   ├── benchmark_queries.json      # General questions and per-paper custom questions
 │   ├── benchmark_queries_vectara.json # Vectara open_ragbench questions with gold answers
 │   ├── raw_inputs/                 # Input documents (PDF/DOCX); raw_inputs/vectara/ for Vectara papers
 │   └── extracted_modalities/       # Extracted manifests, table CSVs/screenshots, figure crops
 ├── reports/                        # Per-run Stage 2 reports and master dashboards
-└── tests/                          # 72 unit and integration tests
+└── tests/                          # 77 unit and integration tests
 ```
 
 ---
@@ -131,7 +132,7 @@ python -m venv venv
 # Linux / macOS / WSL:   source venv/bin/activate
 
 pip install -r requirements.txt
-python -m pytest tests -q          # 72 passed
+python -m pytest tests -q          # 77 passed
 ```
 
 **GPU check:** `python -c "import torch; print(torch.cuda.is_available())"`. If it prints `False` on a machine with an NVIDIA GPU, install the CUDA build:
@@ -186,7 +187,7 @@ python evaluate_multi_papers.py --corpus-dir data/raw_inputs/vectara --verbalize
 |---|---|
 | `--corpus-dir` | Folder to search (recursively) for `*.pdf` / `*.docx`; default `data/raw_inputs` |
 | `--verbalize-figures` | Describe figures with the vision model before reasoning (cached, once per figure) |
-| `--audit {llm,none}` | With the LLM judge (default) or without (ablation) |
+| `--audit {llm,agentic,none}` | Stage 4 judge: `llm` one-shot batch judge (B0 default), `agentic` per-answer judge with tools, `none` no judge (ablation) |
 | `--max-retries N` | Maximum reasoning attempts per paper (default 2) |
 | `--include-universal` | Also ask the 6 general questions on papers that have benchmark questions |
 | `--doc-ids ...` | Only documents whose file name contains one of these strings |
