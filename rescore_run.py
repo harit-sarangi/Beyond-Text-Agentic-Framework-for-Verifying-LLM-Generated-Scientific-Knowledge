@@ -72,7 +72,11 @@ def main():
             trace = json.load(f)
         with open(os.path.join(os.path.dirname(trace_path), "eval_summary.json"), encoding="utf-8") as f:
             summary = json.load(f)
-        manifest_path = os.path.join(args.extracted_dir, doc_id, "extracted_manifest.json")
+        # The run's own extraction if saved with it (evidence IDs can change on re-extraction, F54)
+        manifest_path = os.path.join(os.path.dirname(trace_path), "extracted_manifest.json")
+        if not os.path.exists(manifest_path):
+            manifest_path = os.path.join(args.extracted_dir, doc_id, "extracted_manifest.json")
+            print(f"[rescore] {doc_id}: no manifest saved with the run, using {manifest_path}", flush=True)
 
         queries = resolve_doc_queries(doc_id, query_bank, universal,
                                       include_universal_with_benchmark=src_config.get("include_universal_with_benchmark", False))

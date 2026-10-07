@@ -15,7 +15,7 @@ with the error planted in about half of the answers (the rest unchanged).
 
 Judges: 'llm' = one-shot batch judge (ConsistencyAuditor, as in B0) and 'agentic' = AgenticJudge.
 
-Usage (needs the papers' extraction manifests in --extracted-dir):
+Usage (uses the extraction saved with the run, else the manifests in --extracted-dir):
     python experiments/judge_validation/planted_errors.py --run reports/Stage_2_Reports/<run> \
         [--judges llm agentic] [--max-papers 20] [--out experiments/judge_validation/results.json]
 """
@@ -133,7 +133,10 @@ def main():
     for trace_path in traces:
         trace = json.load(open(trace_path, encoding="utf-8"))
         doc = trace["doc_id"]
-        manifest = os.path.join(args.extracted_dir, doc, "extracted_manifest.json")
+        # The run's own extraction if saved with it (evidence IDs can change on re-extraction, F54)
+        manifest = os.path.join(os.path.dirname(trace_path), "extracted_manifest.json")
+        if not os.path.exists(manifest):
+            manifest = os.path.join(args.extracted_dir, doc, "extracted_manifest.json")
         if not os.path.exists(manifest):
             print(f"skip {doc}: no manifest")
             continue

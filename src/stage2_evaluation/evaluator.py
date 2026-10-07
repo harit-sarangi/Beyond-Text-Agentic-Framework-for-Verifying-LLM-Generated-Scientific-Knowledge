@@ -370,12 +370,18 @@ class Stage2Evaluator:
 
         eval_summary["cost_summary"] = doc_trace.cost_summary
 
-        self._save_reports(doc_id, eval_summary, doc_trace)
+        self._save_reports(doc_id, eval_summary, doc_trace, manifest_path=manifest_path)
         return eval_summary
 
-    def _save_reports(self, doc_id: str, summary: dict, trace: DocumentPipelineTrace):
+    def _save_reports(self, doc_id: str, summary: dict, trace: DocumentPipelineTrace, manifest_path: str = None):
         folder = os.path.join(self.base_report_dir, f"eval_{doc_id}")
         os.makedirs(folder, exist_ok=True)
+
+        # 0. The extraction this run was scored against. Evidence IDs are not stable across
+        #    re-extractions (finding F54), so re-scoring or judging a run later must use this copy.
+        if manifest_path and os.path.exists(manifest_path):
+            import shutil
+            shutil.copyfile(manifest_path, os.path.join(folder, "extracted_manifest.json"))
 
         # 1. Save standard JSON summary for master dashboard
         with open(os.path.join(folder, "eval_summary.json"), "w", encoding="utf-8") as f:
