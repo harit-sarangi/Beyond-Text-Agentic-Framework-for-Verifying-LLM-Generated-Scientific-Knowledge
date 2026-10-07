@@ -3,6 +3,7 @@ import json
 import logging
 from datetime import datetime
 from src.stage2_evaluation.grounder import SpatialGrounder
+from src.stage2_evaluation.label_metrics import score_label_answer
 from src.stage2_evaluation.evaluation_metrics import (
     run_track_1_em,
     run_track_2_token_f1,
@@ -85,6 +86,9 @@ class Stage2Evaluator:
         ref_rows = []         # dicts: em, containment, token_f1, semantic_f1, cosine (all 0-1)
         ref_pairs = []        # (prediction, gold) aligned, for BERTScore
         ref_trace_idx = []    # index into query_traces, to attach per-query BERTScore
+        # Label-type questions (e.g. ORKG): label scores per query; abstentions ("Not found in the
+        # paper.") are excluded from reference-free averages (nothing to ground)
+        label_rows = []
 
         meta_map = {q["query_id"]: q for q in query_metadata}
         audit_by_query = {}
@@ -164,20 +168,25 @@ class Stage2Evaluator:
                 status=mod_check["status"]
             )
 
+            label_score = score_label_answer(pred_answer, q_meta) if q_meta.get("answer_type") else None
+            abstained = bool(label_score and label_score["abstained"])
+
             # 3. Reference-Free Faithfulness against cited evidence
             rf_score = compute_reference_free_grounding(pred_answer, citations)
-            ref_free_scores.append({"query_id": q_id, **rf_score})
+            ref_free_scores.append({"query_id": q_id, **rf_score, **({"abstention": True} if abstained else {})})
 
             # 3b. NLI Faithfulness (new metric)
             evidence_chunks = [normalize_text(c.get("raw_content", "")) for c in citations if c.get("status") == "GROUNDED" and c.get("raw_content")]
             nli_result = compute_nli_faithfulness(pred_answer, evidence_chunks)
-            faithfulness_scores.append(nli_result["faithfulness_score"])
-            faithfulness_lenient_scores.append(nli_result.get("faithfulness_lenient", 0.0))
-            
+            if not abstained:
+                faithfulness_scores.append(nli_result["faithfulness_score"])
+                faithfulness_lenient_scores.append(nli_result.get("faithfulness_lenient", 0.0))
+
             # 3c. Citation Quality (ALCE-style)
             citation_quality = compute_citation_quality(pred_answer, citations)
-            citation_f1_scores.append(citation_quality["citation_f1"])
-            
+            if not abstained:
+                citation_f1_scores.append(citation_quality["citation_f1"])
+
             # 3d. Cross-Modal Conflict Index (CMCI v2; v1 kept as baseline)
             cmci_result = compute_cmci_v2(pred_answer, citations, adjudicator=self.cmci_adjudicator)
             if cmci_result["cmci_score"] is not None:
@@ -202,6 +211,22 @@ class Stage2Evaluator:
                 "cmci_status": cmci_result["status"],
                 "cmci_v1_score": f"{cmci_v1_result['cmci_score']}%" if cmci_v1_result["status"] not in ("NO_DATA", "SINGLE_MODALITY") else "N/A"
             }
+
+            if abstained:
+                for k in ("grounding_rate", "evidence_alignment", "faithfulness_score", "faithfulness_lenient",
+                          "contradiction_rate", "citation_precision", "citation_recall", "citation_f1"):
+                    per_query_metrics[k] = "N/A (abstention)"
+            if label_score:
+                per_query_metrics.update({
+                    "abstention": "YES" if abstained else "NO",
+                    "gold_is_none": "YES" if label_score["none_gold"] else "NO",
+                    "label_correct": "YES" if label_score["label_correct"] else "NO",
+                    "label_f1": f"{label_score['label_f1'] * 100:.2f}%",
+                    "label_precision": f"{label_score['label_precision'] * 100:.2f}%",
+                    "label_recall": f"{label_score['label_recall'] * 100:.2f}%",
+                    "predicted_labels": ", ".join(label_score["predicted_labels"]) or "-",
+                })
+                label_rows.append({**label_score, "question_key": q_meta.get("question_key", q_meta.get("answer_type"))})
 
             q_cost_info = cost_breakdown.get("by_query", {}).get(q_id, {})
             if q_cost_info:
@@ -256,11 +281,12 @@ class Stage2Evaluator:
         covered_mods = sum(1 for m in modality_checks if m["status"] == "CORRECT" and m.get("modality_coverage"))
         mod_cov = (covered_mods / len(modality_checks) * 100.0) if modality_checks else 0.0
 
-        avg_ground_rate = sum(r["grounding_rate"] for r in ref_free_scores) / len(ref_free_scores) if ref_free_scores else 0.0
-        avg_evi_alignment = sum(r["evidence_alignment_score"] for r in ref_free_scores) / len(ref_free_scores) if ref_free_scores else 0.0
+        grounded_scores = [r for r in ref_free_scores if not r.get("abstention")]  # abstentions have nothing to ground
+        avg_ground_rate = sum(r["grounding_rate"] for r in grounded_scores) / len(grounded_scores) if grounded_scores else 0.0
+        avg_evi_alignment = sum(r["evidence_alignment_score"] for r in grounded_scores) / len(grounded_scores) if grounded_scores else 0.0
 
         # CMCI averages only over queries where it applies; None when it applies nowhere
-        n_queries = len(ref_free_scores)
+        n_queries = len(grounded_scores)
         avg_cmci = round(sum(cmci_scores) / len(cmci_scores), 2) if cmci_scores else None
         avg_cmci_v1 = round(sum(cmci_v1_scores) / len(cmci_v1_scores), 2) if cmci_v1_scores else None
         cmci_coverage = round(len(cmci_scores) / n_queries * 100.0, 2) if n_queries else 0.0
@@ -297,6 +323,29 @@ class Stage2Evaluator:
                 "track_4_neural": {"cosine_similarity": "N/A", "bertscore_f1": "N/A"}
             }
 
+        label_eval = None
+        if label_rows:
+            def _summ(rows):
+                return {"n": len(rows),
+                        "label_f1": round(sum(r["label_f1"] for r in rows) / len(rows) * 100, 2),
+                        "label_accuracy": round(sum(r["label_correct"] for r in rows) / len(rows) * 100, 2)}
+            by_key = {}
+            for r in label_rows:
+                by_key.setdefault(r["question_key"], []).append(r)
+            none_gold = [r for r in label_rows if r["none_gold"]]
+            abst = [r for r in label_rows if r["abstained"]]
+            label_eval = {
+                **_summ(label_rows),
+                "by_question": {k: _summ(v) for k, v in sorted(by_key.items())},
+                "abstentions": len(abst),
+                "gold_none": len(none_gold),
+                # abstention as a classifier of "the paper does not contain it"
+                "abstention_precision": round(sum(1 for r in abst if r["none_gold"]) / len(abst) * 100, 2) if abst else None,
+                "abstention_recall": round(sum(1 for r in none_gold if r["abstained"]) / len(none_gold) * 100, 2) if none_gold else None,
+                "note": ("Reference-free averages exclude abstentions; label_f1 is set F1 (label sets), "
+                         "semantic F1 (text lists), 1/0 for abstentions vs a 'not in the paper' gold."),
+            }
+
         eval_summary = {
             "doc_id": doc_id,
             "mode": "REFERENCE_BASED" if has_refs else "REFERENCE_FREE_EXPLORATION",
@@ -315,6 +364,7 @@ class Stage2Evaluator:
                 "query_scores": ref_free_scores
             },
             "reference_based_evaluation": ref_based,
+            **({"label_evaluation": label_eval} if label_eval else {}),
             "modality_verification": {
                 "accuracy_rate": round(mod_acc, 2),          # lenient: any expected modality cited
                 "strict_coverage_rate": round(mod_cov, 2),   # strict: all expected modalities cited
