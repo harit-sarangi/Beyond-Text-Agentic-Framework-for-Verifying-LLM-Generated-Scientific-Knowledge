@@ -82,3 +82,10 @@ def test_single_caption_keeps_its_preferred_table():
     near_above, ruled_below = (70, 60, 520, 160), (70, 200, 520, 320)
     cands = [_cand(0, near_above, 2, False), _cand(0, ruled_below, 20, True, method="rule_region")]
     assert TableExtractor._assign_tables([{}], cands)[0]["rect"] == ruled_below
+
+
+def test_bibliography_questions_are_out_of_scope():
+    qa = [{"question": q, "answer": "x", "type": "meta-data", "evidence": ""} for q in (
+        "What is the last reference mentioned in the paper?", "How many references are cited in the paper?",
+        "How many pages does the paper have, excluding references and appendix?")]
+    assert [q["out_of_scope"] for q in build_queries(1, "W18-4401", qa)] == ["needs_bibliography"] * 2 + [None]

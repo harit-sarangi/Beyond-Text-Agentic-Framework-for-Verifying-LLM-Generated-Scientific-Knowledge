@@ -9,6 +9,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -21,6 +22,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -33,6 +35,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -45,6 +48,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -57,6 +61,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -69,6 +74,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -81,6 +87,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   }
@@ -95,6 +102,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -107,6 +115,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   }
@@ -121,6 +130,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -133,6 +143,7 @@
    "expected_modality": "image",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -145,6 +156,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -157,6 +169,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": "needs_bibliography",
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -169,6 +182,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   }
@@ -183,6 +197,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -195,6 +210,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -207,6 +223,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -219,6 +236,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -231,6 +249,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -243,6 +262,7 @@
    "expected_modality": "image",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -255,6 +275,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -267,6 +288,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   }
@@ -281,6 +303,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -293,6 +316,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -305,6 +329,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -317,6 +342,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -329,6 +355,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -341,6 +368,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -353,6 +381,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -365,6 +394,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   }
@@ -379,6 +409,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -391,6 +422,7 @@
    "expected_modality": "text",
    "none_gold": true,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -403,6 +435,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   }
@@ -417,6 +450,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -429,6 +463,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -441,6 +476,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -453,6 +489,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -465,6 +502,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -477,6 +515,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   }
@@ -491,6 +530,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -503,6 +543,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -515,6 +556,7 @@
    "expected_modality": "image",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -527,6 +569,7 @@
    "expected_modality": "image",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   }
@@ -541,6 +584,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -553,6 +597,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -565,6 +610,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -577,6 +623,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -589,6 +636,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -601,6 +649,7 @@
    "expected_modality": "image",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   }
@@ -615,6 +664,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -627,6 +677,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -639,6 +690,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -651,6 +703,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   }
@@ -665,6 +718,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -677,6 +731,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -689,6 +744,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -701,6 +757,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -713,6 +770,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -725,6 +783,7 @@
    "expected_modality": "text",
    "none_gold": true,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   }
@@ -739,6 +798,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -751,6 +811,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -763,6 +824,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -775,6 +837,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -787,6 +850,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -799,6 +863,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   }
@@ -813,6 +878,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -825,6 +891,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -837,6 +904,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -849,6 +917,7 @@
    "expected_modality": "image",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   }
@@ -863,6 +932,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -875,6 +945,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -887,6 +958,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -899,6 +971,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -911,6 +984,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -923,6 +997,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -935,6 +1010,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -947,6 +1023,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -959,6 +1036,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -971,6 +1049,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   }
@@ -985,6 +1064,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -997,6 +1077,7 @@
    "expected_modality": "image",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1009,6 +1090,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1021,6 +1103,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1033,6 +1116,7 @@
    "expected_modality": "image",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1045,6 +1129,7 @@
    "expected_modality": "image",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1057,6 +1142,7 @@
    "expected_modality": "image",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   }
@@ -1071,6 +1157,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1083,6 +1170,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1095,6 +1183,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   }
@@ -1109,6 +1198,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1121,6 +1211,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1133,6 +1224,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1145,6 +1237,7 @@
    "expected_modality": "image",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1157,6 +1250,7 @@
    "expected_modality": "image",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1169,6 +1263,7 @@
    "expected_modality": "image",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1181,6 +1276,7 @@
    "expected_modality": "text",
    "none_gold": true,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1193,6 +1289,7 @@
    "expected_modality": "text",
    "none_gold": true,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   }
@@ -1207,6 +1304,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1219,6 +1317,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1231,6 +1330,7 @@
    "expected_modality": "image",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1243,6 +1343,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1255,6 +1356,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1267,6 +1369,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1279,6 +1382,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1291,6 +1395,7 @@
    "expected_modality": "image",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1303,6 +1408,7 @@
    "expected_modality": "text",
    "none_gold": true,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1315,6 +1421,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": "needs_bibliography",
    "dataset": "docbench",
    "domain": "academia"
   }
@@ -1329,6 +1436,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1341,6 +1449,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1353,6 +1462,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1365,6 +1475,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1377,6 +1488,7 @@
    "expected_modality": "image",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1389,6 +1501,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1401,6 +1514,7 @@
    "expected_modality": "text",
    "none_gold": true,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   }
@@ -1415,6 +1529,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1427,6 +1542,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1439,6 +1555,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1451,6 +1568,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1463,6 +1581,7 @@
    "expected_modality": "image",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1475,6 +1594,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": "needs_bibliography",
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1487,6 +1607,7 @@
    "expected_modality": "text",
    "none_gold": true,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   }
@@ -1501,6 +1622,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1513,6 +1635,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1525,6 +1648,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1537,6 +1661,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1549,6 +1674,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1561,6 +1687,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1573,6 +1700,7 @@
    "expected_modality": "text",
    "none_gold": true,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   }
@@ -1587,6 +1715,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1599,6 +1728,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1611,6 +1741,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1623,6 +1754,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1635,6 +1767,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1647,6 +1780,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1659,6 +1793,7 @@
    "expected_modality": "text",
    "none_gold": true,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   }
@@ -1673,6 +1808,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1685,6 +1821,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1697,6 +1834,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1709,6 +1847,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1721,6 +1860,7 @@
    "expected_modality": "text",
    "none_gold": true,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   }
@@ -1735,6 +1875,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1747,6 +1888,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1759,6 +1901,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1771,6 +1914,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1783,6 +1927,7 @@
    "expected_modality": "text",
    "none_gold": true,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   }
@@ -1797,6 +1942,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1809,6 +1955,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1821,6 +1968,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1833,6 +1981,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1845,6 +1994,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1857,6 +2007,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1869,6 +2020,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1881,6 +2033,7 @@
    "expected_modality": "text",
    "none_gold": true,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   }
@@ -1895,6 +2048,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1907,6 +2061,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1919,6 +2074,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   }
@@ -1933,6 +2089,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1945,6 +2102,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1957,6 +2115,7 @@
    "expected_modality": "image",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1969,6 +2128,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": "needs_bibliography",
    "dataset": "docbench",
    "domain": "academia"
   }
@@ -1983,6 +2143,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -1995,6 +2156,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2007,6 +2169,7 @@
    "expected_modality": "image",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2019,6 +2182,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2031,6 +2195,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2043,6 +2208,7 @@
    "expected_modality": "text",
    "none_gold": true,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   }
@@ -2057,6 +2223,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2069,6 +2236,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2081,6 +2249,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2093,6 +2262,7 @@
    "expected_modality": "text",
    "none_gold": true,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   }
@@ -2107,6 +2277,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2119,6 +2290,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2131,6 +2303,7 @@
    "expected_modality": "text",
    "none_gold": true,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   }
@@ -2145,6 +2318,7 @@
    "expected_modality": "image",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2157,6 +2331,7 @@
    "expected_modality": "image",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2169,6 +2344,7 @@
    "expected_modality": "image",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2181,6 +2357,7 @@
    "expected_modality": "image",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2193,6 +2370,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2205,6 +2383,7 @@
    "expected_modality": "text",
    "none_gold": true,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   }
@@ -2219,6 +2398,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2231,6 +2411,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2243,6 +2424,7 @@
    "expected_modality": "text",
    "none_gold": true,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   }
@@ -2257,6 +2439,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2269,6 +2452,7 @@
    "expected_modality": "image",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2281,6 +2465,7 @@
    "expected_modality": "image",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2293,6 +2478,7 @@
    "expected_modality": "image",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2305,6 +2491,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2317,6 +2504,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2329,6 +2517,7 @@
    "expected_modality": "text",
    "none_gold": true,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   }
@@ -2343,6 +2532,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2355,6 +2545,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2367,6 +2558,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2379,6 +2571,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2391,6 +2584,7 @@
    "expected_modality": "image",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2403,6 +2597,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   }
@@ -2417,6 +2612,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2429,6 +2625,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2441,6 +2638,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2453,6 +2651,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2465,6 +2664,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2477,6 +2677,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2489,6 +2690,7 @@
    "expected_modality": "image",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2501,6 +2703,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2513,6 +2716,7 @@
    "expected_modality": "text",
    "none_gold": true,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   }
@@ -2527,6 +2731,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2539,6 +2744,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2551,6 +2757,7 @@
    "expected_modality": "image",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2563,6 +2770,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2575,6 +2783,7 @@
    "expected_modality": "text",
    "none_gold": true,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   }
@@ -2589,6 +2798,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2601,6 +2811,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2613,6 +2824,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2625,6 +2837,7 @@
    "expected_modality": "image",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2637,6 +2850,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2649,6 +2863,7 @@
    "expected_modality": "text",
    "none_gold": true,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   }
@@ -2663,6 +2878,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2675,6 +2891,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2687,6 +2904,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2699,6 +2917,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   }
@@ -2713,6 +2932,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2725,6 +2945,7 @@
    "expected_modality": "image",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2737,6 +2958,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2749,6 +2971,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2761,6 +2984,7 @@
    "expected_modality": "image",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2773,6 +2997,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": "needs_bibliography",
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2785,6 +3010,7 @@
    "expected_modality": "text",
    "none_gold": true,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   }
@@ -2799,6 +3025,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2811,6 +3038,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2823,6 +3051,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2835,6 +3064,7 @@
    "expected_modality": "image",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2847,6 +3077,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2859,6 +3090,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2871,6 +3103,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2883,6 +3116,7 @@
    "expected_modality": "image",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2895,6 +3129,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2907,6 +3142,7 @@
    "expected_modality": "text",
    "none_gold": true,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   }
@@ -2921,6 +3157,7 @@
    "expected_modality": "image",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2933,6 +3170,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2945,6 +3183,7 @@
    "expected_modality": "text",
    "none_gold": true,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   }
@@ -2959,6 +3198,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2971,6 +3211,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2983,6 +3224,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -2995,6 +3237,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -3007,6 +3250,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -3019,6 +3263,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -3031,6 +3276,7 @@
    "expected_modality": "image",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -3043,6 +3289,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -3055,6 +3302,7 @@
    "expected_modality": "text",
    "none_gold": true,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   }
@@ -3069,6 +3317,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -3081,6 +3330,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -3093,6 +3343,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -3105,6 +3356,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -3117,6 +3369,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -3129,6 +3382,7 @@
    "expected_modality": "image",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -3141,6 +3395,7 @@
    "expected_modality": "image",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -3153,6 +3408,7 @@
    "expected_modality": "image",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -3165,6 +3421,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -3177,6 +3434,7 @@
    "expected_modality": "text",
    "none_gold": true,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   }
@@ -3191,6 +3449,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -3203,6 +3462,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -3215,6 +3475,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -3227,6 +3488,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -3239,6 +3501,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -3251,6 +3514,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -3263,6 +3527,7 @@
    "expected_modality": "text",
    "none_gold": true,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   }
@@ -3277,6 +3542,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -3289,6 +3555,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -3301,6 +3568,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -3313,6 +3581,7 @@
    "expected_modality": "image",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -3325,6 +3594,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -3337,6 +3607,7 @@
    "expected_modality": "text",
    "none_gold": true,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   }
@@ -3351,6 +3622,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -3363,6 +3635,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -3375,6 +3648,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -3387,6 +3661,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -3399,6 +3674,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -3411,6 +3687,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -3423,6 +3700,7 @@
    "expected_modality": "image",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -3435,6 +3713,7 @@
    "expected_modality": "image",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -3447,6 +3726,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   }
@@ -3461,6 +3741,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -3473,6 +3754,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -3485,6 +3767,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -3497,6 +3780,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -3509,6 +3793,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -3521,6 +3806,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -3533,6 +3819,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   }
@@ -3547,6 +3834,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -3559,6 +3847,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -3571,6 +3860,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -3583,6 +3873,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -3595,6 +3886,7 @@
    "expected_modality": "text",
    "none_gold": true,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   }
@@ -3609,6 +3901,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -3621,6 +3914,7 @@
    "expected_modality": "table",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -3633,6 +3927,7 @@
    "expected_modality": "text",
    "none_gold": false,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   },
@@ -3645,6 +3940,7 @@
    "expected_modality": "text",
    "none_gold": true,
    "judge_correctness": true,
+   "out_of_scope": null,
    "dataset": "docbench",
    "domain": "academia"
   }

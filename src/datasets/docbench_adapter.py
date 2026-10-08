@@ -13,9 +13,14 @@ import argparse
 import glob
 import json
 import os
+import re
 import shutil
 
 DOMAINS = {"academia": (0, 48), "finance": (49, 88), "government": (89, 132), "law": (133, 178), "news": (179, 228)}
+# Questions about the reference list itself: Stage 1 removes the bibliography by design (F58),
+# so these are reported separately as out of scope.
+_BIBLIOGRAPHY_Q = re.compile(r"\b(?:last|first)\s+reference\b|\bhow\s+many\s+references\b|\bnumber\s+of\s+references\b",
+                             re.IGNORECASE)
 TYPE_TO_MODALITY = {"text-only": "text", "multimodal-t": "table", "multimodal-f": "image",
                     "meta-data": "text", "unanswerable": "text", "una-web": "text"}
 
@@ -40,6 +45,7 @@ def build_queries(index: int, pdf_stem: str, qa_lines: list, include_una_web: bo
             "expected_modality": TYPE_TO_MODALITY.get(qtype, "text"),
             "none_gold": qtype in ("unanswerable", "una-web"),
             "judge_correctness": True,
+            "out_of_scope": "needs_bibliography" if _BIBLIOGRAPHY_Q.search(qa["question"]) else None,
             "dataset": "docbench",
             "domain": domain_of(index),
         })

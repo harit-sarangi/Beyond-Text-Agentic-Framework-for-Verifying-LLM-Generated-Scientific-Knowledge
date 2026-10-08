@@ -246,8 +246,11 @@ class Stage2Evaluator:
                     "abstention": "YES" if abstained else "NO",
                     "gold_is_none": "YES" if q_meta.get("none_gold") else "NO",
                 })
+                if q_meta.get("out_of_scope"):
+                    per_query_metrics["out_of_scope"] = q_meta["out_of_scope"]
                 judge_rows.append({"type": q_meta.get("docbench_type", "all"), "correct": verdict.get("correct"),
-                                   "abstained": abstained, "none_gold": bool(q_meta.get("none_gold"))})
+                                   "abstained": abstained, "none_gold": bool(q_meta.get("none_gold")),
+                                   "out_of_scope": bool(q_meta.get("out_of_scope"))})
 
             q_cost_info = cost_breakdown.get("by_query", {}).get(q_id, {})
             if q_cost_info:
@@ -381,6 +384,8 @@ class Stage2Evaluator:
             answer_eval = {
                 **_acc(judged),
                 "judge_errors": len(judge_rows) - len(judged),
+                # without questions the pipeline cannot answer by design (e.g. about the bibliography, F58)
+                "in_scope": _acc([r for r in judged if not r["out_of_scope"]]),
                 "by_type": {k: _acc(v) for k, v in sorted(by_type.items())},
                 "abstentions": len(abst),
                 "gold_none": len(none_gold),
