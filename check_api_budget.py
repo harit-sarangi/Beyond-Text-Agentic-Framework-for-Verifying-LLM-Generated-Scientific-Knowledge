@@ -1,0 +1,42 @@
+"""
+Shows the remaining budget of the OpenRouter API key in .env (the key itself is never printed).
+
+The key asks OpenRouter about itself (GET https://openrouter.ai/api/v1/key), so no login to the
+OpenRouter website is needed. Usage:
+    python check_api_budget.py
+"""
+import json
+import os
+import sys
+import urllib.request
+
+from dotenv import load_dotenv
+
+
+def key_status() -> dict:
+    load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env"))
+    key = os.getenv("OPENROUTER_API_KEY") or os.getenv("OPENAI_API_KEY")
+    if not key:
+        raise SystemExit("No OPENROUTER_API_KEY / OPENAI_API_KEY in .env")
+    req = urllib.request.Request("https://openrouter.ai/api/v1/key", headers={"Authorization": f"Bearer {key}"})
+    return json.load(urllib.request.urlopen(req, timeout=20)).get("data", {})
+
+
+def main():
+    try:
+        d = key_status()
+    except Exception as e:
+        print(f"Could not read the key status: {str(e)[:200]}")
+        sys.exit(1)
+    limit, left = d.get("limit"), d.get("limit_remaining")
+    print(f"Limit:            {'none' if limit is None else f'${limit:.2f}'} ({d.get('limit_reset') or 'no reset'})")
+    print(f"Remaining:        {'unlimited' if left is None else f'${left:.2f}'}")
+    print(f"Spent today:      ${d.get('usage_daily', 0):.2f}")
+    print(f"Spent this week:  ${d.get('usage_weekly', 0):.2f}")
+    print(f"Spent this month: ${d.get('usage_monthly', 0):.2f}")
+    if left is not None and left <= 0:
+        print("\nThe limit is used up: API calls fail until it resets or the key owner raises it.")
+
+
+if __name__ == "__main__":
+    main()
