@@ -17,8 +17,9 @@ _ABSTAIN_RE = re.compile(
 # Opening sentence saying the asked item is absent from the document (narrower than _ABSTAIN_RE:
 # "does not discuss X using the formal categories" is an answer, not an abstention)
 _ABSENT_RE = re.compile(
-    r"\bnot\s+(?:present|found|reported|mentioned|given|provided|available|included|stated)\s+in\b"
-    r"|\bdoes\s+not\s+(?:contain|include|have|report)\b|\bno\s+(?:information|mention|such)\b",
+    r"\bnot\s+(?:present|found|available|included|given|provided)\s+in\s+(?:the\s+)?(?:provided\s+)?(?:document|paper|evidence|text)\b"
+    r"|\b(?:document|paper|evidence)\b[^.]{0,40}\bdoes\s+not\s+(?:contain|have)\b"
+    r"|\bno\s+(?:information|mention)\s+(?:of|about|on)\b",
     re.IGNORECASE)
 _CITATION_RE = re.compile(r"\[[^\]]*(?:tbl_|img_|txt_|docx_txt_)[^\]]*\]")
 _QUOTE_RE = re.compile(r"(?:(?<=[\s:(])|^)['\"“‘][^'\"”’]{3,}?['\"”’]")
@@ -38,6 +39,16 @@ def is_abstention(answer: str) -> bool:
     if _ABSENT_RE.search(first) and not _CITATION_RE.search(first) and len(first.split()) <= 40:
         return True
     return bool(_ABSTAIN_RE.search(text)) and not _CITATION_RE.search(text) and len(text.split()) <= 60
+
+
+_NEGATION_RE = re.compile(r"\b(?:not|no|neither|nor|none|without|never)\b|n't\b", re.IGNORECASE)
+
+
+def drop_negated_clauses(answer: str) -> str:
+    """Removes sentences/clauses that rule labels out ("The paper does not use mean, median or
+    boxplots"), so the labels they list are not counted as predicted."""
+    parts = re.split(r"(?<=[.!?;])\s+|\n+", answer or "")
+    return " ".join(p for p in parts if not _NEGATION_RE.search(p))
 
 
 def extract_labels(answer: str, vocab: dict) -> list:
@@ -95,7 +106,7 @@ def score_label_answer(answer: str, q_meta: dict, abstained: bool = None) -> dic
     vocab = q_meta.get("label_vocab") or {g: [g] for g in gold}
     for g in gold:
         vocab.setdefault(g, [g])
-    pred = extract_labels(answer, vocab)
+    pred = extract_labels(drop_negated_clauses(answer), vocab)
     if "both" in vocab and ("both" in pred or {"qualitative", "quantitative"} <= set(pred)):
         pred = ["both"]  # "both qualitative (...) and quantitative (...)" is one label
     fallback = q_meta.get("fallback_label")  # e.g. "threats without a category": only if nothing specific

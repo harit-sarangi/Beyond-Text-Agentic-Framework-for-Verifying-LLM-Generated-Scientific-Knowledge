@@ -176,6 +176,9 @@ def run_benchmark(
     if reasoner_mode == "agentic":
         from src.stage3_reasoning.agentic_reasoner import AgenticReasoner
         reasoning_agent = AgenticReasoner(max_tool_calls=reasoner_tool_budget)
+    elif reasoner_mode == "hybrid":
+        from src.stage3_reasoning.hybrid_reasoner import HybridReasoner
+        reasoning_agent = HybridReasoner(max_tool_calls=reasoner_tool_budget)
     else:
         reasoning_agent = ReasoningAgent()
     if audit_mode == "agentic":
@@ -204,7 +207,7 @@ def run_benchmark(
         "max_retries": max_retries,
         "audit_mode": audit_mode,
         "reasoner_mode": reasoner_mode,
-        "reasoner_tool_budget": reasoner_tool_budget if reasoner_mode == "agentic" else None,
+        "reasoner_tool_budget": reasoner_tool_budget if reasoner_mode in ("agentic", "hybrid") else None,
         "verbalize_figures": verbalize_figures,
         "include_universal_with_benchmark": include_universal,
         "total_files": len(files_to_test),
@@ -425,8 +428,9 @@ if __name__ == "__main__":
                         help="Stage 4 judge: 'llm' one-shot batch judge (B0), 'agentic' per-answer judge with tools, 'none' no judge (ablation)")
     parser.add_argument("--verbalize-figures", action="store_true", help="Describe figures with the vision model before reasoning (cached, once per figure)")
     parser.add_argument("--include-universal", action="store_true", help="Also ask the 6 universal questions on documents that have benchmark questions")
-    parser.add_argument("--reasoner", choices=["batch", "agentic"], default="batch",
-                        help="Stage 3: 'batch' all questions in one prompt (B0..D1), 'agentic' one question at a time with tools")
+    parser.add_argument("--reasoner", choices=["batch", "agentic", "hybrid"], default="batch",
+                        help="Stage 3: 'batch' all questions in one prompt (B0..D1), 'agentic' one question at a time "
+                             "with tools, 'hybrid' batch first and the tool-using agent for 'not found' answers and judge retries")
     parser.add_argument("--reasoner-tool-budget", type=int, default=4, help="Max tool calls per question (agentic reasoner)")
     args = parser.parse_args()
 

@@ -88,3 +88,10 @@ def test_abstention_in_opening_sentence_with_justifying_citations():
 def test_qualified_negative_is_not_an_abstention():
     assert not is_abstention("The paper does not discuss threats to validity using the formal categories. "
                              "Threats are discussed informally [txt_p9_b80].")
+
+
+def test_negated_labels_are_not_predicted():
+    vocab = {"mean": ["mean"], "median": ["median"], "percentages": ["percentages", "percent"], "boxplot": ["boxplot"]}
+    q = {"answer_type": "label_set", "gold_labels": ["percentages"], "none_gold": False, "label_vocab": vocab}
+    ans = ("The paper does not report mean, median or boxplots. It uses percentages of changed items [tbl_p4_1_table_iv].")
+    assert score_label_answer(ans, q)["predicted_labels"] == ["percentages"]

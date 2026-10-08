@@ -300,6 +300,7 @@ class Stage2Evaluator:
                 cmci_details=cmci_result.get("conflict_details", []),
                 answerable=item.get("answerable") if isinstance(item.get("answerable"), bool) else None,
                 reasoner_tool_calls=item.get("tool_calls") or [],
+                reasoner_route=item.get("route"),
             ))
 
         # ----------------------------------------------------------------------

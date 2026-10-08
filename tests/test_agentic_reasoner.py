@@ -80,3 +80,38 @@ def test_document_tools(tools):
     assert any(s["number"] == "5.1" for s in secs) and not any(s["number"] == "44.1" for s in secs)
     assert tools.get_page_text(99)["exists"] is False
     assert tools.document_stats()["n_pages"] == 10
+
+
+def test_hybrid_escalates_only_not_found_answers(monkeypatch):
+    from src.stage3_reasoning import hybrid_reasoner as hr
+
+    class FakeBatch:
+        model_name = "fake/model"
+
+        def __init__(self, model_name=None):
+            pass
+
+        def run_multi_query(self, queries, manifest_path, feedback=None):
+            return {"batch_responses": [
+                {"query_id": "a", "answerable": True, "answer": "41% [tbl_p5_1_table_2]"},
+                {"query_id": "b", "answerable": False, "answer": "Not found in the document."}], "usage": {"total_tokens": 10}}
+
+    class FakeAgent:
+        def __init__(self, model_name=None, max_tool_calls=4):
+            self.calls = []
+
+        def run_multi_query(self, queries, manifest_path, feedback=None):
+            self.calls.append(([q["query_id"] for q in queries], feedback))
+            return {"batch_responses": [{"query_id": q["query_id"], "answerable": True, "answer": "28 times"}
+                                        for q in queries], "usage": {"total_tokens": 5}}
+
+    monkeypatch.setattr(hr, "ReasoningAgent", FakeBatch)
+    monkeypatch.setattr(hr, "AgenticReasoner", FakeAgent)
+    h = hr.HybridReasoner()
+    qs = [{"query_id": "a", "question": "?"}, {"query_id": "b", "question": "?"}]
+    out = h.run_multi_query(qs, "m.json")
+    assert h.agent.calls == [(["b"], None)]
+    assert [r["route"] for r in out["batch_responses"]] == ["batch", "escalated"]
+    assert out["batch_responses"][1]["answer"] == "28 times" and out["usage"]["total_tokens"] == 15
+    retry = h.run_multi_query([qs[0]], "m.json", feedback={"feedback_for_agent": "- [a] fix"})
+    assert retry["batch_responses"][0]["route"] == "retry"
