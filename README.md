@@ -101,9 +101,10 @@ One shared pipeline core (`src/pipeline_core.py`) runs the same stages for the C
 ├── ui/
 │   ├── app.py                      # Streamlit entry point and overview
 │   └── pages/                      # 1 upload · 2 pipeline · 3 dashboard · 4 evidence ·
-│                                   # 5 comparison · 6 query bank · 7 CMCI labeling
+│                                   # 5 comparison · 6 query bank
 ├── experiments/cmci_validation/    # CMCI validation: controlled cases, real-data review, injected conflicts
 ├── experiments/judge_validation/   # Judge validation with planted errors (catch rate, false alarms, cost)
+├── experiments/labeling/           # Human labelling tools (CMCI conflicts, judge verdicts), separate from the UI
 ├── data/
 │   ├── benchmark_queries.json      # General questions and per-paper custom questions
 │   ├── benchmark_queries_vectara.json # Vectara open_ragbench questions with gold answers
@@ -227,7 +228,10 @@ streamlit run ui/app.py
 * **Dashboard / Comparison:** per-run and cross-run results.
 * **Evidence:** extracted tables, figure crops (or chart data for native Word charts) and text blocks.
 * **Query Bank:** general, dataset and custom questions.
-* **CMCI Labeling:** human labels for CMCI validation (real conflict / not a conflict / can't tell); the system's verdict stays hidden until you have labelled.
+
+The human labelling tools used to validate CMCI and the judge are not part of the UI; they run on their own:
+`streamlit run experiments/labeling/cmci_labeling.py` and `streamlit run experiments/labeling/judge_labeling.py`
+(the system's verdict stays hidden until an item is labelled; labels are appended to the review folder's `labels.jsonl`).
 
 Evaluation models load on first use within a run (a few seconds on a GPU).
 
