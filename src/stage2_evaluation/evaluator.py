@@ -177,10 +177,14 @@ class Stage2Evaluator:
                 status=mod_check["status"]
             )
 
-            label_score = score_label_answer(pred_answer, q_meta) if q_meta.get("answer_type") else None
+            # The reasoner's own "answerable" decision when it gives one (roadmap 3.6), else wording
+            declared = item.get("answerable")
+            declared_abstention = (not declared) if isinstance(declared, bool) else None
+            label_score = (score_label_answer(pred_answer, q_meta, abstained=declared_abstention)
+                           if q_meta.get("answer_type") else None)
             abstained = bool(label_score and label_score["abstained"])
             if not label_score and "none_gold" in q_meta:   # datasets with unanswerable questions
-                abstained = is_abstention(pred_answer)
+                abstained = declared_abstention if declared_abstention is not None else is_abstention(pred_answer)
 
             # 3. Reference-Free Faithfulness against cited evidence
             rf_score = compute_reference_free_grounding(pred_answer, citations)
@@ -293,7 +297,9 @@ class Stage2Evaluator:
                 audit_status=q_audit_status,
                 audit_feedback=q_audit_feedback,
                 metrics=per_query_metrics,
-                cmci_details=cmci_result.get("conflict_details", [])
+                cmci_details=cmci_result.get("conflict_details", []),
+                answerable=item.get("answerable") if isinstance(item.get("answerable"), bool) else None,
+                reasoner_tool_calls=item.get("tool_calls") or [],
             ))
 
         # ----------------------------------------------------------------------

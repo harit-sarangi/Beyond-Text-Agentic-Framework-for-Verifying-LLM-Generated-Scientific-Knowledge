@@ -1,0 +1,82 @@
+"""Agentic reasoner tool loop with a scripted fake LLM (no API calls) and the document tools."""
+import json
+import os
+from types import SimpleNamespace
+
+import pytest
+
+from src.stage3_reasoning.agentic_reasoner import AgenticReasoner
+
+MANIFEST = "data/extracted_modalities/docbench_0_P19-1598/extracted_manifest.json"
+
+
+class _FakeCache:
+    def __init__(self):
+        self.d = {}
+
+    def get(self, k):
+        return self.d.get(k)
+
+    def set(self, k, v):
+        self.d[k] = v
+
+
+def _reasoner(script, budget=2):
+    """script: list of (content, [(tool_name, args)]) replies, returned in order."""
+    calls = []
+
+    def create(**payload):
+        content, tools = script[min(len(calls), len(script) - 1)]
+        calls.append(payload)
+        tcs = [SimpleNamespace(id=f"c{len(calls)}_{i}", function=SimpleNamespace(name=n, arguments=json.dumps(a)))
+               for i, (n, a) in enumerate(tools)]
+        msg = SimpleNamespace(content=content, tool_calls=tcs or None)
+        return SimpleNamespace(usage=None, choices=[SimpleNamespace(message=msg, finish_reason="stop")])
+
+    r = AgenticReasoner(model_name="fake/model", max_tool_calls=budget, client=SimpleNamespace(
+        chat=SimpleNamespace(completions=SimpleNamespace(create=create))))
+    r.cache = _FakeCache()
+    return r, calls
+
+
+@pytest.fixture
+def tools():
+    if not os.path.exists(MANIFEST):
+        pytest.skip("DocBench extraction not available")
+    from src.stage3_reasoning.document_tools import DocumentTools
+    return DocumentTools(MANIFEST)
+
+
+def test_tool_call_then_answer(tools):
+    final = json.dumps({"reasoning_trajectory": "counted", "answerable": True,
+                        "answer": "WikiText-2 occurs 28 times (count over the full text)."})
+    r, calls = _reasoner([("", [("count_term", {"term": "WikiText-2"})]), (final, [])])
+    out = r.answer_question({"query_id": "q1", "question": "How often is WikiText-2 mentioned?"}, "ctx", tools)
+    assert out["answerable"] is True and "28" in out["answer"]
+    assert out["tool_calls"][0]["tool"] == "count_term" and out["tool_calls"][0]["summary"]["count"] == 28
+    tool_msg = [m for m in calls[1]["messages"] if m["role"] == "tool"][0]
+    assert json.loads(tool_msg["content"])["count"] == 28
+
+
+def test_tool_budget_is_enforced(tools):
+    final = json.dumps({"reasoning_trajectory": "", "answerable": False, "answer": "Not found in the document."})
+    script = [("", [("list_sections", {})])] * 3 + [(final, [])]
+    r, calls = _reasoner(script, budget=2)
+    out = r.answer_question({"query_id": "q2", "question": "What is in Section 9.9?"}, "ctx", tools)
+    assert len(out["tool_calls"]) == 2                    # third request refused
+    assert "tools" not in calls[2]                         # no tools offered once the budget is used
+    assert out["answerable"] is False
+
+
+def test_no_json_keeps_text_and_flags_error(tools):
+    r, _ = _reasoner([("plain text answer [txt_p1_b1]", [])])
+    out = r.answer_question({"query_id": "q3", "question": "?"}, "ctx", tools)
+    assert out["error"] == "no JSON answer" and out["answer"].startswith("plain text")
+
+
+def test_document_tools(tools):
+    assert tools.count_term("WikiText-2")["count"] == 28
+    secs = tools.list_sections()["sections"]
+    assert any(s["number"] == "5.1" for s in secs) and not any(s["number"] == "44.1" for s in secs)
+    assert tools.get_page_text(99)["exists"] is False
+    assert tools.document_stats()["n_pages"] == 10

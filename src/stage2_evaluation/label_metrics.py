@@ -67,12 +67,15 @@ def extract_labels(answer: str, vocab: dict) -> list:
     return kept
 
 
-def score_label_answer(answer: str, q_meta: dict) -> dict:
-    """Per-query scores for label / label_set / text_list questions (all values 0-1)."""
+def score_label_answer(answer: str, q_meta: dict, abstained: bool = None) -> dict:
+    """Per-query scores for label / label_set / text_list questions (all values 0-1).
+    `abstained`: the reasoner's own decision (answerable == False) when it gives one; otherwise
+    detected from the wording."""
     atype = q_meta.get("answer_type")
     gold = list(q_meta.get("gold_labels") or [])
     none_gold = bool(q_meta.get("none_gold"))
-    abstained = is_abstention(answer)
+    if abstained is None:
+        abstained = is_abstention(answer)
     out = {"answer_type": atype, "abstained": abstained, "none_gold": none_gold, "predicted_labels": []}
 
     if none_gold or abstained:
