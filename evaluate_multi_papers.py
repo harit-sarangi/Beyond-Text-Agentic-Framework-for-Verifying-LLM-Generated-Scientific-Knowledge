@@ -48,7 +48,7 @@ def load_queries(
             print(f"⚠️ Error reading {vectara_query_file}: {e}")
 
     # 2b. Dataset question banks produced by adapters (e.g. ORKG EMPIRE), {doc_id: [query, ...]}
-    for bank_file in ("data/benchmark_queries_orkg.json",):
+    for bank_file in ("data/benchmark_queries_orkg.json", "data/benchmark_queries_docbench.json"):
         if os.path.exists(bank_file):
             try:
                 with open(bank_file, "r", encoding="utf-8") as f:

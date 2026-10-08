@@ -3,7 +3,7 @@ import json
 import logging
 from datetime import datetime
 from src.stage2_evaluation.grounder import SpatialGrounder
-from src.stage2_evaluation.label_metrics import score_label_answer
+from src.stage2_evaluation.label_metrics import is_abstention, score_label_answer
 from src.stage2_evaluation.evaluation_metrics import (
     run_track_1_em,
     run_track_2_token_f1,
@@ -53,6 +53,14 @@ class Stage2Evaluator:
                 except Exception as e:
                     logger.warning("CMCI adjudicator unavailable (%s); using NLI-only CMCI v2", e)
         self.cmci_adjudicator = cmci_adjudicator
+        self._answer_judge = None   # created on first question that asks for it (DocBench)
+
+    @property
+    def answer_judge(self):
+        if self._answer_judge is None:
+            from src.stage2_evaluation.answer_judge import AnswerCorrectnessJudge
+            self._answer_judge = AnswerCorrectnessJudge()
+        return self._answer_judge
 
     def evaluate_document(
         self,
@@ -89,6 +97,7 @@ class Stage2Evaluator:
         # Label-type questions (e.g. ORKG): label scores per query; abstentions ("Not found in the
         # paper.") are excluded from reference-free averages (nothing to ground)
         label_rows = []
+        judge_rows = []       # LLM correctness vs the gold answer (questions with judge_correctness)
 
         meta_map = {q["query_id"]: q for q in query_metadata}
         audit_by_query = {}
@@ -170,6 +179,8 @@ class Stage2Evaluator:
 
             label_score = score_label_answer(pred_answer, q_meta) if q_meta.get("answer_type") else None
             abstained = bool(label_score and label_score["abstained"])
+            if not label_score and "none_gold" in q_meta:   # datasets with unanswerable questions
+                abstained = is_abstention(pred_answer)
 
             # 3. Reference-Free Faithfulness against cited evidence
             rf_score = compute_reference_free_grounding(pred_answer, citations)
@@ -227,6 +238,16 @@ class Stage2Evaluator:
                     "predicted_labels": ", ".join(label_score["predicted_labels"]) or "-",
                 })
                 label_rows.append({**label_score, "question_key": q_meta.get("question_key", q_meta.get("answer_type"))})
+            if q_meta.get("judge_correctness") and gold_ans:
+                verdict = self.answer_judge.judge(q_text, gold_ans, pred_answer)
+                per_query_metrics.update({
+                    "answer_correct": {True: "YES", False: "NO"}.get(verdict.get("correct"), "JUDGE_ERROR"),
+                    "answer_judge_reasoning": verdict.get("reasoning") or verdict.get("error", ""),
+                    "abstention": "YES" if abstained else "NO",
+                    "gold_is_none": "YES" if q_meta.get("none_gold") else "NO",
+                })
+                judge_rows.append({"type": q_meta.get("docbench_type", "all"), "correct": verdict.get("correct"),
+                                   "abstained": abstained, "none_gold": bool(q_meta.get("none_gold"))})
 
             q_cost_info = cost_breakdown.get("by_query", {}).get(q_id, {})
             if q_cost_info:
@@ -346,6 +367,29 @@ class Stage2Evaluator:
                          "semantic F1 (text lists), 1/0 for abstentions vs a 'not in the paper' gold."),
             }
 
+        answer_eval = None
+        if judge_rows:
+            judged = [r for r in judge_rows if r["correct"] is not None]
+
+            def _acc(rows):
+                return {"n": len(rows), "accuracy": round(sum(r["correct"] for r in rows) / len(rows) * 100, 2) if rows else None}
+            by_type = {}
+            for r in judged:
+                by_type.setdefault(r["type"], []).append(r)
+            none_gold = [r for r in judge_rows if r["none_gold"]]
+            abst = [r for r in judge_rows if r["abstained"]]
+            answer_eval = {
+                **_acc(judged),
+                "judge_errors": len(judge_rows) - len(judged),
+                "by_type": {k: _acc(v) for k, v in sorted(by_type.items())},
+                "abstentions": len(abst),
+                "gold_none": len(none_gold),
+                "abstention_precision": round(sum(1 for r in abst if r["none_gold"]) / len(abst) * 100, 2) if abst else None,
+                "abstention_recall": round(sum(1 for r in none_gold if r["abstained"]) / len(none_gold) * 100, 2) if none_gold else None,
+                "judge_model": self.answer_judge.model_name,
+                "note": "LLM judge vs the gold answer (Doc-Agent DocBench prompt); citations removed before judging.",
+            }
+
         eval_summary = {
             "doc_id": doc_id,
             "mode": "REFERENCE_BASED" if has_refs else "REFERENCE_FREE_EXPLORATION",
@@ -365,6 +409,7 @@ class Stage2Evaluator:
             },
             "reference_based_evaluation": ref_based,
             **({"label_evaluation": label_eval} if label_eval else {}),
+            **({"answer_correctness": answer_eval} if answer_eval else {}),
             "modality_verification": {
                 "accuracy_rate": round(mod_acc, 2),          # lenient: any expected modality cited
                 "strict_coverage_rate": round(mod_cov, 2),   # strict: all expected modalities cited

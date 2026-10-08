@@ -70,6 +70,11 @@ class EvaluationConfig:
     cmci_judge_model: str = field(
         default_factory=lambda: os.getenv("CMCI_JUDGE_MODEL") or os.getenv("AUDITOR_LLM_MODEL", "google/gemini-3.8-flash")
     )
+    # Reference-based correctness judge for datasets scored by an LLM (DocBench). gpt-4o matches
+    # the judge of the Doc-Agent DocBench baseline, so accuracies are comparable.
+    answer_judge_model: str = field(
+        default_factory=lambda: os.getenv("ANSWER_JUDGE_MODEL", "openai/gpt-4o")
+    )
 
 @dataclass
 class FrameworkConfig:

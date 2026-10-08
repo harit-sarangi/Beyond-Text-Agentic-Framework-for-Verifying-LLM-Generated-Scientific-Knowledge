@@ -336,6 +336,17 @@ class TableExtractor:
     @staticmethod
     def _extract_at_caption(page, cap_block) -> Optional[dict]:
         """Booktabs/unruled table next to a caption: {"df", "bbox" (page coords), "method"} or None."""
+        cands = TableExtractor._region_candidates(page, cap_block)
+        if not cands:
+            return None
+        best = max(cands, key=lambda c: c["pref"])
+        return {"df": best["df"], "bbox": best["bbox"], "method": best["method"]}
+
+    @staticmethod
+    def _region_candidates(page, cap_block) -> list:
+        """All booktabs/unruled table regions next to a caption (below and above), each with
+        "df", "bbox" (page coords), "method", "gap" (caption to nearest table word, reading frame)
+        and "pref" (the single-caption preference: rule-bounded, closest, below)."""
         d = TableExtractor._text_direction(page)
         blocks_frame = [(TableExtractor._to_frame(b[:4], d, page), b[4].strip())
                         for b in page.get_text("blocks", sort=True) if b[6] == 0 and b[4].strip()]
@@ -365,12 +376,15 @@ class TableExtractor:
                 continue
             bbox = fitz.Rect(min(u[0] for u in used), min(u[1] for u in used),
                              max(u[2] for u in used), max(u[3] for u in used))
-            # Prefer a rule-bounded region, then the one closest to the caption, then "below"
-            candidates.append(((ruled, -region["gap"], direction == "below"), df, bbox, ruled))
-        if not candidates:
-            return None
-        _, df, bbox, ruled = max(candidates, key=lambda c: c[0])
-        return {"df": df, "bbox": bbox, "method": "rule_region" if ruled else "text_region"}
+            content_gap = (min(w[1] for w in words) - cap_frame[3] if direction == "below"
+                           else cap_frame[1] - max(w[3] for w in words))
+            candidates.append({
+                "df": df, "bbox": bbox, "method": "rule_region" if ruled else "text_region",
+                "gap": max(0.0, content_gap),
+                # Prefer a rule-bounded region, then the one closest to the caption, then "below"
+                "pref": (ruled, -region["gap"], direction == "below"),
+            })
+        return candidates
 
     @staticmethod
     def _unique_headers(columns) -> list:
@@ -503,12 +517,8 @@ class TableExtractor:
 
         for page_idx in range(len(doc)):
             page = doc[page_idx]
-            blocks = page.get_text("blocks", sort=True)
-            page_table_count = 0
-            detected = None  # lazily computed: find_tables is comparatively slow
-            used_detected = set()
-
-            for block in blocks:
+            captions = []
+            for block in page.get_text("blocks", sort=True):
                 if len(block) >= 7 and block[6] == 0:
                     text = block[4].strip()
                     match = table_caption_pattern.match(text)
@@ -518,47 +528,116 @@ class TableExtractor:
                     # only punctuation follows the label and it ends with a full stop.
                     if not text[match.end():].strip(" .:|-–—\n") and text.endswith("."):
                         continue
-
                     # "Table -1-" -> "table_1", "TABLE II" -> "table_ii", "Table 3.4.1." -> "table_3_4_1"
-                    table_label = re.sub(r"[\s.\-–—]+", "_", match.group(1)).strip("_").lower()
-                    cap_bbox = tuple(block[:4])
-                    caption_text = " ".join(text.split())
+                    captions.append({"block": block, "bbox": tuple(block[:4]), "text": " ".join(text.split()),
+                                     "label": re.sub(r"[\s.\-–—]+", "_", match.group(1)).strip("_").lower()})
+            if not captions:
+                continue
 
-                    # 1) Fully ruled table found by the line-based detector
-                    if detected is None:
-                        detected = TableExtractor._find_tables_on_page(page)
-                    det_idx = TableExtractor._match_detected_table(cap_bbox, detected, used_detected)
-                    if det_idx is not None:
-                        try:
-                            det_df = TableExtractor._detected_table_to_df(detected[det_idx])
-                        except Exception:
-                            det_df = None
-                        if det_df is not None and (len(det_df) < 2 or det_df.attrs.get("multiline_ratio", 0) > 0.3):
-                            # Rows merged into stacked cells: the region parser usually recovers them
-                            try:
-                                alt = TableExtractor._extract_at_caption(page, block)
-                            except Exception:
-                                alt = None
-                            if alt is not None and len(alt["df"]) > len(det_df):
-                                det_df = None
-                        if det_df is not None and len(det_df) >= 1 and det_df.shape[1] >= 2:
-                            used_detected.add(det_idx)
-                            page_table_count += 1
-                            extracted_tables.append(TableExtractor._save_table(
-                                det_df, page, page_idx, page_table_count, table_label, caption_text,
-                                fitz.Rect(detected[det_idx].bbox), cap_bbox, output_dir, method="find_tables"))
-                            continue
+            candidates = TableExtractor._page_candidates(page, captions)
+            chosen = TableExtractor._assign_tables(captions, candidates)
 
-                    # 2) Booktabs / unruled table: rule- or prose-bounded region
-                    try:
-                        found = TableExtractor._extract_at_caption(page, block)
-                    except Exception:
-                        found = None
-                    if found is not None:
-                        page_table_count += 1
-                        extracted_tables.append(TableExtractor._save_table(
-                            found["df"], page, page_idx, page_table_count, table_label, caption_text,
-                            found["bbox"], cap_bbox, output_dir, method=found["method"]))
+            page_table_count = 0
+            for ci, cap in enumerate(captions):
+                c = chosen.get(ci)
+                if c is None:
+                    continue
+                page_table_count += 1
+                extracted_tables.append(TableExtractor._save_table(
+                    c["df"], page, page_idx, page_table_count, cap["label"], cap["text"],
+                    fitz.Rect(c["rect"]), cap["bbox"], output_dir, method=c["method"]))
 
         doc.close()
         return extracted_tables
+
+    @staticmethod
+    def _assign_tables(captions: list, candidates: list) -> dict:
+        """Caption index -> chosen candidate.
+
+        Each caption first takes its own preferred table: a line-detected table not yet taken
+        (directly below preferred, else above), otherwise the preferred rule-/prose-bounded
+        region. When two captions end up with the same table (two tables between two captions,
+        e.g. ACL captions below their tables), the captions involved are re-matched by distance,
+        closest pair first, so each table goes to the caption it is nearest to (F57).
+        """
+        by_cap = {}
+        for c in candidates:
+            by_cap.setdefault(c["cap"], []).append(c)
+        chosen, used_det = {}, set()
+        for ci in range(len(captions)):
+            cands = by_cap.get(ci, [])
+            det = [c for c in cands if c["method"] == "find_tables" and c["rect"] not in used_det]
+            pick = min(det, key=lambda c: c["gap"] if c["below"] else c["gap"] + 1000) if det else None
+            if pick is not None and pick["valid"]:
+                used_det.add(pick["rect"])
+            else:  # no adjacent detected table, or it is unusable: the region parser's table
+                regions = [c for c in cands if c["method"] != "find_tables"]
+                pick = max(regions, key=lambda c: c["pref"]) if regions else None
+            if pick is not None:
+                chosen[ci] = pick
+
+        clash = {a for a in chosen for b in chosen
+                 if a != b and TableExtractor._overlap_share(chosen[a]["rect"], chosen[b]["rect"]) > 0.5}
+        if not clash:
+            return chosen
+        taken = [c["rect"] for ci, c in chosen.items() if ci not in clash]
+        for ci in clash:
+            del chosen[ci]
+        pool = [c for c in candidates if c["cap"] in clash and c["valid"]]
+        for c in sorted(pool, key=lambda c: (c["gap"], not c["structured"], not c["below"])):
+            if c["cap"] in chosen or any(TableExtractor._overlap_share(c["rect"], r) > 0.5 for r in taken):
+                continue
+            chosen[c["cap"]] = c
+            taken.append(c["rect"])
+        return chosen
+
+    @staticmethod
+    def _overlap_share(a, b) -> float:
+        """Intersection area as a share of the smaller rectangle."""
+        ix = max(0.0, min(a[2], b[2]) - max(a[0], b[0]))
+        iy = max(0.0, min(a[3], b[3]) - max(a[1], b[1]))
+        smaller = min((a[2] - a[0]) * (a[3] - a[1]), (b[2] - b[0]) * (b[3] - b[1]))
+        return ix * iy / smaller if smaller > 0 else 0.0
+
+    @staticmethod
+    def _page_candidates(page, captions: list, max_gap: float = 60.0) -> list:
+        """Every (caption, table) pairing on a page: line-detected tables adjacent to the caption
+        and rule-/prose-bounded regions above or below it."""
+        detected = TableExtractor._find_tables_on_page(page)
+        det_dfs = {}
+        out = []
+        for ci, cap in enumerate(captions):
+            try:
+                regions = TableExtractor._region_candidates(page, cap["block"])
+            except Exception:
+                regions = []
+            best_region_rows = len(max(regions, key=lambda r: r["pref"])["df"]) if regions else 0
+            cx0, cy0, cx1, cy1 = cap["bbox"]
+            for ti, t in enumerate(detected):
+                tx0, ty0, tx1, ty1 = t.bbox
+                if min(cx1, tx1) - max(cx0, tx0) <= 0:
+                    continue
+                below, above = ty0 - cy1, cy0 - ty1
+                if -5 <= below <= max_gap:
+                    gap, is_below = below, True
+                elif -5 <= above <= max_gap:
+                    gap, is_below = above, False
+                else:
+                    continue
+                if ti not in det_dfs:
+                    try:
+                        det_dfs[ti] = TableExtractor._detected_table_to_df(t)
+                    except Exception:
+                        det_dfs[ti] = None
+                df = det_dfs[ti]
+                valid = df is not None and len(df) >= 1 and df.shape[1] >= 2
+                # Rows merged into stacked cells: the region parser usually recovers them
+                if valid and (len(df) < 2 or df.attrs.get("multiline_ratio", 0) > 0.3) and best_region_rows > len(df):
+                    valid = False
+                out.append({"cap": ci, "df": df, "rect": tuple(t.bbox), "method": "find_tables", "valid": valid,
+                            "structured": True, "gap": max(0.0, gap), "below": is_below})
+            for r in regions:
+                out.append({"cap": ci, "df": r["df"], "rect": tuple(r["bbox"]), "method": r["method"],
+                            "structured": r["method"] == "rule_region", "gap": r["gap"], "valid": True,
+                            "below": r["pref"][2], "pref": r["pref"]})
+        return out

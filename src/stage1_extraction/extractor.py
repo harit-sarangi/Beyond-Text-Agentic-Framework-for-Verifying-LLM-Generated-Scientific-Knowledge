@@ -10,7 +10,7 @@ from .image_extractor import ImageExtractor
 from .docx_extractor import DocxExtractor
 
 # Bumped whenever extraction logic changes, so manifests from older logic are recognisable
-EXTRACTOR_VERSION = "2026-10-06.2"
+EXTRACTOR_VERSION = "2026-10-08.1"  # F57: one table per caption on multi-table pages
 
 class ModalityExtractorEngine:
     """Main Orchestrator for Stage 1: Modality Extraction."""

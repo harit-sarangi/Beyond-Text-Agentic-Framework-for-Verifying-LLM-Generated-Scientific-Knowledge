@@ -75,3 +75,16 @@ def test_labels_inside_quoted_evidence_are_ignored():
     ans = ("External validity: 'The loPo strategy was selected to showcase the generalizability of NoRBERT' "
            "[txt_p8_b109]; the paper's authors discuss it further.")
     assert score_label_answer(ans, q)["predicted_labels"] == ["external validity"]
+
+
+def test_abstention_in_opening_sentence_with_justifying_citations():
+    assert is_abstention("Section 3.6 is not present in the provided evidence. The retrieved subsections "
+                         "cover 3.1 Background [txt_p2_b26] and 3.2 [txt_p4_b57].")
+    assert is_abstention("The provided document evidence does not contain a reported score for this model. "
+                         "Only BERT_BASE (65.1) is given [tbl_p8_1_table_2].")
+    assert not is_abstention("Human accuracy is 88.9 [txt_p8_b90]. It is not reported per split.")
+
+
+def test_qualified_negative_is_not_an_abstention():
+    assert not is_abstention("The paper does not discuss threats to validity using the formal categories. "
+                             "Threats are discussed informally [txt_p9_b80].")

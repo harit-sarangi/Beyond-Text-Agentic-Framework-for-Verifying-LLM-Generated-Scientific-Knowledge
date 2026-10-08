@@ -14,6 +14,12 @@ _ABSTAIN_RE = re.compile(
     r"data\s+analysis|analysis\s+methods?)\b"
     r"|\bdoes\s+not\s+(?:state|report|mention|discuss|contain|include|describe)\b",
     re.IGNORECASE)
+# Opening sentence saying the asked item is absent from the document (narrower than _ABSTAIN_RE:
+# "does not discuss X using the formal categories" is an answer, not an abstention)
+_ABSENT_RE = re.compile(
+    r"\bnot\s+(?:present|found|reported|mentioned|given|provided|available|included|stated)\s+in\b"
+    r"|\bdoes\s+not\s+(?:contain|include|have|report)\b|\bno\s+(?:information|mention|such)\b",
+    re.IGNORECASE)
 _CITATION_RE = re.compile(r"\[[^\]]*(?:tbl_|img_|txt_|docx_txt_)[^\]]*\]")
 _QUOTE_RE = re.compile(r"(?:(?<=[\s:(])|^)['\"“‘][^'\"”’]{3,}?['\"”’]")
 
@@ -25,6 +31,11 @@ def is_abstention(answer: str) -> bool:
     if not text:
         return True
     if text.lower().startswith("not found in the paper"):
+        return True
+    # "Section 3.6 is not present in the provided evidence. The retrieved sections cover ... [txt_..]":
+    # the opening sentence abstains without citing anything; what follows only justifies it.
+    first = re.split(r"(?<=[.!?])\s+", text, maxsplit=1)[0]
+    if _ABSENT_RE.search(first) and not _CITATION_RE.search(first) and len(first.split()) <= 40:
         return True
     return bool(_ABSTAIN_RE.search(text)) and not _CITATION_RE.search(text) and len(text.split()) <= 60
 
