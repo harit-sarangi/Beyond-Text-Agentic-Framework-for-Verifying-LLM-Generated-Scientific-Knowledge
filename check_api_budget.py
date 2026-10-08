@@ -22,6 +22,20 @@ def key_status() -> dict:
     return json.load(urllib.request.urlopen(req, timeout=20)).get("data", {})
 
 
+def next_reset(kind: str):
+    """OpenRouter resets key limits at midnight UTC; weeks run Monday to Sunday (API docs)."""
+    from datetime import datetime, timedelta, timezone
+    now = datetime.now(timezone.utc)
+    midnight = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    if kind == "daily":
+        return midnight + timedelta(days=1)
+    if kind == "weekly":
+        return midnight + timedelta(days=7 - now.weekday())
+    if kind == "monthly":
+        return (midnight.replace(day=1) + timedelta(days=32)).replace(day=1)
+    return None
+
+
 def main():
     try:
         d = key_status()
@@ -34,8 +48,12 @@ def main():
     print(f"Spent today:      ${d.get('usage_daily', 0):.2f}")
     print(f"Spent this week:  ${d.get('usage_weekly', 0):.2f}")
     print(f"Spent this month: ${d.get('usage_monthly', 0):.2f}")
+    reset = next_reset(d.get("limit_reset") or "")
+    if reset:
+        local = reset.astimezone()
+        print(f"Next reset:       {reset:%a %Y-%m-%d %H:%M} UTC  (= {local:%a %Y-%m-%d %H:%M} local time)")
     if left is not None and left <= 0:
-        print("\nThe limit is used up: API calls fail until it resets or the key owner raises it.")
+        print("\nThe limit is used up: API calls fail until the next reset or until the key owner raises it.")
 
 
 if __name__ == "__main__":
