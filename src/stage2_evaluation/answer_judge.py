@@ -90,5 +90,7 @@ class AnswerCorrectnessJudge:
             self.cache.set(key, json.dumps(result))
             return result
         except Exception as e:
+            from src.utils.llm_client import raise_if_fatal
+            raise_if_fatal(e)
             # Not cached, so a later run retries
             return {"correct": None, "error": str(e), "model": self.model_name}

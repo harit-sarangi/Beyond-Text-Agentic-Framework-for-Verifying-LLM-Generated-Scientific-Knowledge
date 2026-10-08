@@ -172,6 +172,8 @@ def run_document(
             log(f"  Attempt {attempt}: audit FAILED ({len(failed_ids) or 'all'} answer(s)), "
                 f"feeding critique back to the reasoner")
         except Exception as e:
+            from src.utils.llm_client import raise_if_fatal
+            raise_if_fatal(e)   # key/credit problems stop the run (F60)
             result.error = str(e)
             log(f"  Attempt {attempt} error: {e}")
             if attempt < attempts_allowed:
@@ -197,6 +199,8 @@ def run_document(
                 },
             )
         except Exception as e:
+            from src.utils.llm_client import raise_if_fatal
+            raise_if_fatal(e)
             result.error = f"Stage 2 evaluation failed: {e}"
             log(f"  {result.error}")
     elif result.status != "STOPPED" and result.error is None:

@@ -261,18 +261,27 @@ def run_benchmark(
         doc_queries = resolve_doc_queries(doc_id, query_bank, universal_queries, include_universal_with_benchmark=include_universal)
         print(f"  🔍 Evaluating {len(doc_queries)} queries in consolidated batch mode (audit={audit_mode})...")
 
-        run = run_document(
-            doc_id=doc_id,
-            manifest_path=manifest_path,
-            queries=doc_queries,
-            reasoning_agent=reasoning_agent,
-            evaluator=stage2_evaluator,
-            auditor=auditor,
-            audit_mode=audit_mode,
-            max_retries=max_retries,
-            models_used={"reasoning_model": reasoning_agent.model_name,
-                         "auditor_model": auditor.model_name if audit_mode != "none" else None},
-        )
+        from src.utils.llm_client import FatalAPIError
+        try:
+            run = run_document(
+                doc_id=doc_id,
+                manifest_path=manifest_path,
+                queries=doc_queries,
+                reasoning_agent=reasoning_agent,
+                evaluator=stage2_evaluator,
+                auditor=auditor,
+                audit_mode=audit_mode,
+                max_retries=max_retries,
+                models_used={"reasoning_model": reasoning_agent.model_name,
+                             "auditor_model": auditor.model_name if audit_mode != "none" else None},
+            )
+        except FatalAPIError as e:
+            # No further API call can succeed: stop instead of writing a misleading report (F60)
+            print(f"\n  STOPPED at {doc_id}: {e}\n  Fix the API key / spending limit and re-run; finished papers are cached.")
+            run_config_data.update({"stopped": str(e)[:300], "stopped_at_doc": doc_id})
+            with open(os.path.join(stage2_eval_dir, "run_config.json"), "w", encoding="utf-8") as f_rc:
+                json.dump(run_config_data, f_rc, indent=2)
+            raise SystemExit(2)
         stage2_summary = run.summary
         final_status = run.status
         if run.error:

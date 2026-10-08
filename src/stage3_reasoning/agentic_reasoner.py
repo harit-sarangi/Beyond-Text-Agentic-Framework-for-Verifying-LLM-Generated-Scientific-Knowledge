@@ -226,6 +226,8 @@ class AgenticReasoner:
             try:
                 return self.answer_question(q, contexts[qid], tools, self._feedback_for(feedback, qid))
             except Exception as e:
+                from src.utils.llm_client import raise_if_fatal
+                raise_if_fatal(e)
                 return {"query_id": qid, "reasoning_trajectory": "", "answerable": None, "answer": "",
                         "tool_calls": [], "error": str(e)}
 

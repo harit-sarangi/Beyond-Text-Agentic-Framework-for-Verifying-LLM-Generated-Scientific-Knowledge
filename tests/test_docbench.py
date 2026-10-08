@@ -89,3 +89,27 @@ def test_bibliography_questions_are_out_of_scope():
         "What is the last reference mentioned in the paper?", "How many references are cited in the paper?",
         "How many pages does the paper have, excluding references and appendix?")]
     assert [q["out_of_scope"] for q in build_queries(1, "W18-4401", qa)] == ["needs_bibliography"] * 2 + [None]
+
+
+def test_key_limit_stops_instead_of_judge_error():
+    import pytest
+    from src.utils.llm_client import FatalAPIError
+
+    class KeyLimit(Exception):
+        status_code = 403
+
+        def __str__(self):
+            return "Error code: 403 - Key limit exceeded (weekly limit)"
+
+    def create(**payload):
+        raise KeyLimit()
+    j = AnswerCorrectnessJudge(model_name="fake", client=SimpleNamespace(
+        chat=SimpleNamespace(completions=SimpleNamespace(create=create))))
+    j.cache = _FakeCache()
+    with pytest.raises(FatalAPIError):
+        j.judge("q", "a", "b")
+
+
+def test_ordinary_errors_are_not_fatal():
+    from src.utils.llm_client import raise_if_fatal
+    raise_if_fatal(TimeoutError("read timed out"))   # no exception: retried / reported as before

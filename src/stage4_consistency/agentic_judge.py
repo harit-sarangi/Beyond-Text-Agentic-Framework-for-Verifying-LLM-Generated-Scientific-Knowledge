@@ -255,6 +255,8 @@ class AgenticJudge:
             try:
                 return self.judge_answer(qid, questions.get(qid, ""), r.get("answer", ""), tools, claims[qid])
             except Exception as e:
+                from src.utils.llm_client import raise_if_fatal
+                raise_if_fatal(e)
                 return {"query_id": qid, "status": "JUDGE_ERROR", "issues": [], "error": str(e),
                         "tool_report": [], "tool_calls": []}
 
