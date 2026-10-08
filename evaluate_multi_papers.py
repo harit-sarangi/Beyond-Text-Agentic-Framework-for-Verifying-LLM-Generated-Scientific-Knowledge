@@ -129,6 +129,7 @@ def run_benchmark(
     include_universal: bool = False,
     reasoner_mode: str = "batch",
     reasoner_tool_budget: int = 4,
+    judge_tool_budget: int = 4,
 ):
     # If dynamic Vectara count requested, download papers and export queries automatically
     if vectara_sample > 0:
@@ -183,7 +184,7 @@ def run_benchmark(
         reasoning_agent = ReasoningAgent()
     if audit_mode == "agentic":
         from src.stage4_consistency.agentic_judge import AgenticJudge
-        auditor = AgenticJudge()
+        auditor = AgenticJudge(max_tool_calls=judge_tool_budget)
     else:
         auditor = ConsistencyAuditor()
     extractor = ModalityExtractorEngine()
@@ -208,6 +209,7 @@ def run_benchmark(
         "audit_mode": audit_mode,
         "reasoner_mode": reasoner_mode,
         "reasoner_tool_budget": reasoner_tool_budget if reasoner_mode in ("agentic", "hybrid") else None,
+        "judge_tool_budget": judge_tool_budget if audit_mode == "agentic" else None,
         "verbalize_figures": verbalize_figures,
         "include_universal_with_benchmark": include_universal,
         "total_files": len(files_to_test),
@@ -432,6 +434,8 @@ if __name__ == "__main__":
                         help="Stage 3: 'batch' all questions in one prompt (B0..D1), 'agentic' one question at a time "
                              "with tools, 'hybrid' batch first and the tool-using agent for 'not found' answers and judge retries")
     parser.add_argument("--reasoner-tool-budget", type=int, default=4, help="Max tool calls per question (agentic reasoner)")
+    parser.add_argument("--judge-tool-budget", type=int, default=4,
+                        help="Max search/get calls per answer for the agentic judge (4 = validated v1; 0 = exact checks only, ~65%% cheaper)")
     args = parser.parse_args()
 
     run_benchmark(
@@ -446,4 +450,5 @@ if __name__ == "__main__":
         include_universal=args.include_universal,
         reasoner_mode=args.reasoner,
         reasoner_tool_budget=args.reasoner_tool_budget,
+        judge_tool_budget=args.judge_tool_budget,
     )

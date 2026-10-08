@@ -150,7 +150,11 @@ class DocumentTools(EvidenceTools):
             n = len(pattern.findall(re.sub(r"-\n", "", text).replace("\n", " ")))
             if n:
                 per_page[i] = n
+        # Extracted text blocks that contain the term: citable evidence for the count
+        ids = [t["id"] for t in self.manifest.get("modalities", {}).get("text", [])
+               if pattern.search(t.get("content", ""))]
         return {"term": term, "count": sum(per_page.values()), "per_page": per_page,
+                "evidence_ids": ids[:15], "n_blocks_with_term": len(ids),
                 "note": "Whole-word, case-insensitive, over the full PDF text (incl. captions, footnotes, references)."}
 
     def document_stats(self) -> dict:

@@ -68,13 +68,17 @@ class AgenticJudge:
     """Drop-in replacement for ConsistencyAuditor with per-answer, tool-using judgement."""
 
     def __init__(self, model_name: str = None, client=None, max_tool_calls: int = 4,
-                 workers: int = 5, max_tokens: int = 4096):
+                 workers: int = 5, max_tokens: int = 4096, skip_clean: bool = False):
+        """max_tool_calls: search/get budget per answer (4 = v1, as validated; 0 = no tools, the judge
+        still sees the exact checks). skip_clean: answers whose exact checks raise no flag at all are
+        passed without an LLM call (cost variant, roadmap 1.30)."""
         from src.utils.cost_tracker import normalize_model_name
         self.model_name = normalize_model_name(
             model_name or os.getenv("AUDITOR_LLM_MODEL") or "google/gemini-3.8-flash")
         self._client = client
         self.cache = LLMCache()
         self.max_tool_calls = max_tool_calls
+        self.skip_clean = skip_clean
         self.workers = workers
         self.max_tokens = max_tokens
 
@@ -144,15 +148,30 @@ class AgenticJudge:
                 f"CITED EVIDENCE:\n{evidence}\n\nTOOL REPORT (exact checks per claim):\n"
                 f"{json.dumps(report, ensure_ascii=False, indent=1)}")
 
+    def _system_prompt(self) -> str:
+        """v1 prompt unchanged for the validated budget of 4 (keeps cached judgements valid)."""
+        if self.max_tool_calls == 4:
+            return SYSTEM_PROMPT
+        if self.max_tool_calls == 0:
+            start = SYSTEM_PROMPT.index("You may call tools")
+            end = SYSTEM_PROMPT.index("Issue types:")
+            return (SYSTEM_PROMPT[:start] + "No tools are available: decide from the cited evidence and the tool report.\n\n"
+                    + SYSTEM_PROMPT[end:])
+        return SYSTEM_PROMPT.replace("Use at most 4 tool calls", f"Use at most {self.max_tool_calls} tool call(s)")
+
     def judge_answer(self, query_id: str, question: str, answer: str, tools: EvidenceTools,
                      claims: list = None) -> dict:
         claims = claims if claims is not None else tools.analyse_answer(answer)
-        messages = [{"role": "system", "content": SYSTEM_PROMPT},
+        if self.skip_clean and claims and not any(c.get("flags") for c in claims):
+            out = self._finalise(query_id, claims, {"status": "PASS", "issues": []}, [])
+            out["skipped_llm"] = True
+            return out
+        messages = [{"role": "system", "content": self._system_prompt()},
                     {"role": "user", "content": self._user_message(question, claims, tools)}]
         trace, tool_calls_used, verdict = [], 0, None
         final_prompts = 0
         for _ in range(self.max_tool_calls + 4):
-            allow_tools = tool_calls_used < self.max_tool_calls
+            allow_tools = tool_calls_used < self.max_tool_calls  # never True with a budget of 0
             step = self._step(messages, with_tools=allow_tools, query_id=query_id)
             if step["tool_calls"] and not allow_tools:
                 # Budget used up but the model still asks for tools: demand the verdict

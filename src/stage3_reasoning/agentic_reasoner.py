@@ -25,7 +25,9 @@ from src.utils.cost_tracker import tracker
 from src.utils.json_parser import safe_parse_llm_json
 from src.utils.llm_cache import LLMCache
 
-PROMPT_VERSION = "agentic-reasoner-v1"
+# v2 (Oct 8): concise answers, every sentence cited, tool results citable (dev: v1 answers were
+# 30-75% longer than batch answers with extra uncited detail -> lower faithfulness / citation F1)
+PROMPT_VERSION = "agentic-reasoner-v2"
 STAGE = "Stage 3 Agentic Reasoning"
 MAX_ITEM_CHARS = 3000
 MAX_TOOL_RESULT_CHARS = 6000
@@ -35,8 +37,9 @@ SYSTEM_PROMPT = (
     "extracted evidence (text blocks, tables, figure descriptions), each with an evidence ID.\n\n"
     "RULES:\n"
     "1. NUMERIC ACCURACY: copy numbers, standard deviations and headers exactly as printed.\n"
-    "2. PROVENANCE TAGS: tag every factual claim with the evidence IDs it comes from, e.g. [tbl_p5_1_table_2], "
-    "[txt_p2_b12], [img_p3_1_figure_1]. Only cite IDs you have seen in the evidence or in tool results.\n"
+    "2. PROVENANCE TAGS: every sentence of the answer ends with the evidence IDs that state it, e.g. [tbl_p5_1_table_2], "
+    "[txt_p2_b12], [img_p3_1_figure_1]. Only cite IDs you have seen in the evidence or in tool results; a sentence "
+    "you cannot cite does not belong in the answer.\n"
     "3. TOOLS: the evidence below is a selection. If it is not enough, call tools:\n"
     "   - search_evidence(query) / get_evidence(evidence_id): more evidence from the document\n"
     "   - get_page_text(page): a page's text blocks (questions about a given page)\n"
@@ -44,8 +47,10 @@ SYSTEM_PROMPT = (
     "   - count_term(term): how often a word occurs (counting questions)\n"
     "   - document_stats(): pages, words, figures, tables, first-page header blocks (title, authors, affiliations)\n"
     "   At most {budget} tool calls; call a tool only when it can change your answer. For a value computed by a "
-    "tool (a count, the number of pages or words), say so in the answer, e.g. \"(count over the full text)\".\n"
-    "4. CONCISE & FACTUAL: answer directly, without conversational fluff.\n"
+    "tool, cite the evidence IDs the tool returned (count_term and get_page_text return them); only a document-wide "
+    "total (pages, words) may stay uncited, marked e.g. \"(computed over the full text)\".\n"
+    "4. CONCISE: state the answer first, in as few words as the question needs. Add comparisons, context or "
+    "background only if the question asks for them. No conversational fluff.\n"
     + ANSWERABLE_RULE.format(n=5) +
     "6. OUTPUT: when done, respond ONLY with a JSON object:\n"
     '{{"reasoning_trajectory": "2-3 sentences: which evidence or tools you used", "answerable": true, '

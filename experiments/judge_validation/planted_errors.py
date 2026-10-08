@@ -100,21 +100,22 @@ def plant(answer: str, kind: str, tools: EvidenceTools, rnd: random.Random):
 
 
 def judge_batch(judge_name: str, judge, answers: list, manifest: str, queries: list) -> tuple:
-    """Returns ({query_id: status}, seconds, billed_usd)."""
+    """Returns ({query_id: status}, seconds, billed_usd, nominal_usd, llm_calls)."""
     tracker.reset()
     t0 = time.time()
     out = judge.audit_batch({"batch_responses": answers}, manifest, queries=queries)
     per = {p.get("query_id"): p.get("status", "PASS") for p in out.get("per_query_audit") or []}
     if not per:  # judge gave no per-answer verdicts: use the overall status
         per = {a["query_id"]: out.get("overall_status", "PASS") for a in answers}
-    return per, time.time() - t0, tracker.billed_cost_usd
+    return per, time.time() - t0, tracker.billed_cost_usd, tracker.total_cost_usd, tracker.api_calls
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--run", required=True)
     ap.add_argument("--extracted-dir", default="data/extracted_modalities")
-    ap.add_argument("--judges", nargs="+", default=["llm", "agentic"], choices=["llm", "agentic"])
+    ap.add_argument("--judges", nargs="+", default=["llm", "agentic"],
+                    choices=["llm", "agentic", "agentic_t0", "agentic_t1", "agentic_fast"])
     ap.add_argument("--max-papers", type=int, default=20)
     ap.add_argument("--seed", type=int, default=7)
     ap.add_argument("--out", default="experiments/judge_validation/results.json")
@@ -124,11 +125,14 @@ def main():
     if "llm" in args.judges:
         from src.stage4_consistency.consistency_agent import ConsistencyAuditor
         judges["llm"] = ConsistencyAuditor()
-    if "agentic" in args.judges:
-        from src.stage4_consistency.agentic_judge import AgenticJudge
-        judges["agentic"] = AgenticJudge()
+    from src.stage4_consistency.agentic_judge import AgenticJudge
+    variants = {"agentic": {}, "agentic_t0": {"max_tool_calls": 0}, "agentic_t1": {"max_tool_calls": 1},
+                "agentic_fast": {"skip_clean": True}}   # cost variants (roadmap 1.30)
+    for name, kw in variants.items():
+        if name in args.judges:
+            judges[name] = AgenticJudge(**kw)
 
-    rows, cost = [], {j: {"seconds": 0.0, "usd": 0.0} for j in judges}
+    rows, cost = [], {j: {"seconds": 0.0, "usd": 0.0, "nominal_usd": 0.0, "calls": 0} for j in judges}
     traces = sorted(glob.glob(os.path.join(args.run, "eval_*", "pipeline_trace.json")))[:args.max_papers]
     for trace_path in traces:
         trace = json.load(open(trace_path, encoding="utf-8"))
@@ -162,9 +166,11 @@ def main():
             qs = [{"query_id": a["query_id"], "question": next((q["question"] for q in queries
                    if a["query_id"].startswith(q["query_id"])), "")} for a in batch]
             for jname, judge in judges.items():
-                verdicts, secs, usd = judge_batch(jname, judge, batch, manifest, qs)
+                verdicts, secs, usd, nominal, calls = judge_batch(jname, judge, batch, manifest, qs)
                 cost[jname]["seconds"] += secs
                 cost[jname]["usd"] += usd
+                cost[jname]["nominal_usd"] += nominal
+                cost[jname]["calls"] += calls
                 for a in batch:
                     rows.append({"doc_id": doc, "query_id": a["query_id"], "kind": kinds[a["query_id"]],
                                  "batch": kind, "planted": planted[a["query_id"]],
@@ -182,6 +188,10 @@ def main():
                        "errors": sum(1 for x in r if x["verdict"] not in ("PASS", "FAIL"))}
         s["seconds"] = round(cost[jname]["seconds"], 1)
         s["billed_usd"] = round(cost[jname]["usd"], 4)
+        s["nominal_usd"] = round(cost[jname]["nominal_usd"], 4)   # as if uncached: comparable across variants
+        s["llm_calls"] = cost[jname]["calls"]
+        n_judged = sum(1 for x in rows if x["judge"] == jname)
+        s["nominal_usd_per_100_answers"] = round(cost[jname]["nominal_usd"] / max(n_judged, 1) * 100, 4)
         summary[jname] = s
     print(json.dumps(summary, indent=2))
     os.makedirs(os.path.dirname(args.out), exist_ok=True)
