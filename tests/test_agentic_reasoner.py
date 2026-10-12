@@ -115,3 +115,21 @@ def test_hybrid_escalates_only_not_found_answers(monkeypatch):
     assert out["batch_responses"][1]["answer"] == "28 times" and out["usage"]["total_tokens"] == 15
     retry = h.run_multi_query([qs[0]], "m.json", feedback={"feedback_for_agent": "- [a] fix"})
     assert retry["batch_responses"][0]["route"] == "retry"
+
+
+def test_document_tools_are_thread_safe():
+    """F61: parallel questions sharing one DocumentTools must all see the complete PDF."""
+    import threading
+    if not os.path.exists(MANIFEST):
+        pytest.skip("DocBench extraction not available")
+    from src.stage3_reasoning.document_tools import DocumentTools
+    for _ in range(5):
+        t = DocumentTools(MANIFEST)          # fresh: nothing read yet
+        results = []
+        calls = [t.document_stats, lambda: t.get_page_text(3), t.list_sections, lambda: t.count_term("WikiText-2")] * 4
+        threads = [threading.Thread(target=lambda f=f: results.append(f())) for f in calls]
+        [th.start() for th in threads]
+        [th.join() for th in threads]
+        assert all(r.get("n_pages", 10) == 10 for r in results if "n_pages" in r)
+        assert all(r["count"] == 28 for r in results if "count" in r)
+        assert len({r["n_sections"] for r in results if "n_sections" in r}) == 1

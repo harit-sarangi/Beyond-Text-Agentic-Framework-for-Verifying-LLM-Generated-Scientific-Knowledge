@@ -18,6 +18,7 @@ in the paper; extracted evidence IDs are returned wherever they exist, so answer
 import glob
 import os
 import re
+import threading
 from typing import Dict, List, Optional
 
 from src.stage4_consistency.judge_tools import JUDGE_TOOL_SPECS, EvidenceTools, run_tool as run_evidence_tool
@@ -58,22 +59,31 @@ class DocumentTools(EvidenceTools):
         self.pdf_path = _resolve_pdf(self.manifest, manifest_path)
         self._pages: Optional[List[str]] = None
         self._sections: Optional[List[dict]] = None
+        # The agentic reasoner answers a paper's questions in parallel threads that share these
+        # tools: PDF reading must finish before anyone sees the result (F61: a second thread read
+        # the half-built page list and got "0 pages / 0 words").
+        self._lock = threading.Lock()
 
-    # ------------------------------------------------------------------ PDF access (lazy)
+    # ------------------------------------------------------------------ PDF access (lazy, thread-safe)
     def _page_texts(self) -> List[str]:
-        if self._pages is None:
-            self._pages = []
-            if self.pdf_path and self.pdf_path.lower().endswith(".pdf"):
-                import fitz
-                with fitz.open(self.pdf_path) as doc:
-                    self._pages = [p.get_text() for p in doc]
-            if not self._pages:  # DOCX or missing PDF: rebuild pages from the extracted text blocks
-                by_page: Dict[int, List[str]] = {}
-                for t in self.manifest.get("modalities", {}).get("text", []):
-                    by_page.setdefault(int(t.get("page") or 1), []).append(t.get("content", ""))
-                n = max(by_page) if by_page else 0
-                self._pages = ["\n".join(by_page.get(i, [])) for i in range(1, n + 1)]
-        return self._pages
+        with self._lock:
+            if self._pages is None:
+                self._pages = self._read_pages()
+            return self._pages
+
+    def _read_pages(self) -> List[str]:
+        pages: List[str] = []
+        if self.pdf_path and self.pdf_path.lower().endswith(".pdf"):
+            import fitz
+            with fitz.open(self.pdf_path) as doc:
+                pages = [p.get_text() for p in doc]
+        if not pages:  # DOCX or missing PDF: rebuild pages from the extracted text blocks
+            by_page: Dict[int, List[str]] = {}
+            for t in self.manifest.get("modalities", {}).get("text", []):
+                by_page.setdefault(int(t.get("page") or 1), []).append(t.get("content", ""))
+            n = max(by_page) if by_page else 0
+            pages = ["\n".join(by_page.get(i, [])) for i in range(1, n + 1)]
+        return pages
 
     # ------------------------------------------------------------------ tools
     def get_page_text(self, page: int) -> dict:
@@ -93,52 +103,58 @@ class DocumentTools(EvidenceTools):
         return out
 
     def list_sections(self) -> dict:
-        if self._sections is None:
-            self._sections = []
-            if self.pdf_path and self.pdf_path.lower().endswith(".pdf"):
-                import fitz
-                with fitz.open(self.pdf_path) as doc:
-                    for pno, page in enumerate(doc, 1):
-                        raw = []     # (column, y, x, text, emphasised)
-                        sizes = {}
-                        mid = page.rect.width / 2
-                        for block in page.get_text("dict").get("blocks", []):
-                            for line in block.get("lines", []):
-                                spans = [s for s in line.get("spans", []) if s.get("text", "").strip()]
-                                for s in spans:
-                                    sizes[round(s["size"], 1)] = sizes.get(round(s["size"], 1), 0) + len(s["text"])
-                                text = " ".join(s["text"].strip() for s in spans)
-                                if spans and len(text) <= 100:
-                                    raw.append((spans, line["bbox"], text))
-                        body = max(sizes, key=sizes.get) if sizes else 10.0
-                        lines = []
-                        for spans, bb, text in raw:
-                            # A heading line is bold, or larger than the body text, or set in capitals
-                            # (IEEE "I. INTRODUCTION")
-                            emphasised = (all(_is_bold(s) for s in spans) or min(s["size"] for s in spans) >= body + 0.8
-                                          or (sum(c.isupper() for c in text) >= 0.7 * max(1, sum(c.isalpha() for c in text))
-                                              and sum(c.isalpha() for c in text) >= 4))
-                            if emphasised:
-                                column = 0 if bb[0] < mid - 20 else 1
-                                lines.append((column if bb[2] - bb[0] < mid else 0, round(bb[1]), bb[0], text))
-                        # "2.1" and "Model" are often separate lines on the same row: join them
-                        lines.sort()
-                        merged = []
-                        for col, y, x, text in lines:
-                            if merged and merged[-1][0] == col and abs(merged[-1][1] - y) <= 3 and _NUMBER_ONLY.match(merged[-1][3]):
-                                merged[-1] = (col, merged[-1][1], merged[-1][2], merged[-1][3] + " " + text)
-                            else:
-                                merged.append((col, y, x, text))
-                        for _, _, _, text in merged:
-                            m = _HEADING_RE.match(text)
-                            if m and m.group(4)[:1].isalpha() and len(m.group(4)) >= 3:
-                                number = m.group(1) or m.group(2) or m.group(3)
-                                self._sections.append({"number": number, "title": m.group(4).strip(), "page": pno})
-                            elif _UNNUMBERED.match(text):
-                                self._sections.append({"number": None, "title": text, "page": pno})
-        return {"sections": self._sections, "n_sections": len(self._sections),
+        with self._lock:
+            if self._sections is None:
+                self._sections = self._find_sections()
+            sections = self._sections
+        return {"sections": sections, "n_sections": len(sections),
                 "note": ("Headings detected automatically from the PDF layout (bold, larger or capitalised lines); "
                          "the list can be incomplete. Before concluding that a section does not exist, check with search_evidence.")}
+
+    def _find_sections(self) -> List[dict]:
+        found: List[dict] = []
+        if self.pdf_path and self.pdf_path.lower().endswith(".pdf"):
+            import fitz
+            with fitz.open(self.pdf_path) as doc:
+                for pno, page in enumerate(doc, 1):
+                    raw = []     # (column, y, x, text, emphasised)
+                    sizes = {}
+                    mid = page.rect.width / 2
+                    for block in page.get_text("dict").get("blocks", []):
+                        for line in block.get("lines", []):
+                            spans = [s for s in line.get("spans", []) if s.get("text", "").strip()]
+                            for s in spans:
+                                sizes[round(s["size"], 1)] = sizes.get(round(s["size"], 1), 0) + len(s["text"])
+                            text = " ".join(s["text"].strip() for s in spans)
+                            if spans and len(text) <= 100:
+                                raw.append((spans, line["bbox"], text))
+                    body = max(sizes, key=sizes.get) if sizes else 10.0
+                    lines = []
+                    for spans, bb, text in raw:
+                        # A heading line is bold, or larger than the body text, or set in capitals
+                        # (IEEE "I. INTRODUCTION")
+                        emphasised = (all(_is_bold(s) for s in spans) or min(s["size"] for s in spans) >= body + 0.8
+                                      or (sum(c.isupper() for c in text) >= 0.7 * max(1, sum(c.isalpha() for c in text))
+                                          and sum(c.isalpha() for c in text) >= 4))
+                        if emphasised:
+                            column = 0 if bb[0] < mid - 20 else 1
+                            lines.append((column if bb[2] - bb[0] < mid else 0, round(bb[1]), bb[0], text))
+                    # "2.1" and "Model" are often separate lines on the same row: join them
+                    lines.sort()
+                    merged = []
+                    for col, y, x, text in lines:
+                        if merged and merged[-1][0] == col and abs(merged[-1][1] - y) <= 3 and _NUMBER_ONLY.match(merged[-1][3]):
+                            merged[-1] = (col, merged[-1][1], merged[-1][2], merged[-1][3] + " " + text)
+                        else:
+                            merged.append((col, y, x, text))
+                    for _, _, _, text in merged:
+                        m = _HEADING_RE.match(text)
+                        if m and m.group(4)[:1].isalpha() and len(m.group(4)) >= 3:
+                            number = m.group(1) or m.group(2) or m.group(3)
+                            found.append({"number": number, "title": m.group(4).strip(), "page": pno})
+                        elif _UNNUMBERED.match(text):
+                            found.append({"number": None, "title": text, "page": pno})
+        return found
 
     def count_term(self, term: str) -> dict:
         term = (term or "").strip()

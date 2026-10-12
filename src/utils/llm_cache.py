@@ -41,6 +41,9 @@ class LLMCache:
 
     def get(self, serialized_req: str) -> Optional[str]:
         key = self._hash_req(serialized_req)
+        if os.getenv("LLM_CACHE_DEBUG"):   # diagnostics: record every request (F61)
+            with open(os.getenv("LLM_CACHE_DEBUG"), "a", encoding="utf-8") as f:
+                f.write(json.dumps({"key": key, "req": serialized_req}) + "\n")
         for attempt in range(5):
             try:
                 with sqlite3.connect(self.db_path, timeout=30.0) as conn:
