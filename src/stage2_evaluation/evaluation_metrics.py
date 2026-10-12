@@ -476,14 +476,48 @@ def wait_for_models(timeout: float = 90.0, logger_fn=None) -> bool:
 
 
 
-def compute_nli_faithfulness(pred_answer: str, evidence_chunks: list[str]) -> dict:
+def _numbers_supported(claim_nums: set, chunk_nums: set) -> bool:
+    """Every claim number occurs in the chunk (rounding allowed, 0.704 ~ 70.4%)."""
+    def one(c):
+        if c in chunk_nums:
+            return True
+        try:
+            v = float(c)
+        except ValueError:
+            return False
+        tol = 0.5 * 10 ** (-(len(c.split(".")[1]) if "." in c else 0)) + 1e-9
+        for e in chunk_nums:
+            try:
+                x = float(e)
+            except ValueError:
+                continue
+            if abs(x - v) <= tol or abs(x * 100 - v) <= tol or abs(x / 100 - v) <= tol:
+                return True
+        return False
+    return bool(claim_nums) and all(one(c) for c in claim_nums)
+
+
+# Numeric support for tables (v2, Oct 2026): NLI is weak on Markdown tables (CMCI F30). A claim that
+# NLI does not entail also counts as supported when every number in it (ignoring figure/table/section
+# numbers) occurs in one cited TABLE or FIGURE-DESCRIPTION chunk that is about the same thing
+# (cosine >= numeric_relevance), the rule CMCI v2 uses. Text chunks keep pure NLI: applied to text,
+# the rule lowered the correlation with correctness on ORKG (r_pb 0.195 -> 0.140) without gain on
+# DocBench. The NLI-only score is kept as faithfulness_nli_only.
+NUMERIC_SUPPORT_MODALITIES = ("table", "image")
+
+
+def compute_nli_faithfulness(pred_answer: str, evidence_chunks: list[str], numeric_support: bool = True,
+                             numeric_relevance: float = 0.3, chunk_modalities: list = None) -> dict:
     """NLI-Based Faithfulness: decomposes answer into claims and checks entailment.
     
     Reference: RAGAS (arxiv.org/abs/2309.15217), ARES (arxiv.org/abs/2311.10448)
     Uses cross-encoder/nli-deberta-v3-base; a claim counts as entailed if any cited chunk entails it.
     """
     nli = _get_nli_pipeline()
-    clean_chunks = [c for c in evidence_chunks if c and len(c.strip()) > 5]
+    mods = list(chunk_modalities) if chunk_modalities and len(chunk_modalities) == len(evidence_chunks) else [None] * len(evidence_chunks)
+    kept = [(c, m) for c, m in zip(evidence_chunks, mods) if c and len(c.strip()) > 5]
+    clean_chunks = [c for c, _ in kept]
+    clean_mods = [m for _, m in kept]
     if not nli or not pred_answer or not clean_chunks:
         return {
             "faithfulness_score": 0.0,
@@ -526,7 +560,10 @@ def compute_nli_faithfulness(pred_answer: str, evidence_chunks: list[str]) -> di
     all_probs = _nli_stance_probs(nli, pairs)
     n_chunks = len(clean_chunks)
 
-    entailed = contradicted = neutral = lenient_extra = 0
+    entailed = contradicted = neutral = lenient_extra = numeric_extra = 0
+    # numbers only from table / figure-description chunks (unknown modality: no numeric support)
+    chunk_nums = [_extract_numbers(ch) if m in NUMERIC_SUPPORT_MODALITIES else set()
+                  for ch, m in zip(clean_chunks, clean_mods)] if numeric_support else []
     for c_idx in range(len(valid_claims)):
         claim_probs = all_probs[c_idx * n_chunks:(c_idx + 1) * n_chunks]
         sims = sim_matrix[c_idx]
@@ -536,6 +573,12 @@ def compute_nli_faithfulness(pred_answer: str, evidence_chunks: list[str]) -> di
         # Contradiction is judged on the most relevant chunk only: NLI labels unrelated but
         # topical chunks as contradictions (see CMCI, finding F30)
         label = "entail" if "entail" in labels else labels[best_idx]
+        if label != "entail" and numeric_support:
+            nums = _extract_numbers(valid_claims[c_idx])
+            if any(_numbers_supported(nums, chunk_nums[k]) and float(sims[k].item()) >= numeric_relevance
+                   for k in range(n_chunks)):
+                label = "entail"
+                numeric_extra += 1
         if label == "entail":
             entailed += 1
         elif label == "contra":
@@ -562,11 +605,14 @@ def compute_nli_faithfulness(pred_answer: str, evidence_chunks: list[str]) -> di
     # Lenient (secondary, labelled): also counts NEUTRAL claims whose best evidence chunk
     # has cosine >= 0.40 — this is a similarity heuristic, not logical support.
     faithfulness = entailed / total * 100.0
+    nli_only = (entailed - numeric_extra) / total * 100.0
     lenient = (entailed + lenient_extra) / total * 100.0
     contradiction_rate = contradicted / total * 100.0
 
     return {
         "faithfulness_score": round(faithfulness, 2),
+        "faithfulness_nli_only": round(nli_only, 2),
+        "numeric_supported_claims": numeric_extra,
         "faithfulness_lenient": round(lenient, 2),
         "contradiction_rate": round(contradiction_rate, 2),
         "entailed_claims": entailed,

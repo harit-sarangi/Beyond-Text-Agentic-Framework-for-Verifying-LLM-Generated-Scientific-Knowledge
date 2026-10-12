@@ -95,3 +95,13 @@ def test_negated_labels_are_not_predicted():
     q = {"answer_type": "label_set", "gold_labels": ["percentages"], "none_gold": False, "label_vocab": vocab}
     ans = ("The paper does not report mean, median or boxplots. It uses percentages of changed items [tbl_p4_1_table_iv].")
     assert score_label_answer(ans, q)["predicted_labels"] == ["percentages"]
+
+
+def test_numeric_support_in_faithfulness():
+    from src.stage2_evaluation.evaluation_metrics import _numbers_supported, _extract_numbers
+    claim = _extract_numbers("SCIIE reaches 58.6 F1, compared to 56.9 for Luan et al.")
+    table = _extract_numbers("| Model | F1 |\n| SCIIE | 58.6 |\n| Luan 2017 | 56.9 |")
+    assert _numbers_supported(claim, table)
+    assert not _numbers_supported(_extract_numbers("SCIIE reaches 61.2 F1"), table)
+    assert _numbers_supported({"70.4"}, {"0.704"})          # percentage vs fraction
+    assert not _numbers_supported(set(), table)             # no numbers: no numeric support

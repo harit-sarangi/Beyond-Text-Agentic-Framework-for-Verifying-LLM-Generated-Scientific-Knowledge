@@ -117,6 +117,11 @@ def load_queries(
 
     return queries
 
+def _pct(v, width):
+    """'93.5%' padded, or 'n/a' when the value is undefined."""
+    return f"{v:<{width}.1f}%" if v is not None else f"{'n/a':<{width + 1}}"
+
+
 def _rc_name(shard_tag):
     return f"run_config_{shard_tag}.json" if shard_tag else "run_config.json"
 
@@ -307,6 +312,9 @@ def run_benchmark(
 
         retrieval_prec = stage2_summary['spatial_localization']['retrieval_precision'] if stage2_summary else 0.0
         modality_acc = stage2_summary['modality_verification']['accuracy_rate'] if stage2_summary else 0.0
+        if stage2_summary and not stage2_summary['spatial_localization'].get('total_citations'):
+            # Nothing cited (e.g. every answer "not found"): precision is undefined, not 0 (F56)
+            retrieval_prec = modality_acc = None
 
         corpus_results.append({
             "doc_id": doc_id,
@@ -366,11 +374,13 @@ def run_benchmark(
     total_cost_all = 0.0
     passed_count = 0
     avg_prec_sum = 0.0
+    n_prec = 0
 
     for res in corpus_results:
         total_tokens_all += res["tokens"]
         total_cost_all += res["cost_usd"]
-        avg_prec_sum += res["precision"]
+        avg_prec_sum += res["precision"] or 0.0
+        n_prec += res["precision"] is not None
         if res["status"] == "PASS":
             passed_count += 1
 
@@ -381,8 +391,8 @@ def run_benchmark(
             f"{res['tables']:<4} | "
             f"{res['images']:<4} | "
             f"{res['status']:<6} | "
-            f"{res['precision']:<9.1f}% | "
-            f"{res['modality_acc']:<7.1f}% | "
+            f"{_pct(res['precision'], 9)} | "
+            f"{_pct(res['modality_acc'], 7)} | "
             f"{res['tokens']:<9,d} | "
             f"${res['cost_usd']:<8.5f} | "
             f"{res['time_sec']:<7}"
@@ -391,9 +401,12 @@ def run_benchmark(
 
     print("-" * 135)
     pass_percentage = (passed_count / len(corpus_results)) * 100 if corpus_results else 0.0
-    avg_precision = (avg_prec_sum / len(corpus_results)) if corpus_results else 0.0
-    print(f"Summary: Pass Rate: {passed_count}/{len(corpus_results)} ({pass_percentage:.1f}%) | "
-          f"Avg Citation Validity: {avg_precision:.1f}% | "
+    avg_precision = (avg_prec_sum / n_prec) if n_prec else None
+    # Without a judge nothing can pass: the pass rate is not applicable (roadmap 1.29)
+    pass_text = ("n/a (no judge)" if audit_mode == "none"
+                 else f"{passed_count}/{len(corpus_results)} ({pass_percentage:.1f}%)")
+    print(f"Summary: Pass Rate: {pass_text} | "
+          f"Avg Citation Validity: {_pct(avg_precision, 0).strip()} | "
           f"Total Tokens: {total_tokens_all:,} | "
           f"Total Cost: ${total_cost_all:.5f} | "
           f"Total Wall Time: {total_benchmark_time}s")

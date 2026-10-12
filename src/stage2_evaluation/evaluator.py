@@ -87,6 +87,7 @@ class Stage2Evaluator:
         query_traces: list[QueryPipelineTrace] = []
         faithfulness_scores = []
         faithfulness_lenient_scores = []
+        faithfulness_nli_only_scores = []   # NLI entailment only (before numeric support)
         citation_f1_scores = []
         cmci_scores = []      # CMCI v2; only queries where it applies (N/A excluded)
         cmci_v1_scores = []   # CMCI v1 baseline (embedding cosine), multi-modality queries only
@@ -191,10 +192,13 @@ class Stage2Evaluator:
             ref_free_scores.append({"query_id": q_id, **rf_score, **({"abstention": True} if abstained else {})})
 
             # 3b. NLI Faithfulness (new metric)
-            evidence_chunks = [normalize_text(c.get("raw_content", "")) for c in citations if c.get("status") == "GROUNDED" and c.get("raw_content")]
-            nli_result = compute_nli_faithfulness(pred_answer, evidence_chunks)
+            grounded = [c for c in citations if c.get("status") == "GROUNDED" and c.get("raw_content")]
+            evidence_chunks = [normalize_text(c.get("raw_content", "")) for c in grounded]
+            evidence_modalities = [c.get("modality", "text") for c in grounded]
+            nli_result = compute_nli_faithfulness(pred_answer, evidence_chunks, chunk_modalities=evidence_modalities)
             if not abstained:
                 faithfulness_scores.append(nli_result["faithfulness_score"])
+                faithfulness_nli_only_scores.append(nli_result.get("faithfulness_nli_only", nli_result["faithfulness_score"]))
                 faithfulness_lenient_scores.append(nli_result.get("faithfulness_lenient", 0.0))
 
             # 3c. Citation Quality (ALCE-style)
@@ -216,6 +220,7 @@ class Stage2Evaluator:
                 "evidence_alignment": f"{rf_score['evidence_alignment_score']}%",
                 "grounding_status": rf_score["status"],
                 "faithfulness_score": f"{nli_result['faithfulness_score']}%",
+                "faithfulness_nli_only": f"{nli_result.get('faithfulness_nli_only', nli_result['faithfulness_score'])}%",
                 "faithfulness_lenient": f"{nli_result.get('faithfulness_lenient', 0.0)}%",
                 "faithfulness_status": nli_result["status"],
                 "contradiction_rate": f"{nli_result['contradiction_rate']}%",
@@ -228,7 +233,7 @@ class Stage2Evaluator:
             }
 
             if abstained:
-                for k in ("grounding_rate", "evidence_alignment", "faithfulness_score", "faithfulness_lenient",
+                for k in ("grounding_rate", "evidence_alignment", "faithfulness_score", "faithfulness_nli_only", "faithfulness_lenient",
                           "contradiction_rate", "citation_precision", "citation_recall", "citation_f1"):
                     per_query_metrics[k] = "N/A (abstention)"
             if label_score:
@@ -268,7 +273,11 @@ class Stage2Evaluator:
                 tok_f1 = token_f1_score(pred_answer, gold_ans)
                 sem_f1 = run_track_3_semantic_f1([pred_answer], [gold_ans])["f1_float"]
                 cosine = compute_neural_similarity([pred_answer], [gold_ans], compute_bertscore=False)["cosine_similarity"] / 100.0
-                ref_rows.append({"em": em, "containment": contain, "token_f1": tok_f1, "semantic_f1": sem_f1, "cosine": cosine})
+                # Exact match only says something when the gold answer is short ("41%", "AtLocation");
+                # against a gold sentence it is 0 by construction, so it is also reported on short golds
+                short_gold = len(str(gold_ans).split()) <= 5
+                ref_rows.append({"em": em, "containment": contain, "token_f1": tok_f1, "semantic_f1": sem_f1,
+                                 "cosine": cosine, "short_gold": short_gold})
                 ref_pairs.append((pred_answer, gold_ans))
                 ref_trace_idx.append(len(query_traces))
 
@@ -327,6 +336,7 @@ class Stage2Evaluator:
         if has_refs:
             def _mean_pct(key):
                 return round(sum(r[key] for r in ref_rows) / len(ref_rows) * 100.0, 2)
+            short_rows = [r for r in ref_rows if r.get("short_gold")]
 
             bert = compute_bertscore_pairs([p for p, _ in ref_pairs], [g for _, g in ref_pairs])
             if bert:
@@ -335,6 +345,9 @@ class Stage2Evaluator:
             ref_based = {
                 "n_reference_queries": len(ref_rows),
                 "track_1_exact_match": f"{_mean_pct('em')}%",
+                "exact_match_short_gold": ({"n": len(short_rows),
+                                            "exact_match": f"{round(sum(r['em'] for r in short_rows) / len(short_rows) * 100.0, 2)}%"}
+                                           if short_rows else "N/A (no gold answer of <= 5 words)"),
                 "answer_containment": f"{_mean_pct('containment')}%",
                 "track_2_token_f1": {"f1_score": f"{_mean_pct('token_f1')}%"},
                 "track_3_semantic_f1": {"f1_score": f"{_mean_pct('semantic_f1')}%"},
@@ -412,6 +425,7 @@ class Stage2Evaluator:
                 "avg_evidence_alignment": round(avg_evi_alignment, 2),
                 "avg_faithfulness": round(sum(faithfulness_scores) / len(faithfulness_scores) if faithfulness_scores else 0, 2),
                 "avg_faithfulness_lenient": round(sum(faithfulness_lenient_scores) / len(faithfulness_lenient_scores) if faithfulness_lenient_scores else 0, 2),
+                "avg_faithfulness_nli_only": round(sum(faithfulness_nli_only_scores) / len(faithfulness_nli_only_scores) if faithfulness_nli_only_scores else 0, 2),
                 "avg_citation_f1": round(sum(citation_f1_scores) / len(citation_f1_scores) if citation_f1_scores else 0, 2),
                 "avg_cmci": avg_cmci,
                 "avg_cmci_v1": avg_cmci_v1,
@@ -457,6 +471,7 @@ class Stage2Evaluator:
                 "evidence_alignment": round(avg_evi_alignment, 2),
                 "avg_faithfulness": round(sum(faithfulness_scores) / len(faithfulness_scores) if faithfulness_scores else 0, 2),
                 "avg_faithfulness_lenient": round(sum(faithfulness_lenient_scores) / len(faithfulness_lenient_scores) if faithfulness_lenient_scores else 0, 2),
+                "avg_faithfulness_nli_only": round(sum(faithfulness_nli_only_scores) / len(faithfulness_nli_only_scores) if faithfulness_nli_only_scores else 0, 2),
                 "avg_citation_f1": round(sum(citation_f1_scores) / len(citation_f1_scores) if citation_f1_scores else 0, 2),
                 "avg_cmci": avg_cmci,
                 "avg_cmci_v1": avg_cmci_v1,
