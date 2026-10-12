@@ -115,7 +115,8 @@ def main():
     ap.add_argument("--run", required=True)
     ap.add_argument("--extracted-dir", default="data/extracted_modalities")
     ap.add_argument("--judges", nargs="+", default=["llm", "agentic"],
-                    choices=["llm", "agentic", "agentic_t0", "agentic_t1", "agentic_fast"])
+                    choices=["llm", "agentic", "agentic_t0", "agentic_t1", "agentic_fast",
+                             "t0_claude_haiku", "t0_gpt6_luna"])
     ap.add_argument("--max-papers", type=int, default=20)
     ap.add_argument("--seed", type=int, default=7)
     ap.add_argument("--out", default="experiments/judge_validation/results.json")
@@ -127,7 +128,10 @@ def main():
         judges["llm"] = ConsistencyAuditor()
     from src.stage4_consistency.agentic_judge import AgenticJudge
     variants = {"agentic": {}, "agentic_t0": {"max_tool_calls": 0}, "agentic_t1": {"max_tool_calls": 1},
-                "agentic_fast": {"skip_clean": True}}   # cost variants (roadmap 1.30)
+                "agentic_fast": {"skip_clean": True},   # cost variants (roadmap 1.30)
+                # cheaper judge models from other companies, one-call (Oct 12)
+                "t0_claude_haiku": {"max_tool_calls": 0, "model_name": "anthropic/claude-haiku-5.5"},
+                "t0_gpt6_luna": {"max_tool_calls": 0, "model_name": "openai/gpt-6-luna"}}
     for name, kw in variants.items():
         if name in args.judges:
             judges[name] = AgenticJudge(**kw)

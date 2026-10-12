@@ -117,6 +117,10 @@ def load_queries(
 
     return queries
 
+def _rc_name(shard_tag):
+    return f"run_config_{shard_tag}.json" if shard_tag else "run_config.json"
+
+
 def run_benchmark(
     corpus_dir: str = "data/raw_inputs",
     max_retries: int = 2,
@@ -130,6 +134,8 @@ def run_benchmark(
     reasoner_mode: str = "batch",
     reasoner_tool_budget: int = 4,
     judge_tool_budget: int = 4,
+    run_id: str = None,
+    shard: str = None,
 ):
     # If dynamic Vectara count requested, download papers and export queries automatically
     if vectara_sample > 0:
@@ -189,8 +195,16 @@ def run_benchmark(
         auditor = ConsistencyAuditor()
     extractor = ModalityExtractorEngine()
 
+    # Parallel runs (run_parallel.py): each process takes every K-th paper ("I/K") and all
+    # processes write into the same run folder (shared --run-id)
+    shard_tag = None
+    if shard:
+        i, k = (int(x) for x in shard.split("/"))
+        files_to_test = sorted(files_to_test)[i - 1::k]
+        shard_tag = f"shard{i}of{k}"
+
     # Create timestamped run folder structure with explicit prefixes
-    run_timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+    run_timestamp = run_id or datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
     run_start_time = time.time()
     run_start_iso = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     run_exceptions = []
@@ -210,13 +224,14 @@ def run_benchmark(
         "reasoner_mode": reasoner_mode,
         "reasoner_tool_budget": reasoner_tool_budget if reasoner_mode in ("agentic", "hybrid") else None,
         "judge_tool_budget": judge_tool_budget if audit_mode == "agentic" else None,
+        "shard": shard,
         "verbalize_figures": verbalize_figures,
         "include_universal_with_benchmark": include_universal,
         "total_files": len(files_to_test),
         "query_source": "CLI Benchmark Execution",
         "exceptions": run_exceptions
     }
-    with open(os.path.join(stage2_eval_dir, "run_config.json"), "w", encoding="utf-8") as f_rc:
+    with open(os.path.join(stage2_eval_dir, _rc_name(shard_tag)), "w", encoding="utf-8") as f_rc:
         json.dump(run_config_data, f_rc, indent=2)
 
     stage2_evaluator = Stage2Evaluator(base_report_dir=stage2_eval_dir)
@@ -279,7 +294,7 @@ def run_benchmark(
             # No further API call can succeed: stop instead of writing a misleading report (F60)
             print(f"\n  STOPPED at {doc_id}: {e}\n  Fix the API key / spending limit and re-run; finished papers are cached.")
             run_config_data.update({"stopped": str(e)[:300], "stopped_at_doc": doc_id})
-            with open(os.path.join(stage2_eval_dir, "run_config.json"), "w", encoding="utf-8") as f_rc:
+            with open(os.path.join(stage2_eval_dir, _rc_name(shard_tag)), "w", encoding="utf-8") as f_rc:
                 json.dump(run_config_data, f_rc, indent=2)
             raise SystemExit(2)
         stage2_summary = run.summary
@@ -400,9 +415,9 @@ def run_benchmark(
     })
 
     try:
-        with open(os.path.join(stage2_eval_dir, "run_config.json"), "w", encoding="utf-8") as f_rc:
+        with open(os.path.join(stage2_eval_dir, _rc_name(shard_tag)), "w", encoding="utf-8") as f_rc:
             json.dump(run_config_data, f_rc, indent=2)
-        with open(os.path.join(master_report_dir, "run_config.json"), "w", encoding="utf-8") as f_mc:
+        with open(os.path.join(master_report_dir, _rc_name(shard_tag)), "w", encoding="utf-8") as f_mc:
             json.dump(run_config_data, f_mc, indent=2)
     except Exception:
         pass
@@ -443,6 +458,8 @@ if __name__ == "__main__":
                         help="Stage 3: 'batch' all questions in one prompt (B0..D1), 'agentic' one question at a time "
                              "with tools, 'hybrid' batch first and the tool-using agent for 'not found' answers and judge retries")
     parser.add_argument("--reasoner-tool-budget", type=int, default=4, help="Max tool calls per question (agentic reasoner)")
+    parser.add_argument("--run-id", default=None, help="Use this run ID (folder name) instead of the current time (parallel runs)")
+    parser.add_argument("--shard", default=None, help="'I/K': process only every K-th paper starting at the I-th (parallel runs)")
     parser.add_argument("--judge-tool-budget", type=int, default=4,
                         help="Max search/get calls per answer for the agentic judge (4 = validated v1; 0 = exact checks only, ~65%% cheaper)")
     args = parser.parse_args()
@@ -460,4 +477,6 @@ if __name__ == "__main__":
         reasoner_mode=args.reasoner,
         reasoner_tool_budget=args.reasoner_tool_budget,
         judge_tool_budget=args.judge_tool_budget,
+        run_id=args.run_id,
+        shard=args.shard,
     )

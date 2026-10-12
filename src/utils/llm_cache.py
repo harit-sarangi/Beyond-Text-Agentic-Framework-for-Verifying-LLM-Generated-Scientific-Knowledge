@@ -5,8 +5,18 @@ import json
 import time
 from typing import Optional
 
+_WRITE_FAILURES = 0   # process-wide count of cache writes that failed after all retries
+
+
 class LLMCache:
-    """SQLite-backed persistent cache for LLM queries."""
+    """SQLite-backed persistent cache for LLM queries.
+
+    Many threads (and parallel processes, run_parallel.py) read and write it at once: busy errors
+    are retried with a long timeout (WAL mode is not used: the repo is also run from WSL on /mnt/d,
+    where SQLite's shared-memory WAL is unreliable). A write that still fails is reported, never
+    silently skipped: a missing entry makes a re-run ask the model again, and the
+    new answer can differ (seen on 2026-10-12: 15 of 364 calls missing, 3 of 77 answers changed).
+    """
 
     def __init__(self, db_path: str = "data/.cache/llm_cache.db"):
         self.db_path = db_path
@@ -14,7 +24,7 @@ class LLMCache:
         self._init_db()
 
     def _init_db(self):
-        with sqlite3.connect(self.db_path, timeout=10.0) as conn:
+        with sqlite3.connect(self.db_path, timeout=30.0) as conn:
             conn.execute(
                 """
                 CREATE TABLE IF NOT EXISTS cache (
@@ -31,25 +41,29 @@ class LLMCache:
 
     def get(self, serialized_req: str) -> Optional[str]:
         key = self._hash_req(serialized_req)
-        try:
-            with sqlite3.connect(self.db_path, timeout=10.0) as conn:
-                cursor = conn.cursor()
-                cursor.execute("SELECT value FROM cache WHERE key = ?", (key,))
-                row = cursor.fetchone()
-                if row:
-                    return row[0]
-        except Exception:
-            pass
+        for attempt in range(5):
+            try:
+                with sqlite3.connect(self.db_path, timeout=30.0) as conn:
+                    row = conn.execute("SELECT value FROM cache WHERE key = ?", (key,)).fetchone()
+                    return row[0] if row else None
+            except sqlite3.OperationalError:
+                time.sleep(0.2 * (attempt + 1))
         return None
 
     def set(self, serialized_req: str, value: str):
+        global _WRITE_FAILURES
         key = self._hash_req(serialized_req)
-        try:
-            with sqlite3.connect(self.db_path, timeout=10.0) as conn:
-                conn.execute(
-                    "INSERT OR REPLACE INTO cache (key, value, timestamp) VALUES (?, ?, ?)",
-                    (key, value, time.time()),
-                )
-                conn.commit()
-        except Exception:
-            pass
+        for attempt in range(5):
+            try:
+                with sqlite3.connect(self.db_path, timeout=30.0) as conn:
+                    conn.execute(
+                        "INSERT OR REPLACE INTO cache (key, value, timestamp) VALUES (?, ?, ?)",
+                        (key, value, time.time()),
+                    )
+                    conn.commit()
+                return
+            except sqlite3.OperationalError as e:
+                last = e
+                time.sleep(0.2 * (attempt + 1))
+        _WRITE_FAILURES += 1
+        print(f"  [cache] WARNING: could not save an LLM response ({last}); a re-run will call the model again")
