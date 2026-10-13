@@ -200,6 +200,12 @@ def main():
     print(json.dumps(summary, indent=2))
     os.makedirs(os.path.dirname(args.out), exist_ok=True)
     json.dump({"run": args.run, "summary": summary, "rows": rows}, open(args.out, "w", encoding="utf-8"), indent=1)
+    from src.utils import cost_ledger
+    cost_ledger.record({"kind": "experiment:planted_errors", "run": os.path.basename(args.out), "source_run": args.run,
+                        "judges": list(judges), "papers": len(traces), "judged_answers": len(rows),
+                        "billed_usd": round(sum(s["billed_usd"] for s in summary.values()), 6),
+                        "nominal_usd": round(sum(s["nominal_usd"] for s in summary.values()), 6),
+                        "by_judge_billed_usd": {j: s["billed_usd"] for j, s in summary.items()}})
 
 
 if __name__ == "__main__":

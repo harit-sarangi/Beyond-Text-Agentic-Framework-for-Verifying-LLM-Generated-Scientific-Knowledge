@@ -240,6 +240,8 @@ class BackgroundPipelineRunner:
         self._append_log(f"Models: Reasoner={reasoning_model} | Auditor={auditor_model} | MaxRetries={max_retries}")
 
         run_start_time = time.time()
+        from src.utils import cost_ledger
+        openrouter_before = cost_ledger.openrouter_usage()
         run_start_iso = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         run_exceptions = []
 
@@ -556,6 +558,8 @@ class BackgroundPipelineRunner:
                     json.dump(run_config_data, f_rc, indent=2)
             except Exception:
                 pass
+            cost_ledger.record_run(stage2_eval_dir, "pipeline_ui", run_config_data, time.time() - run_start_time,
+                                   openrouter_before, status="stopped" if self._state.get("should_stop") else "completed")
 
             # Check if execution was terminated early by user
             if self._state.get("should_stop"):

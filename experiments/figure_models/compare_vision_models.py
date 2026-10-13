@@ -105,6 +105,10 @@ def main():
         for it in items:
             fh.write(json.dumps(it, ensure_ascii=False) + "\n")
     print(f"{len(items)} labelling items -> {args.out}/review_items.jsonl")
+    from src.utils import cost_ledger
+    cost_ledger.record({"kind": "experiment:figure_models", "run": args.out, "figures": len(figs), "models": args.models,
+                        "billed_usd": round(sum(v["billed_usd"] for v in stats.values()), 6),
+                        "nominal_usd": round(sum(v["nominal_usd"] for v in stats.values()), 6), "by_model": stats})
 
 
 if __name__ == "__main__":

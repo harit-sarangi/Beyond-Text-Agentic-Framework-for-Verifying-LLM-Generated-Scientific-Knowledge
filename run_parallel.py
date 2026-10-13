@@ -30,6 +30,8 @@ def main():
         sys.exit("--shard and --run-id are set by run_parallel.py")
 
     run_id = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+    from src.utils import cost_ledger
+    openrouter_before = cost_ledger.openrouter_usage()
     os.makedirs("logs", exist_ok=True)
     env = {**os.environ, "PYTHONIOENCODING": "utf-8"}
     t0 = time.time()
@@ -66,6 +68,8 @@ def main():
         "end_time": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "stopped": [s["stopped"] for s in shards if s.get("stopped")] or None,
     })
+    cost_ledger.record_run(stage2, "pipeline_cli_parallel", merged, wall, openrouter_before,
+                           status="completed" if all(c == 0 for c in codes.values()) else "incomplete")
     for d in (stage2, master):
         if os.path.isdir(d):
             with open(os.path.join(d, "run_config.json"), "w", encoding="utf-8") as fh:

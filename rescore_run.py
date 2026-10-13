@@ -96,6 +96,8 @@ def main():
                               output_html=os.path.join(master_dir, "master_evaluation_dashboard.html"),
                               output_log=os.path.join(master_dir, "master_benchmark_report.log"))
     print(f"[rescore] done in {time.time() - t0:.0f}s -> {out_dir}")
+    from src.utils import cost_ledger
+    cost_ledger.record_run(out_dir, "rescore", wall_seconds=time.time() - t0, note=f"re-scored from {args.run}")
 
 
 if __name__ == "__main__":

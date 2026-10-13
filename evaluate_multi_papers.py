@@ -252,6 +252,8 @@ def run_benchmark(
 
     corpus_results = []
     benchmark_start_time = time.time()
+    from src.utils import cost_ledger
+    openrouter_before = cost_ledger.openrouter_usage() if not shard else None
 
     for idx, file_path in enumerate(files_to_test, 1):
         filename = os.path.basename(file_path)
@@ -306,6 +308,9 @@ def run_benchmark(
             # No further API call can succeed: stop instead of writing a misleading report (F60)
             print(f"\n  STOPPED at {doc_id}: {e}\n  Fix the API key / spending limit and re-run; finished papers are cached.")
             run_config_data.update({"stopped": str(e)[:300], "stopped_at_doc": doc_id})
+            if not shard:
+                cost_ledger.record_run(stage2_eval_dir, "pipeline_cli", run_config_data, time.time() - benchmark_start_time,
+                                       openrouter_before, status="stopped", note=str(e)[:200])
             with open(os.path.join(stage2_eval_dir, _rc_name(shard_tag)), "w", encoding="utf-8") as f_rc:
                 json.dump(run_config_data, f_rc, indent=2)
             raise SystemExit(2)
@@ -441,6 +446,9 @@ def run_benchmark(
             json.dump(run_config_data, f_mc, indent=2)
     except Exception:
         pass
+    if not shard:
+        cost_ledger.record_run(stage2_eval_dir, "pipeline_cli", run_config_data, time.time() - benchmark_start_time,
+                               openrouter_before)
 
     # Automatically trigger master dashboard generation into the timestamped Master Reports folder
     try:
