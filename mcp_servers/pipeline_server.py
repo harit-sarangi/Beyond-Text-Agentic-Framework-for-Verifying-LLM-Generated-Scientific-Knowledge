@@ -1,279 +1,223 @@
 """
-MCP Pipeline Server: Exposes evaluation pipeline stages as callable MCP Tools.
+MCP pipeline server ("thesis-pipeline"): the verification pipeline as tools for external agents.
 
-This server wraps the core pipeline stages (extraction, reasoning, auditing,
-evaluation) as standardized MCP tools that any AI agent can invoke.
+Same engine and defaults as the CLI and the UI (src/pipeline_core.py): routed answering, per-answer
+judge deciding in one call, figures described by the vision model. Tools that call LLMs cost API
+money; each result reports its cost, and full runs are recorded in the cost ledger.
 
-Usage:
-    python -m mcp_servers.pipeline_server  (runs via stdio transport)
+  extract_document   Stage 1: PDF/DOCX -> text blocks, tables, figures with evidence IDs
+  answer_questions   Stage 3: answers with cited evidence IDs (routed / batch / agentic / hybrid)
+  verify_answer      Stage 4: judge ONE answer (any author, e.g. the calling agent) against the paper
+  evaluate_answers   Stage 2: metrics (faithfulness, citations, CMCI; reference-based if gold given)
+  run_full_pipeline  all stages with judge feedback retries, report folder, cost ledger entry
+
+Typed arguments, structured results. The pipeline's progress output goes to stderr, because stdout
+carries the MCP protocol (stdio transport).
+
+    python -m mcp_servers.pipeline_server        (stdio transport)
 """
+import contextlib
+import functools
 import os
 import sys
-import json
-import logging
+import time
+from datetime import datetime
 from typing import Optional
 
-# Add project root to path for imports and set working directory
 _PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if _PROJECT_ROOT not in sys.path:
     sys.path.insert(0, _PROJECT_ROOT)
 os.chdir(_PROJECT_ROOT)
 
-try:
-    from fastmcp import FastMCP
-except ImportError:
-    raise ImportError(
-        "fastmcp is required for MCP servers. Install it with: pip install fastmcp"
-    )
+from fastmcp import FastMCP  # noqa: E402
 
-logger = logging.getLogger(__name__)
+from src import pipeline_core as core  # noqa: E402
 
-mcp = FastMCP("PipelineServer")
+mcp = FastMCP(
+    "PipelineServer",
+    instructions=(
+        "Verification pipeline for scientific papers. extract_document once per file, then answer_questions "
+        "and/or verify_answer (judge an answer you wrote yourself against the paper, with its cited evidence IDs). "
+        "These tools call LLMs and cost money; results include their cost. run_full_pipeline runs everything."),
+)
+EXTRACTED = "data/extracted_modalities"
 
 
-# ---------------------------------------------------------------------------
-# Tool: Stage 1 — Document Extraction
-# ---------------------------------------------------------------------------
+def _quiet(fn):
+    """Runs a tool with print output redirected to stderr (stdout is the MCP channel) and adds its cost."""
+    @functools.wraps(fn)
+    def wrapper(*args, **kwargs):
+        from src.utils.cost_tracker import tracker
+        from src.utils.llm_client import FatalAPIError
+        tracker.reset()
+        t0 = time.time()
+        with contextlib.redirect_stdout(sys.stderr):
+            try:
+                out = fn(*args, **kwargs)
+            except FatalAPIError as e:
+                out = {"error": f"API refused the call (key limit or credits): {e}", "status": "STOPPED"}
+            except Exception as e:
+                out = {"error": f"{type(e).__name__}: {e}", "status": "FAILED"}
+        if isinstance(out, dict):
+            out.setdefault("cost", {"billed_usd": round(tracker.billed_cost_usd, 6),
+                                    "nominal_usd": round(tracker.total_cost_usd, 6),
+                                    "seconds": round(time.time() - t0, 1)})
+        return out
+    return wrapper
+
+
+def _manifest_path(doc_id: str) -> Optional[str]:
+    p = os.path.join(EXTRACTED, doc_id, "extracted_manifest.json")
+    return p if os.path.exists(p) else None
+
+
+def _queries(questions: list[str], prefix: str = "mcp_q") -> list[dict]:
+    return [{"query_id": f"{prefix}{i}", "question": q.strip(), "expected_modality": "multi"}
+            for i, q in enumerate(questions, 1) if q and q.strip()]
+
+
+# ------------------------------------------------------------------ Stage 1
 @mcp.tool()
-def extract_document(file_path: str) -> str:
-    """Stage 1: Extract text, tables, and images from a PDF or DOCX document.
-    
-    Args:
-        file_path: Absolute path to the PDF or DOCX file to process.
-        
-    Returns:
-        JSON string with extraction results including doc_id and manifest path.
-    """
-    try:
-        from src.stage1_extraction.extractor import ModalityExtractorEngine
-        
-        if not os.path.exists(file_path):
-            return json.dumps({"error": f"File not found: {file_path}"})
-        
-        extractor = ModalityExtractorEngine()
-        manifest = extractor.process_file(file_path)
-        doc_id = manifest.get("doc_id", "unknown")
-        manifest_path = os.path.join("data/extracted_modalities", doc_id, "extracted_manifest.json")
-        
-        return json.dumps({
-            "status": "SUCCESS",
-            "doc_id": doc_id,
-            "manifest_path": manifest_path,
-            "text_blocks": len(manifest["modalities"].get("text", [])),
-            "tables": len(manifest["modalities"].get("tables", [])),
-            "images": len(manifest["modalities"].get("images", []))
-        }, indent=2)
-    except Exception as e:
-        return json.dumps({"error": str(e), "status": "FAILED"})
+@_quiet
+def extract_document(file_path: str, describe_figures: bool = core.DEFAULT_VERBALIZE_FIGURES) -> dict:
+    """Stage 1: extract text blocks, tables and figures (with evidence IDs and page positions) from a
+    PDF or DOCX file; reuses an existing extraction. describe_figures adds a vision-model description
+    per figure (one cached call each)."""
+    if not os.path.exists(file_path):
+        return {"error": f"File not found: {file_path}", "status": "FAILED"}
+    doc_id, manifest_path = core.ensure_manifest(file_path, verbalize_figures=describe_figures,
+                                                 log=lambda m: print(m, file=sys.stderr))
+    import json
+    mods = json.load(open(manifest_path, encoding="utf-8")).get("modalities", {})
+    return {"status": "SUCCESS", "doc_id": doc_id, "manifest_path": manifest_path,
+            "text_blocks": len(mods.get("text", [])), "tables": len(mods.get("tables", [])),
+            "figures": len(mods.get("images", []))}
 
 
-# ---------------------------------------------------------------------------
-# Tool: Stage 3 — Reasoning
-# ---------------------------------------------------------------------------
+# ------------------------------------------------------------------ Stage 3
 @mcp.tool()
-def reason_over_evidence(manifest_path: str, queries_json: str) -> str:
-    """Stage 3: Run multi-query reasoning over document evidence.
-    
-    Args:
-        manifest_path: Path to the extracted manifest JSON file.
-        queries_json: JSON string of query list, each with 'query_id' and 'question' keys.
-        
-    Returns:
-        JSON string with reasoning results for all queries.
-    """
-    try:
-        from src.stage3_reasoning.reasoning_agent import ReasoningAgent
-        
-        queries = json.loads(queries_json)
-        agent = ReasoningAgent()
-        result = agent.run_multi_query(queries, manifest_path)
-        
-        return json.dumps({
-            "status": "SUCCESS",
-            "doc_id": result.get("doc_id"),
-            "model_used": result.get("model_used"),
-            "response_count": len(result.get("batch_responses", [])),
-            "batch_responses": result.get("batch_responses", [])
-        }, indent=2)
-    except Exception as e:
-        return json.dumps({"error": str(e), "status": "FAILED"})
+@_quiet
+def answer_questions(doc_id: str, questions: list[str], reasoner_mode: str = core.DEFAULT_REASONER_MODE) -> dict:
+    """Stage 3: answer questions about an extracted document. Answers cite evidence IDs in brackets
+    and say "Not found in the document." when the paper does not contain the answer.
+    reasoner_mode: routed (default) | batch | agentic | hybrid."""
+    mp = _manifest_path(doc_id)
+    if not mp:
+        return {"error": f"No extracted document '{doc_id}' (call extract_document first)", "status": "FAILED"}
+    reasoner = core.build_reasoner(reasoner_mode, tool_budget=core.DEFAULT_REASONER_TOOL_BUDGET)
+    res = reasoner.run_multi_query(_queries(questions), mp)
+    return {"status": "SUCCESS", "doc_id": doc_id, "reasoner_mode": reasoner_mode, "model": reasoner.model_name,
+            "answers": [{"question_id": r.get("query_id"), "answer": r.get("answer", ""),
+                         "answerable": r.get("answerable"), "route": r.get("route"),
+                         "tool_calls": r.get("tool_calls", []), "reasoning": r.get("reasoning_trajectory", "")}
+                        for r in res.get("batch_responses", [])]}
 
 
-# ---------------------------------------------------------------------------
-# Tool: Stage 4 — Consistency Audit
-# ---------------------------------------------------------------------------
+# ------------------------------------------------------------------ Stage 4
 @mcp.tool()
-def audit_consistency(candidate_json: str, manifest_path: str) -> str:
-    """Stage 4: Audit candidate answers for consistency with document evidence.
-    
-    Args:
-        candidate_json: JSON string of candidate result with 'batch_responses' key.
-        manifest_path: Path to the extracted manifest JSON file.
-        
-    Returns:
-        JSON string with audit results including pass/fail status.
-    """
-    try:
-        from src.stage4_consistency.consistency_agent import ConsistencyAuditor
-        
-        candidate = json.loads(candidate_json)
-        auditor = ConsistencyAuditor()
-        result = auditor.audit_batch(candidate, manifest_path)
-        
-        return json.dumps(result, indent=2)
-    except Exception as e:
-        return json.dumps({"error": str(e), "status": "FAILED"})
+@_quiet
+def verify_answer(doc_id: str, question: str, answer: str,
+                  judge_tool_budget: int = core.DEFAULT_JUDGE_TOOL_BUDGET) -> dict:
+    """Stage 4: judge ONE answer against the paper. The answer should cite evidence IDs in brackets
+    (e.g. [tbl_p5_1_table_2]). Returns PASS/FAIL with issues per claim (invalid citation, wrong value,
+    contradicted, unsupported, uncited) and the exact tool checks. judge_tool_budget: searches the judge
+    may make (0 = decide in one call)."""
+    mp = _manifest_path(doc_id)
+    if not mp:
+        return {"error": f"No extracted document '{doc_id}' (call extract_document first)", "status": "FAILED"}
+    from src.stage4_consistency.judge_tools import EvidenceTools
+    judge = core.build_auditor("agentic", tool_budget=judge_tool_budget)
+    v = judge.judge_answer("mcp_answer", question, answer, EvidenceTools(mp))
+    return {"status": v.get("status"), "judge_model": judge.model_name, "issues": v.get("issue_details", []),
+            "dismissed_flags": v.get("dismissed_flags", []), "tool_report": v.get("tool_report", []),
+            "judge_tool_calls": v.get("tool_calls", [])}
 
 
-# ---------------------------------------------------------------------------
-# Tool: Stage 2 — Evaluation & Metrics
-# ---------------------------------------------------------------------------
+# ------------------------------------------------------------------ Stage 2
 @mcp.tool()
-def evaluate_document(
-    doc_id: str,
-    batch_responses_json: str,
-    query_metadata_json: str,
-    manifest_path: str,
-    audit_results_json: Optional[str] = None
-) -> str:
-    """Stage 2: Run full evaluation with grounding, modality verification, and metrics.
-    
-    Args:
-        doc_id: The document identifier.
-        batch_responses_json: JSON string of batch responses from Stage 3.
-        query_metadata_json: JSON string of query metadata.
-        manifest_path: Path to the extracted manifest JSON file.
-        audit_results_json: Optional JSON string of audit results from Stage 4.
-        
-    Returns:
-        JSON string with evaluation summary including all metrics.
-    """
-    try:
-        from src.stage2_evaluation.evaluator import Stage2Evaluator
-        
-        batch_responses = json.loads(batch_responses_json)
-        query_metadata = json.loads(query_metadata_json)
-        audit_results = json.loads(audit_results_json) if audit_results_json else None
-        
-        evaluator = Stage2Evaluator()
-        result = evaluator.evaluate_document(
-            doc_id=doc_id,
-            batch_responses=batch_responses,
-            query_metadata=query_metadata,
-            manifest_path=manifest_path,
-            audit_results=audit_results
-        )
-        
-        return json.dumps(result, indent=2)
-    except Exception as e:
-        return json.dumps({"error": str(e), "status": "FAILED"})
+@_quiet
+def evaluate_answers(doc_id: str, items: list[dict]) -> dict:
+    """Stage 2: metrics for answers about a document. items: [{"question", "answer", "ground_truth"?}].
+    Reference-free metrics always (citation validity, faithfulness, citation F1, CMCI); reference-based
+    metrics when ground_truth is given. Writes a report folder."""
+    mp = _manifest_path(doc_id)
+    if not mp:
+        return {"error": f"No extracted document '{doc_id}' (call extract_document first)", "status": "FAILED"}
+    from src.stage2_evaluation.evaluator import Stage2Evaluator
+    out_dir = os.path.join("reports", "Stage_2_Reports", f"Stage_2_Report_{datetime.now():%Y-%m-%d_%H-%M-%S}_mcp")
+    qmeta, responses = [], []
+    for i, it in enumerate(items, 1):
+        qid = f"mcp_q{i}"
+        qmeta.append({"query_id": qid, "question": it.get("question", ""), "expected_modality": "multi",
+                      **({"ground_truth": it["ground_truth"]} if it.get("ground_truth") else {})})
+        responses.append({"query_id": qid, "answer": it.get("answer", ""), "reasoning_trajectory": ""})
+    summary = Stage2Evaluator(base_report_dir=out_dir).evaluate_document(
+        doc_id=doc_id, batch_responses=responses, query_metadata=qmeta, manifest_path=mp)
+    rf = summary.get("reference_free_evaluation", {})
+    return {"status": "SUCCESS", "report_path": out_dir,
+            "reference_free": {k: rf.get(k) for k in ("avg_grounding_rate", "avg_faithfulness", "avg_faithfulness_nli_only",
+                                                      "avg_citation_f1", "avg_cmci", "cmci_coverage")},
+            "reference_based": summary.get("reference_based_evaluation"),
+            "per_answer": rf.get("query_scores")}
 
 
-# ---------------------------------------------------------------------------
-# Tool: Full Pipeline
-# ---------------------------------------------------------------------------
+# ------------------------------------------------------------------ full pipeline
 @mcp.tool()
-def run_full_pipeline(file_path: str, queries_json: Optional[str] = None, audit_mode: str = "llm", max_retries: int = 2) -> str:
-    """Run the complete pipeline: Extract -> Reason -> Audit (with feedback retries) -> Evaluate.
-
-    Uses the same pipeline core as the CLI and the Streamlit UI, so results are comparable.
-
-    Args:
-        file_path: Absolute path to the PDF or DOCX file.
-        queries_json: Optional JSON list of queries ({"query_id", "question", ...}). If omitted,
-            the document's benchmark queries are used, else the universal queries.
-        audit_mode: "llm" (one-shot judge), "agentic" (per-answer judge with tools) or "none" (no judge; ablation).
-        max_retries: Maximum reasoning attempts when the audit fails.
-
-    Returns:
-        JSON string with run status, audit history and the evaluation summary.
-    """
-    try:
-        from src.pipeline_core import ensure_manifest, resolve_doc_queries, run_document
-        from src.stage3_reasoning.reasoning_agent import ReasoningAgent
-        from src.stage4_consistency.consistency_agent import ConsistencyAuditor
-        from src.stage2_evaluation.evaluator import Stage2Evaluator
-
-        if not os.path.exists(file_path):
-            return json.dumps({"error": f"File not found: {file_path}", "status": "FAILED"})
-
-        doc_id, manifest_path = ensure_manifest(file_path, log=logger.info)
-        if queries_json:
-            queries = json.loads(queries_json)
-        else:
-            from evaluate_multi_papers import load_queries
-            queries = resolve_doc_queries(doc_id, load_queries())
-
-        reasoner = ReasoningAgent()
-        if audit_mode == "agentic":
-            from src.stage4_consistency.agentic_judge import AgenticJudge
-            auditor = AgenticJudge()
-        else:
-            auditor = ConsistencyAuditor() if audit_mode == "llm" else None
-        run = run_document(
-            doc_id=doc_id,
-            manifest_path=manifest_path,
-            queries=queries,
-            reasoning_agent=reasoner,
-            evaluator=Stage2Evaluator(),
-            auditor=auditor,
-            audit_mode=audit_mode,
-            max_retries=max_retries,
-            log=logger.info,
-            models_used={"reasoning_model": reasoner.model_name,
-                         "auditor_model": auditor.model_name if auditor else None},
-        )
-        return json.dumps({
-            "status": "COMPLETE" if run.summary else "PIPELINE_FAILED",
-            "doc_id": doc_id,
-            "audit_mode": audit_mode,
-            "audit_status": run.status,
-            "attempts": run.attempts,
-            "audit_history": run.audit_history,
-            "error": run.error,
-            "evaluation": run.summary,
-        }, indent=2)
-    except Exception as e:
-        return json.dumps({"error": str(e), "status": "PIPELINE_FAILED"})
+@_quiet
+def run_full_pipeline(file_path: str, questions: Optional[list[str]] = None,
+                      reasoner_mode: str = core.DEFAULT_REASONER_MODE, audit_mode: str = core.DEFAULT_AUDIT_MODE,
+                      judge_tool_budget: int = core.DEFAULT_JUDGE_TOOL_BUDGET,
+                      max_retries: int = core.DEFAULT_MAX_RETRIES,
+                      describe_figures: bool = core.DEFAULT_VERBALIZE_FIGURES) -> dict:
+    """All stages for one file: extract -> answer -> judge (failed answers re-answered with the judge's
+    feedback) -> evaluate. questions: your own questions; if omitted, the document's benchmark questions
+    (or the 6 general questions). Defaults = CLI/UI defaults. Recorded in the cost ledger."""
+    if not os.path.exists(file_path):
+        return {"error": f"File not found: {file_path}", "status": "FAILED"}
+    from src.stage2_evaluation.evaluator import Stage2Evaluator
+    from src.utils import cost_ledger
+    before = cost_ledger.openrouter_usage()
+    t0 = time.time()
+    doc_id, mp = core.ensure_manifest(file_path, verbalize_figures=describe_figures, log=lambda m: print(m, file=sys.stderr))
+    if questions:
+        queries = _queries(questions)
+    else:
+        from evaluate_multi_papers import load_queries
+        queries = core.resolve_doc_queries(doc_id, load_queries())
+    reasoner = core.build_reasoner(reasoner_mode, tool_budget=core.DEFAULT_REASONER_TOOL_BUDGET)
+    auditor = core.build_auditor(audit_mode, tool_budget=judge_tool_budget)
+    run_dir = os.path.join("reports", "Stage_2_Reports", f"Stage_2_Report_{datetime.now():%Y-%m-%d_%H-%M-%S}_mcp")
+    run = core.run_document(
+        doc_id=doc_id, manifest_path=mp, queries=queries, reasoning_agent=reasoner,
+        evaluator=Stage2Evaluator(base_report_dir=run_dir), auditor=auditor, audit_mode=audit_mode,
+        max_retries=max_retries, log=lambda m: print(m, file=sys.stderr),
+        models_used={"reasoning_model": reasoner.model_name, "auditor_model": auditor.model_name if auditor else None})
+    config = {"reasoner_mode": reasoner_mode, "audit_mode": audit_mode, "judge_tool_budget": judge_tool_budget,
+              "reasoning_model": reasoner.model_name, "auditor_model": auditor.model_name if auditor else None,
+              "verbalize_figures": describe_figures, "max_retries": max_retries}
+    cost_ledger.record_run(run_dir, "pipeline_mcp", config, time.time() - t0, before)
+    s = run.summary or {}
+    rf = s.get("reference_free_evaluation", {})
+    return {"status": "COMPLETE" if run.summary else "PIPELINE_FAILED", "doc_id": doc_id, "report_path": run_dir,
+            "config": config, "judge_status": run.status, "attempts": run.attempts, "error": run.error,
+            "reference_free": {k: rf.get(k) for k in ("avg_grounding_rate", "avg_faithfulness", "avg_citation_f1",
+                                                      "avg_cmci", "cmci_coverage")},
+            "reference_based": s.get("reference_based_evaluation"),
+            "answer_correctness": s.get("answer_correctness"), "label_evaluation": s.get("label_evaluation")}
 
 
-# ---------------------------------------------------------------------------
-# Tool: Vectara Dataset Operations
-# ---------------------------------------------------------------------------
 @mcp.tool()
-def download_vectara_papers(sample_count: int = 5) -> str:
-    """Download top multimodal papers from Vectara open_ragbench dataset.
-    
-    Args:
-        sample_count: Number of papers to download (ranked by multimodal density).
-        
-    Returns:
-        JSON string with downloaded paper IDs and paths.
-    """
-    try:
-        from src.datasets.vectara_adapter import VectaraAdapter
-        
-        adapter = VectaraAdapter()
-        adapter.load_metadata()
-        ranked = adapter.get_multimodal_documents(min_queries=5)
-        selected = ranked[:sample_count]
-        selected_ids = [d["doc_id"] for d in selected]
-        
-        results = []
-        for doc_id in selected_ids:
-            pdf_path = adapter.download_paper_pdf(doc_id)
-            results.append({"doc_id": doc_id, "pdf_path": pdf_path})
-        
-        adapter.export_benchmark_queries(doc_ids=selected_ids)
-        
-        return json.dumps({
-            "status": "SUCCESS",
-            "papers_downloaded": len(results),
-            "papers": results
-        }, indent=2)
-    except Exception as e:
-        return json.dumps({"error": str(e), "status": "FAILED"})
+@_quiet
+def download_vectara_papers(sample_count: int = 5) -> dict:
+    """Download the top multimodal papers of the Vectara open_ragbench dataset and export their questions."""
+    from src.datasets.vectara_adapter import VectaraAdapter
+    adapter = VectaraAdapter()
+    adapter.load_metadata()
+    selected = [d["doc_id"] for d in adapter.get_multimodal_documents(min_queries=5)[:sample_count]]
+    papers = [{"doc_id": d, "pdf_path": adapter.download_paper_pdf(d)} for d in selected]
+    adapter.export_benchmark_queries(doc_ids=selected)
+    return {"status": "SUCCESS", "papers": papers}
 
 
 if __name__ == "__main__":
-    mcp.run(transport="stdio")
+    mcp.run(transport="stdio", show_banner=False)

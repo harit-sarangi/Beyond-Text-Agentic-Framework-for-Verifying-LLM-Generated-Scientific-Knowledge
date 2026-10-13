@@ -256,13 +256,30 @@ Evaluation models load on first use within a run (a few seconds on a GPU).
 
 ## 🔌 Model Context Protocol (MCP)
 
+Two MCP servers expose the pipeline to any MCP host (Claude Desktop, Claude Code, other agents).
+They use the same tools as the pipeline's own agents and the same defaults as the CLI and UI.
+
+**`thesis-data`** (`mcp_servers/data_server.py`) — read-only, no API cost:
+`list_documents`, `get_document_overview` (pages, words, header, sections), `get_text_blocks` (paged),
+`get_tables`, `get_figures`, `search_evidence`, `get_evidence`, `get_page_text`, `count_term`,
+`check_citations` (exact checks of an answer's citations: IDs exist, numbers present, NLI),
+`get_queries_for_doc`, `get_evaluation_report`.
+
+**`thesis-pipeline`** (`mcp_servers/pipeline_server.py`) — calls LLMs (API cost, reported per call;
+full runs are recorded in the cost ledger):
+`extract_document`, `answer_questions` (cited answers), `verify_answer` (judge one answer, e.g. one the
+calling agent wrote, against the paper), `evaluate_answers` (metrics), `run_full_pipeline`, `download_vectara_papers`.
+
 ```bash
-python -m mcp_servers.data_server       # documents, tables, figures, text, queries
-python -m mcp_servers.pipeline_server   # extraction, reasoning, auditing, evaluation tools
-python mcp_servers/test_client.py       # test client
+python mcp_servers/run_via_mcp.py --list-tools                       # real MCP client (stdio)
+python mcp_servers/run_via_mcp.py --overview docbench_17_N19-1421
+python mcp_servers/run_via_mcp.py --check docbench_17_N19-1421 "Human accuracy is 88.9% [txt_p7_b81]."
+python mcp_servers/run_via_mcp.py --verify docbench_17_N19-1421 "QUESTION" "ANSWER citing [ids]"
+python mcp_servers/run_via_mcp.py --file data/raw_inputs/docbench/docbench_17_N19-1421.pdf --question "..."
+RUN_MCP_E2E=1 pytest tests/test_mcp_servers.py   # MCP run = CLI run (from the cache)
 ```
 
-Claude Desktop (`claude_desktop_config.json`):
+Claude Code picks the servers up from `.mcp.json`. Claude Desktop (`claude_desktop_config.json`):
 ```json
 {
   "mcpServers": {

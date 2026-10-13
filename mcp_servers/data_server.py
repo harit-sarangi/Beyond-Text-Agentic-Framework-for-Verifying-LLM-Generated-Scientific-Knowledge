@@ -1,169 +1,204 @@
 """
-MCP Data Server: Exposes extracted document modalities as pluggable MCP Resources.
+MCP data server ("thesis-data"): read-only access to extracted papers, without API cost.
 
-This server makes the pipeline's data layer accessible via standardized URIs,
-enabling any MCP-compatible AI host to read document manifests, tables, images,
-and benchmark queries without hardcoded file paths.
+The tools are the same ones the pipeline's own agents use (src/stage3_reasoning/document_tools.py,
+src/stage4_consistency/judge_tools.py), so an external agent (Claude Desktop, Claude Code, any MCP
+host) sees a paper exactly as the answering agent and the judge do: evidence items with stable IDs
+(txt_p3_b12, tbl_p5_1_table_2, img_p6_1_figure_4) that can be cited and checked.
 
-Usage:
-    python -m mcp_servers.data_server  (runs via stdio transport)
+All tools take typed arguments and return structured results (dicts/lists). Large results are paged.
+
+    python -m mcp_servers.data_server        (stdio transport)
 """
+import glob
+import json
 import os
 import sys
-import json
-import glob
-import logging
+from functools import lru_cache
 from typing import Optional
 
-# Ensure project root is in sys.path and cwd is project root
 _PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if _PROJECT_ROOT not in sys.path:
     sys.path.insert(0, _PROJECT_ROOT)
 os.chdir(_PROJECT_ROOT)
 
-try:
-    from fastmcp import FastMCP
-except ImportError:
-    raise ImportError(
-        "fastmcp is required for MCP servers. Install it with: pip install fastmcp"
-    )
+from fastmcp import FastMCP  # noqa: E402
 
-logger = logging.getLogger(__name__)
+mcp = FastMCP(
+    "DataServer",
+    instructions=(
+        "Read-only access to scientific papers extracted by the thesis pipeline. Start with list_documents, "
+        "then get_document_overview. Evidence items have IDs (txt_..., tbl_..., img_...) that answers cite; "
+        "use search_evidence / get_evidence to read them and check_citations to verify an answer's citations."),
+)
 
-mcp = FastMCP("DataServer")
-
-# ---------------------------------------------------------------------------
-# Configuration
-# ---------------------------------------------------------------------------
 BASE_EXTRACTED = os.environ.get("EXTRACTED_DIR", "data/extracted_modalities")
-BENCHMARK_QUERIES = os.environ.get("BENCHMARK_QUERIES", "data/benchmark_queries.json")
-VECTARA_QUERIES = os.environ.get("VECTARA_QUERIES", "data/benchmark_queries_vectara.json")
+MAX_PAGE_SIZE = 100
 
 
-# ---------------------------------------------------------------------------
-# Resources & Tools: Document Manifests
-# ---------------------------------------------------------------------------
-@mcp.resource("manifest://{doc_id}")
+def _manifest_path(doc_id: str) -> str:
+    return os.path.join(BASE_EXTRACTED, doc_id, "extracted_manifest.json")
+
+
+def _require(doc_id: str) -> Optional[dict]:
+    if not os.path.exists(_manifest_path(doc_id)):
+        return {"error": f"No extracted document '{doc_id}'. Call list_documents for the available IDs."}
+    return None
+
+
+@lru_cache(maxsize=32)
+def _tools(doc_id: str):
+    from src.stage3_reasoning.document_tools import DocumentTools
+    return DocumentTools(_manifest_path(doc_id))
+
+
+@lru_cache(maxsize=32)
+def _manifest(doc_id: str) -> dict:
+    with open(_manifest_path(doc_id), encoding="utf-8") as f:
+        return json.load(f)
+
+
+# ------------------------------------------------------------------ documents
 @mcp.tool()
-def get_manifest(doc_id: str) -> str:
-    """Read the full extracted manifest (metadata, text, tables, images) for a document."""
-    path = os.path.join(BASE_EXTRACTED, doc_id, "extracted_manifest.json")
-    if not os.path.exists(path):
-        return json.dumps({"error": f"Manifest not found for doc_id={doc_id}", "path": path})
-    with open(path, "r", encoding="utf-8") as f:
-        return f.read()
+def list_documents() -> list[str]:
+    """IDs of all extracted documents."""
+    if not os.path.isdir(BASE_EXTRACTED):
+        return []
+    return sorted(d for d in os.listdir(BASE_EXTRACTED) if os.path.exists(_manifest_path(d)))
 
 
-@mcp.resource("manifest://{doc_id}/tables")
 @mcp.tool()
-def get_tables(doc_id: str) -> str:
-    """Read only the table modalities (markdown format, rows, columns, bbox) from a document manifest."""
-    manifest = json.loads(get_manifest(doc_id))
-    if "error" in manifest:
-        return json.dumps(manifest)
-    tables = manifest.get("modalities", {}).get("tables", [])
-    return json.dumps(tables, indent=2)
+def get_document_overview(doc_id: str) -> dict:
+    """Size of a document (pages, words, text blocks, tables, figures), its first-page header blocks
+    (title, authors, affiliations) and its section headings."""
+    if (err := _require(doc_id)):
+        return err
+    t = _tools(doc_id)
+    return {"doc_id": doc_id, **t.document_stats(), "sections": t.list_sections()["sections"]}
 
 
-@mcp.resource("manifest://{doc_id}/images")
 @mcp.tool()
-def get_images(doc_id: str) -> str:
-    """Read only the image modalities (asset paths, page numbers, captions) from a document manifest."""
-    manifest = json.loads(get_manifest(doc_id))
-    if "error" in manifest:
-        return json.dumps(manifest)
-    images = manifest.get("modalities", {}).get("images", [])
-    return json.dumps(images, indent=2)
+def get_text_blocks(doc_id: str, page: Optional[int] = None, offset: int = 0, limit: int = 50) -> dict:
+    """Extracted text blocks (with evidence IDs), optionally of one page; paged with offset/limit (max 100)."""
+    if (err := _require(doc_id)):
+        return err
+    blocks = _manifest(doc_id).get("modalities", {}).get("text", [])
+    if page is not None:
+        blocks = [b for b in blocks if int(b.get("page") or 0) == page]
+    limit = max(1, min(limit, MAX_PAGE_SIZE))
+    sel = blocks[offset:offset + limit]
+    return {"doc_id": doc_id, "total": len(blocks), "offset": offset, "returned": len(sel),
+            "blocks": [{"evidence_id": b["id"], "page": b.get("page"), "content": b.get("content", "")} for b in sel]}
 
 
-@mcp.resource("manifest://{doc_id}/text")
 @mcp.tool()
-def get_text_blocks(doc_id: str) -> str:
-    """Read only the text block modalities from a document manifest."""
-    manifest = json.loads(get_manifest(doc_id))
-    if "error" in manifest:
-        return json.dumps(manifest)
-    text = manifest.get("modalities", {}).get("text", [])
-    return json.dumps(text, indent=2)
+def get_tables(doc_id: str, page: Optional[int] = None) -> dict:
+    """Extracted tables: evidence ID, page, caption and the table as Markdown."""
+    if (err := _require(doc_id)):
+        return err
+    tables = _manifest(doc_id).get("modalities", {}).get("tables", [])
+    if page is not None:
+        tables = [t for t in tables if int(t.get("page") or 0) == page]
+    return {"doc_id": doc_id, "tables": [{"evidence_id": t["id"], "page": t.get("page"), "caption": t.get("caption", ""),
+                                          "rows": t.get("row_count"), "columns": t.get("col_count"),
+                                          "markdown": t.get("markdown", "")} for t in tables]}
 
 
-# ---------------------------------------------------------------------------
-# Resources & Tools: Available Documents Listing
-# ---------------------------------------------------------------------------
-@mcp.resource("documents://list")
 @mcp.tool()
-def list_documents() -> str:
-    """List all extracted document IDs available in the data store."""
-    if not os.path.exists(BASE_EXTRACTED):
-        return json.dumps([])
-    doc_ids = [
-        d for d in os.listdir(BASE_EXTRACTED)
-        if os.path.isdir(os.path.join(BASE_EXTRACTED, d))
-        and os.path.exists(os.path.join(BASE_EXTRACTED, d, "extracted_manifest.json"))
-    ]
-    return json.dumps(sorted(doc_ids), indent=2)
+def get_figures(doc_id: str, page: Optional[int] = None) -> dict:
+    """Extracted figures: evidence ID, page, caption, image file and the vision model's description."""
+    if (err := _require(doc_id)):
+        return err
+    images = _manifest(doc_id).get("modalities", {}).get("images", [])
+    if page is not None:
+        images = [i for i in images if int(i.get("page") or 0) == page]
+    return {"doc_id": doc_id, "figures": [{"evidence_id": i["id"], "page": i.get("page"), "caption": i.get("caption", ""),
+                                           "image_path": i.get("image_path"), "description": i.get("parsed_vision")}
+                                          for i in images]}
 
 
-# ---------------------------------------------------------------------------
-# Resources & Tools: Benchmark Queries
-# ---------------------------------------------------------------------------
-@mcp.resource("queries://benchmark")
+# ------------------------------------------------------------------ evidence tools (as used by the agents)
 @mcp.tool()
-def get_benchmark_queries() -> str:
-    """Read the main benchmark queries file."""
-    if not os.path.exists(BENCHMARK_QUERIES):
-        return json.dumps({"error": "Benchmark queries file not found", "path": BENCHMARK_QUERIES})
-    with open(BENCHMARK_QUERIES, "r", encoding="utf-8") as f:
-        return f.read()
+def search_evidence(doc_id: str, query: str, k: int = 5) -> dict:
+    """The k evidence items (text blocks, tables, figure descriptions) most relevant to a query."""
+    if (err := _require(doc_id)):
+        return err
+    return {"doc_id": doc_id, "results": _tools(doc_id).search_evidence(query, k)}
 
 
-@mcp.resource("queries://vectara")
 @mcp.tool()
-def get_vectara_queries() -> str:
-    """Read the Vectara benchmark queries file."""
-    if not os.path.exists(VECTARA_QUERIES):
-        return json.dumps({"error": "Vectara queries file not found", "path": VECTARA_QUERIES})
-    with open(VECTARA_QUERIES, "r", encoding="utf-8") as f:
-        return f.read()
+def get_evidence(doc_id: str, evidence_id: str) -> dict:
+    """Full content of one evidence item; closest valid IDs if it does not exist."""
+    if (err := _require(doc_id)):
+        return err
+    return _tools(doc_id).get_evidence(evidence_id)
 
 
-@mcp.resource("queries://{doc_id}")
 @mcp.tool()
-def get_queries_for_doc(doc_id: str) -> str:
-    """Get benchmark queries for a specific document ID."""
-    queries = []
-    # Check main benchmark queries
-    if os.path.exists(BENCHMARK_QUERIES):
-        with open(BENCHMARK_QUERIES, "r", encoding="utf-8") as f:
-            data = json.load(f)
-            if doc_id in data:
-                queries.extend(data[doc_id] if isinstance(data[doc_id], list) else [data[doc_id]])
-    # Check Vectara queries
-    if os.path.exists(VECTARA_QUERIES):
-        with open(VECTARA_QUERIES, "r", encoding="utf-8") as f:
-            data = json.load(f)
-            if isinstance(data, list):
-                queries.extend([q for q in data if q.get("doc_id") == doc_id])
-    return json.dumps(queries, indent=2)
+def get_page_text(doc_id: str, page: int) -> dict:
+    """The text blocks of one page (1-based), with evidence IDs."""
+    if (err := _require(doc_id)):
+        return err
+    return _tools(doc_id).get_page_text(page)
 
 
-# ---------------------------------------------------------------------------
-# Resources & Tools: Evaluation Reports
-# ---------------------------------------------------------------------------
-@mcp.resource("reports://{doc_id}")
 @mcp.tool()
-def get_evaluation_report(doc_id: str) -> str:
-    """Read the evaluation summary for a processed document."""
-    # Search across all Stage_2_Reports subdirectories
-    pattern = os.path.join("reports", "Stage_2_Reports", "**", f"eval_{doc_id}", "eval_summary.json")
-    matches = glob.glob(pattern, recursive=True)
+def count_term(doc_id: str, term: str) -> dict:
+    """How often a word or phrase occurs in the paper (whole word, case-insensitive), per page."""
+    if (err := _require(doc_id)):
+        return err
+    return _tools(doc_id).count_term(term)
+
+
+@mcp.tool()
+def check_citations(doc_id: str, answer: str) -> dict:
+    """Exact checks of an answer that cites evidence IDs in brackets, claim by claim: do the cited IDs
+    exist (closest valid IDs if not), are the claim's numbers in the cited evidence, does the cited
+    evidence entail or contradict the claim (local NLI model). No LLM call, no API cost."""
+    if (err := _require(doc_id)):
+        return err
+    claims = _tools(doc_id).analyse_answer(answer)
+    return {"doc_id": doc_id, "claims": [{k: c.get(k) for k in ("index", "text", "cited_ids", "flags", "invalid_citations",
+                                                                "numbers_not_in_cited_evidence", "nli")} for c in claims],
+            "flagged_claims": sum(1 for c in claims if c.get("flags"))}
+
+
+# ------------------------------------------------------------------ questions and reports
+@mcp.tool()
+def get_queries_for_doc(doc_id: str) -> list[dict]:
+    """Benchmark questions for a document (Vectara, ORKG EMPIRE, DocBench, custom), with gold answers where available."""
+    from evaluate_multi_papers import load_queries
+    from src.pipeline_core import resolve_doc_queries
+    bank = load_queries()
+    return resolve_doc_queries(doc_id, bank) if doc_id in bank else []
+
+
+@mcp.tool()
+def get_evaluation_report(doc_id: str, run: Optional[str] = None) -> dict:
+    """Evaluation summary of a processed document: the latest run, or the given run folder name."""
+    pattern = os.path.join("reports", "Stage_2_Reports", run or "*", f"eval_{doc_id}", "eval_summary.json")
+    matches = sorted(glob.glob(pattern), key=os.path.getmtime, reverse=True)
     if not matches:
-        return json.dumps({"error": f"No evaluation report found for {doc_id}"})
-    # Return the most recent
-    matches.sort(key=os.path.getmtime, reverse=True)
-    with open(matches[0], "r", encoding="utf-8") as f:
+        return {"error": f"No evaluation report for {doc_id}" + (f" in {run}" if run else "")}
+    with open(matches[0], encoding="utf-8") as f:
+        summary = json.load(f)
+    summary["report_path"] = os.path.dirname(matches[0])
+    return summary
+
+
+# ------------------------------------------------------------------ resources (for hosts that browse resources)
+@mcp.resource("documents://list")
+def documents_resource() -> str:
+    return json.dumps(list_documents())
+
+
+@mcp.resource("manifest://{doc_id}")
+def manifest_resource(doc_id: str) -> str:
+    if _require(doc_id):
+        return json.dumps(_require(doc_id))
+    with open(_manifest_path(doc_id), encoding="utf-8") as f:
         return f.read()
 
 
 if __name__ == "__main__":
-    mcp.run(transport="stdio")
+    mcp.run(transport="stdio", show_banner=False)
