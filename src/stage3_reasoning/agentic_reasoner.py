@@ -114,6 +114,8 @@ class AgenticReasoner:
                "finish_reason": getattr(choice, "finish_reason", None)}
         if getattr(response, "usage", None):
             out["usage"] = {k: getattr(response.usage, k, 0) for k in ("prompt_tokens", "completion_tokens", "total_tokens")}
+            if isinstance(getattr(response.usage, "cost", None), (int, float)):
+                out["usage"]["cost"] = response.usage.cost  # OpenRouter's billed cost
         if out["finish_reason"] != "length":  # a cut-off step is never cached
             self.cache.set(key, json.dumps(out))
         return out

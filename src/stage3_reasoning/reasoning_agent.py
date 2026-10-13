@@ -136,6 +136,8 @@ class ReasoningAgent:
                 "completion_tokens": getattr(response.usage, "completion_tokens", 0),
                 "total_tokens": getattr(response.usage, "total_tokens", 0)
             }
+            if isinstance(getattr(response.usage, "cost", None), (int, float)):
+                usage_dict["cost"] = response.usage.cost  # OpenRouter's billed cost
 
         result = {
             "query": query,
@@ -256,6 +258,8 @@ class ReasoningAgent:
                 "completion_tokens": getattr(response.usage, "completion_tokens", 0),
                 "total_tokens": getattr(response.usage, "total_tokens", 0)
             }
+            if isinstance(getattr(response.usage, "cost", None), (int, float)):
+                usage_dict["cost"] = response.usage.cost  # OpenRouter's billed cost
 
         result = {
             "queries": queries,

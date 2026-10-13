@@ -96,6 +96,8 @@ class VisionSidecarParser:
             self.cache.set(cache_key, json.dumps(parsed))
             return parsed
         except Exception as e:
+            from src.utils.llm_client import raise_if_fatal
+            raise_if_fatal(e)   # key/credit problems stop the run (F60)
             # Not cached, so a later run retries
             return {
                 "figure_type": "parse_error",

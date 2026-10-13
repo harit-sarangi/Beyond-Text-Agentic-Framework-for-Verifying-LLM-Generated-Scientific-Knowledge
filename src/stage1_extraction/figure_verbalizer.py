@@ -51,7 +51,10 @@ def enrich_manifest_figures(manifest_path: str, parser=None, force: bool = False
     todo = []
     for img in images:
         existing = img.get("parsed_vision")
-        if existing and not force and existing.get("figure_type") != "parse_error":
+        # A description by another vision model is replaced when the configured model changes
+        # (figure descriptions moved to a model from a third vendor, 2026-10-13)
+        other_model = bool(existing) and existing.get("model") not in (None, getattr(parser, "model_name", None))
+        if existing and not force and not other_model and existing.get("figure_type") != "parse_error":
             counts["skipped"] += 1
         else:
             todo.append(img)

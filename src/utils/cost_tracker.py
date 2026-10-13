@@ -12,12 +12,18 @@ OPENROUTER_PRICING = {
     "deepseek/deepseek-chat": {"prompt": 0.26 / 1e6, "completion": 1.03 / 1e6},
     "qwen/qwen-2.5-72b-instruct": {"prompt": 0.12 / 1e6, "completion": 0.36 / 1e6},
     "nvidia/nemotron-3.5-lightning:free": {"prompt": 0.0 / 1e6, "completion": 0.0 / 1e6},
-    "z-ai/glm-5.3-flash": {"prompt": 0.15 / 1e6, "completion": 0.50 / 1e6},  # OpenRouter list price 2026-10-06
+    # Only a fallback: the billed cost OpenRouter returns with each response overrides this table.
+    "z-ai/glm-5.3-flash": {"prompt": 0.023 / 1e6, "completion": 1.20 / 1e6},  # OpenRouter list 2026-10-12 (was 0.15/0.50 on 10-06)
     "google/gemini-3.8-flash": {"prompt": 0.75 / 1e6, "completion": 3.75 / 1e6},
     # OpenRouter list prices checked 2026-10-06
     "google/gemini-3.5-flash": {"prompt": 1.50 / 1e6, "completion": 9.00 / 1e6},
     "google/gemini-3.5-flash-lite": {"prompt": 0.30 / 1e6, "completion": 2.50 / 1e6},
     "qwen/qwen3.8-flash": {"prompt": 0.15 / 1e6, "completion": 0.47 / 1e6},
+    # Candidates checked 2026-10-12/13 (OpenRouter list)
+    "qwen/qwen3.7-flash": {"prompt": 0.03 / 1e6, "completion": 0.13 / 1e6},
+    "openai/gpt-6-luna": {"prompt": 0.10 / 1e6, "completion": 0.50 / 1e6},
+    "anthropic/claude-haiku-5.5": {"prompt": 0.10 / 1e6, "completion": 0.50 / 1e6},
+    "openai/gpt-4o": {"prompt": 2.50 / 1e6, "completion": 10.00 / 1e6},
     # Common aliases mapped to prevent KeyErrors
     "qwen/qwen-3.8-flash": {"prompt": 0.15 / 1e6, "completion": 0.47 / 1e6},
     "google/gemini-2.0-flash-001": {"prompt": 0.10 / 1e6, "completion": 0.40 / 1e6},
