@@ -188,9 +188,9 @@ def run_benchmark(
     if reasoner_mode == "agentic":
         from src.stage3_reasoning.agentic_reasoner import AgenticReasoner
         reasoning_agent = AgenticReasoner(max_tool_calls=reasoner_tool_budget)
-    elif reasoner_mode == "hybrid":
+    elif reasoner_mode in ("hybrid", "routed"):
         from src.stage3_reasoning.hybrid_reasoner import HybridReasoner
-        reasoning_agent = HybridReasoner(max_tool_calls=reasoner_tool_budget)
+        reasoning_agent = HybridReasoner(max_tool_calls=reasoner_tool_budget, route_by_question=reasoner_mode == "routed")
     else:
         reasoning_agent = ReasoningAgent()
     if audit_mode == "agentic":
@@ -227,7 +227,7 @@ def run_benchmark(
         "max_retries": max_retries,
         "audit_mode": audit_mode,
         "reasoner_mode": reasoner_mode,
-        "reasoner_tool_budget": reasoner_tool_budget if reasoner_mode in ("agentic", "hybrid") else None,
+        "reasoner_tool_budget": reasoner_tool_budget if reasoner_mode in ("agentic", "hybrid", "routed") else None,
         "judge_tool_budget": judge_tool_budget if audit_mode == "agentic" else None,
         "shard": shard,
         "verbalize_figures": verbalize_figures,
@@ -467,9 +467,10 @@ if __name__ == "__main__":
                         help="Stage 4 judge: 'llm' one-shot batch judge (B0), 'agentic' per-answer judge with tools, 'none' no judge (ablation)")
     parser.add_argument("--verbalize-figures", action="store_true", help="Describe figures with the vision model before reasoning (cached, once per figure)")
     parser.add_argument("--include-universal", action="store_true", help="Also ask the 6 universal questions on documents that have benchmark questions")
-    parser.add_argument("--reasoner", choices=["batch", "agentic", "hybrid"], default="batch",
+    parser.add_argument("--reasoner", choices=["batch", "agentic", "hybrid", "routed"], default="batch",
                         help="Stage 3: 'batch' all questions in one prompt (B0..D1), 'agentic' one question at a time "
-                             "with tools, 'hybrid' batch first and the tool-using agent for 'not found' answers and judge retries")
+                             "with tools, 'hybrid' batch first and the tool-using agent for 'not found' answers and judge retries, "
+                             "'routed' document-level and figure questions to the agent, the rest batch")
     parser.add_argument("--reasoner-tool-budget", type=int, default=4, help="Max tool calls per question (agentic reasoner)")
     parser.add_argument("--run-id", default=None, help="Use this run ID (folder name) instead of the current time (parallel runs)")
     parser.add_argument("--shard", default=None, help="'I/K': process only every K-th paper starting at the I-th (parallel runs)")

@@ -133,3 +133,47 @@ def test_document_tools_are_thread_safe():
         assert all(r.get("n_pages", 10) == 10 for r in results if "n_pages" in r)
         assert all(r["count"] == 28 for r in results if "count" in r)
         assert len({r["n_sections"] for r in results if "n_sections" in r}) == 1
+
+
+def test_route_question():
+    from src.stage3_reasoning.hybrid_reasoner import route_question
+    for q in ("How many words are there in total in the paper?", "How many times does the paper mention GAN?",
+              "What is the first sentence on page 5?", "What is the main content of section 4.2?",
+              "Who is the last author of the paper?", "According to Figure 3(b), how does SenseBERT abstract 'bass'?"):
+        assert route_question(q) == "agent", q
+    for q in ("What is the top-1 accuracy of the Oracle KGLM on birthdate prediction?",
+              "Which data collection methods does the paper use?", "Which model achieved the highest accuracy in Table 5?"):
+        assert route_question(q) == "batch", q
+
+
+def test_routed_sends_document_questions_to_agent(monkeypatch):
+    from src.stage3_reasoning import hybrid_reasoner as hr
+
+    class FakeBatch:
+        model_name = "fake/model"
+
+        def __init__(self, model_name=None):
+            self.asked = []
+
+        def run_multi_query(self, queries, manifest_path, feedback=None):
+            self.asked.append([q["query_id"] for q in queries])
+            return {"batch_responses": [{"query_id": q["query_id"], "answerable": True, "answer": "x [txt_p1_b1]"}
+                                        for q in queries], "usage": {"total_tokens": 10}}
+
+    class FakeAgent:
+        def __init__(self, model_name=None, max_tool_calls=4):
+            self.asked = []
+
+        def run_multi_query(self, queries, manifest_path, feedback=None):
+            self.asked.append([q["query_id"] for q in queries])
+            return {"batch_responses": [{"query_id": q["query_id"], "answerable": True, "answer": "7 pages"}
+                                        for q in queries], "usage": {"total_tokens": 5}}
+
+    monkeypatch.setattr(hr, "ReasoningAgent", FakeBatch)
+    monkeypatch.setattr(hr, "AgenticReasoner", FakeAgent)
+    h = hr.HybridReasoner(route_by_question=True)
+    qs = [{"query_id": "a", "question": "What is the F1 of model X?"},
+          {"query_id": "b", "question": "How many pages does the paper have?"}]
+    out = h.run_multi_query(qs, "m.json")
+    assert h.batch.asked == [["a"]] and h.agent.asked == [["b"]]
+    assert [r["route"] for r in out["batch_responses"]] == ["batch", "agent"]
