@@ -86,7 +86,7 @@ def test_fatal_api_error_is_not_swallowed(monkeypatch):
 def test_judge_sees_cited_figures_and_tables(see):
     verdict = json.dumps({"status": "PASS", "issues": []})
     client, calls = _client(verdict)
-    judge = AgenticJudge(model_name="fake/m", client=client, max_tool_calls=0, see_evidence=see)
+    judge = AgenticJudge(model_name="fake/m", client=client, max_tool_calls=0, see_evidence=see, image_policy="all")
     judge.cache = _FakeCache()
     answer = "The dataset has 3 senses [tbl_p4_1_table_1]. Figure 2 shows the model [img_p3_1_figure_2] [txt_p1_b1]."
     out = judge.judge_answer("q1", "What?", answer, EvidenceTools(MANIFEST))
@@ -105,3 +105,64 @@ def test_judge_without_figure_citations_keeps_text_message():
     judge.cache = _FakeCache()
     judge.judge_answer("q1", "What?", "It is a dataset [txt_p1_b1].", EvidenceTools(MANIFEST))
     assert isinstance(calls[0]["messages"][1]["content"], str)     # same message (and cache key) as before
+
+
+@needs_doc
+def test_judge_needed_policy_only_for_claims_text_cannot_settle():
+    client, calls = _client(json.dumps({"status": "PASS", "issues": []}))
+    judge = AgenticJudge(model_name="fake/m", client=client, max_tool_calls=0, image_policy="needed")
+    judge.cache = _FakeCache()
+    claims = [{"index": 1, "text": "Table 1 lists 3 senses.", "cited_ids": ["tbl_p4_1_table_1"],
+               "flags": ["not_entailed_by_cited_evidence"]},
+              {"index": 2, "text": "Figure 2 reports 71.3.", "cited_ids": ["img_p3_1_figure_2"],
+               "flags": ["number_not_in_cited_evidence"]}]
+    out = judge.judge_answer("q1", "What?", "x", EvidenceTools(MANIFEST), claims=claims)
+    assert out["images_seen"] == ["img_p3_1_figure_2"]            # NLI-only flag: text decides
+    claims[1]["flags"] = []
+    assert judge.judge_answer("q2", "What?", "x", EvidenceTools(MANIFEST), claims=claims)["images_seen"] == []
+
+
+def test_faithfulness_credits_what_the_image_shows():
+    from src.stage2_evaluation.evaluation_metrics import compute_nli_faithfulness
+    answer = "The model reaches an accuracy of 71.3 percent on the test set in Figure 4."
+    chunks = ["Figure 4: Accuracy of the model on the test set for different training sizes.",
+              "We thank the anonymous reviewers for their helpful comments."]
+    mods = ["image", "text"]
+    seen = []
+
+    def check(claim, idx):
+        seen.append(idx)
+        return "SUPPORTED"
+    base = compute_nli_faithfulness(answer, chunks, chunk_modalities=mods)
+    if base["status"] == "SKIPPED":
+        pytest.skip("NLI model not available")
+    out = compute_nli_faithfulness(answer, chunks, chunk_modalities=mods, visual_check=check)
+    assert base["faithfulness_score"] == 0.0 and seen == [0]           # only the figure is looked at
+    assert out["faithfulness_score"] == 100.0 and out["faithfulness_text"] == 0.0
+    assert out["visual_supported_claims"] == 1 and out["faithfulness_nli_only"] == 0.0
+    out = compute_nli_faithfulness(answer, chunks, chunk_modalities=mods, visual_check=lambda c, i: "CONTRADICTED")
+    assert out["faithfulness_score"] == 0.0 and out["contradiction_rate"] == 100.0
+
+
+def test_visual_support_checker_parses_and_caches(monkeypatch):
+    from src.stage2_evaluation.visual_support import VisualSupportChecker
+    client, calls = _client('{"verdict": "supported", "seen": "71.3 at the last point"}')
+    v = VisualSupportChecker(model_name="fake/m", client=client)
+    v.cache = _FakeCache()
+    png = b"fake png bytes"
+    assert v.check("The accuracy is 71.3.", png)["verdict"] == "SUPPORTED"
+    assert v.check("The accuracy is 71.3.", png)["verdict"] == "SUPPORTED" and len(calls) == 1
+
+
+@needs_doc
+def test_judge_auto_policy_figures_always_tables_when_flagged():
+    client, _ = _client(json.dumps({"status": "PASS", "issues": []}))
+    judge = AgenticJudge(model_name="fake/m", client=client, max_tool_calls=0)       # default policy "auto"
+    judge.cache = _FakeCache()
+    claims = [{"index": 1, "text": "Table 1 lists 3 senses.", "cited_ids": ["tbl_p4_1_table_1"],
+               "flags": ["not_entailed_by_cited_evidence"]},
+              {"index": 2, "text": "Figure 2 shows the model.", "cited_ids": ["img_p3_1_figure_2"], "flags": []}]
+    tools = EvidenceTools(MANIFEST)
+    assert judge.judge_answer("q1", "?", "x", tools, claims=claims)["images_seen"] == ["img_p3_1_figure_2"]
+    claims[0]["flags"] = ["number_not_in_cited_evidence"]
+    assert judge.judge_answer("q2", "?", "x", tools, claims=claims)["images_seen"] == ["tbl_p4_1_table_1", "img_p3_1_figure_2"]

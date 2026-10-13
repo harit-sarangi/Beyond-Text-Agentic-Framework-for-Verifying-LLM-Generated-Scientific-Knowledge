@@ -507,15 +507,20 @@ NUMERIC_SUPPORT_MODALITIES = ("table", "image")
 
 
 def compute_nli_faithfulness(pred_answer: str, evidence_chunks: list[str], numeric_support: bool = True,
-                             numeric_relevance: float = 0.3, chunk_modalities: list = None) -> dict:
+                             numeric_relevance: float = 0.3, chunk_modalities: list = None,
+                             visual_check=None) -> dict:
     """NLI-Based Faithfulness: decomposes answer into claims and checks entailment.
     
     Reference: RAGAS (arxiv.org/abs/2309.15217), ARES (arxiv.org/abs/2311.10448)
     Uses cross-encoder/nli-deberta-v3-base; a claim counts as entailed if any cited chunk entails it.
+    visual_check(claim, chunk_index) -> "SUPPORTED" | "CONTRADICTED" | "NOT_SHOWN" | None: for a claim
+    the text does not support, the most relevant cited figure/table (cos >= numeric_relevance) is
+    checked against its original image (F64).
     """
     nli = _get_nli_pipeline()
     mods = list(chunk_modalities) if chunk_modalities and len(chunk_modalities) == len(evidence_chunks) else [None] * len(evidence_chunks)
     kept = [(c, m) for c, m in zip(evidence_chunks, mods) if c and len(c.strip()) > 5]
+    kept_idx = [i for i, c in enumerate(evidence_chunks) if c and len(c.strip()) > 5]
     clean_chunks = [c for c, _ in kept]
     clean_mods = [m for _, m in kept]
     if not nli or not pred_answer or not clean_chunks:
@@ -561,6 +566,7 @@ def compute_nli_faithfulness(pred_answer: str, evidence_chunks: list[str], numer
     n_chunks = len(clean_chunks)
 
     entailed = contradicted = neutral = lenient_extra = numeric_extra = 0
+    visual_extra = visual_contra = visual_checks = 0
     # numbers only from table / figure-description chunks (unknown modality: no numeric support)
     chunk_nums = [_extract_numbers(ch) if m in NUMERIC_SUPPORT_MODALITIES else set()
                   for ch, m in zip(clean_chunks, clean_mods)] if numeric_support else []
@@ -579,6 +585,18 @@ def compute_nli_faithfulness(pred_answer: str, evidence_chunks: list[str], numer
                    for k in range(n_chunks)):
                 label = "entail"
                 numeric_extra += 1
+        if label != "entail" and visual_check is not None:
+            visual = sorted((k for k in range(n_chunks) if clean_mods[k] in NUMERIC_SUPPORT_MODALITIES
+                             and float(sims[k].item()) >= numeric_relevance), key=lambda k: -float(sims[k].item()))
+            if visual:
+                visual_checks += 1
+                verdict = visual_check(valid_claims[c_idx], kept_idx[visual[0]])
+                if verdict == "SUPPORTED":
+                    label = "entail"
+                    visual_extra += 1
+                elif verdict == "CONTRADICTED" and label != "contra":
+                    label = "contra"
+                    visual_contra += 1
         if label == "entail":
             entailed += 1
         elif label == "contra":
@@ -605,7 +623,8 @@ def compute_nli_faithfulness(pred_answer: str, evidence_chunks: list[str], numer
     # Lenient (secondary, labelled): also counts NEUTRAL claims whose best evidence chunk
     # has cosine >= 0.40 — this is a similarity heuristic, not logical support.
     faithfulness = entailed / total * 100.0
-    nli_only = (entailed - numeric_extra) / total * 100.0
+    text_only = (entailed - visual_extra) / total * 100.0          # before the image check (= C0-C3 score)
+    nli_only = (entailed - numeric_extra - visual_extra) / total * 100.0
     lenient = (entailed + lenient_extra) / total * 100.0
     contradiction_rate = contradicted / total * 100.0
 
@@ -613,6 +632,10 @@ def compute_nli_faithfulness(pred_answer: str, evidence_chunks: list[str], numer
         "faithfulness_score": round(faithfulness, 2),
         "faithfulness_nli_only": round(nli_only, 2),
         "numeric_supported_claims": numeric_extra,
+        "faithfulness_text": round(text_only, 2),
+        "visual_checks": visual_checks,
+        "visual_supported_claims": visual_extra,
+        "visual_contradicted_claims": visual_contra,
         "faithfulness_lenient": round(lenient, 2),
         "contradiction_rate": round(contradiction_rate, 2),
         "entailed_claims": entailed,

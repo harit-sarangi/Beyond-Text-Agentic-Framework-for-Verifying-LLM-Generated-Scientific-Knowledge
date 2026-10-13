@@ -70,6 +70,15 @@ class EvaluationConfig:
     cmci_judge_model: str = field(
         default_factory=lambda: os.getenv("CMCI_JUDGE_MODEL") or os.getenv("AUDITOR_LLM_MODEL", "google/gemini-3.8-flash")
     )
+    # Faithfulness: claims citing a figure/table that its TEXT does not support are checked against
+    # the original IMAGE (F64). VISUAL_SUPPORT=0 switches it off (text-only faithfulness).
+    visual_support: bool = field(
+        default_factory=lambda: os.getenv("VISUAL_SUPPORT", "1").strip() not in ("0", "false", "no")
+    )
+    # Independent of the pipeline's models (reasoner GLM, judge Gemini): default = the answer judge
+    visual_support_model: str = field(
+        default_factory=lambda: os.getenv("VISUAL_SUPPORT_MODEL") or os.getenv("ANSWER_JUDGE_MODEL", "openai/gpt-4o")
+    )
     # Reference-based correctness judge for datasets scored by an LLM (DocBench). gpt-4o matches
     # the judge of the Doc-Agent DocBench baseline, so accuracies are comparable.
     answer_judge_model: str = field(

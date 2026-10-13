@@ -39,7 +39,7 @@ class Stage2Evaluator:
     """
 
     def __init__(self, base_report_dir: str = "reports/Stage_2_Reports", output_dir: str = None,
-                 cmci_adjudicator=None, cmci_adjudication: bool = None):
+                 cmci_adjudicator=None, cmci_adjudication: bool = None, visual_checker=None):
         self.base_report_dir = output_dir or base_report_dir
         os.makedirs(self.base_report_dir, exist_ok=True)
         # CMCI v2.1 judge: explicit object, else created from config when adjudication is enabled
@@ -53,6 +53,13 @@ class Stage2Evaluator:
                 except Exception as e:
                     logger.warning("CMCI adjudicator unavailable (%s); using NLI-only CMCI v2", e)
         self.cmci_adjudicator = cmci_adjudicator
+        # Faithfulness checks figure/table claims against the original image (F64)
+        if visual_checker is None:
+            from config import config
+            if config.evaluation.visual_support:
+                from src.stage2_evaluation.visual_support import VisualSupportChecker
+                visual_checker = VisualSupportChecker()
+        self.visual_checker = visual_checker
         self._answer_judge = None   # created on first question that asks for it (DocBench)
 
     @property
@@ -88,6 +95,7 @@ class Stage2Evaluator:
         faithfulness_scores = []
         faithfulness_lenient_scores = []
         faithfulness_nli_only_scores = []   # NLI entailment only (before numeric support)
+        faithfulness_text_scores = []       # text only (before the image check, F64)
         citation_f1_scores = []
         cmci_scores = []      # CMCI v2; only queries where it applies (N/A excluded)
         cmci_v1_scores = []   # CMCI v1 baseline (embedding cosine), multi-modality queries only
@@ -195,8 +203,23 @@ class Stage2Evaluator:
             grounded = [c for c in citations if c.get("status") == "GROUNDED" and c.get("raw_content")]
             evidence_chunks = [normalize_text(c.get("raw_content", "")) for c in grounded]
             evidence_modalities = [c.get("modality", "text") for c in grounded]
-            nli_result = compute_nli_faithfulness(pred_answer, evidence_chunks, chunk_modalities=evidence_modalities)
+            visual_records = []
+            visual_check = None
+            if self.visual_checker is not None and not abstained:
+                def visual_check(claim, idx, _g=grounded, _q=q_id, _rec=visual_records):
+                    from src.utils.vision import evidence_image
+                    eid = _g[idx].get("asset_id")
+                    png = evidence_image(manifest, manifest_path, eid)
+                    if png is None:
+                        return None
+                    v = self.visual_checker.check(claim, png, query_id=_q)
+                    _rec.append({"claim": claim[:300], "evidence_id": eid, "verdict": v.get("verdict"),
+                                 "seen": v.get("seen", v.get("error", ""))})
+                    return v.get("verdict")
+            nli_result = compute_nli_faithfulness(pred_answer, evidence_chunks, chunk_modalities=evidence_modalities,
+                                                  visual_check=visual_check)
             if not abstained:
+                faithfulness_text_scores.append(nli_result.get("faithfulness_text", nli_result["faithfulness_score"]))
                 faithfulness_scores.append(nli_result["faithfulness_score"])
                 faithfulness_nli_only_scores.append(nli_result.get("faithfulness_nli_only", nli_result["faithfulness_score"]))
                 faithfulness_lenient_scores.append(nli_result.get("faithfulness_lenient", 0.0))
@@ -221,6 +244,8 @@ class Stage2Evaluator:
                 "grounding_status": rf_score["status"],
                 "faithfulness_score": f"{nli_result['faithfulness_score']}%",
                 "faithfulness_nli_only": f"{nli_result.get('faithfulness_nli_only', nli_result['faithfulness_score'])}%",
+                "faithfulness_text": f"{nli_result.get('faithfulness_text', nli_result['faithfulness_score'])}%",
+                "visual_support": visual_records,
                 "faithfulness_lenient": f"{nli_result.get('faithfulness_lenient', 0.0)}%",
                 "faithfulness_status": nli_result["status"],
                 "contradiction_rate": f"{nli_result['contradiction_rate']}%",
@@ -233,7 +258,7 @@ class Stage2Evaluator:
             }
 
             if abstained:
-                for k in ("grounding_rate", "evidence_alignment", "faithfulness_score", "faithfulness_nli_only", "faithfulness_lenient",
+                for k in ("grounding_rate", "evidence_alignment", "faithfulness_score", "faithfulness_nli_only", "faithfulness_text", "faithfulness_lenient",
                           "contradiction_rate", "citation_precision", "citation_recall", "citation_f1"):
                     per_query_metrics[k] = "N/A (abstention)"
             if label_score:
@@ -426,6 +451,7 @@ class Stage2Evaluator:
                 "avg_faithfulness": round(sum(faithfulness_scores) / len(faithfulness_scores) if faithfulness_scores else 0, 2),
                 "avg_faithfulness_lenient": round(sum(faithfulness_lenient_scores) / len(faithfulness_lenient_scores) if faithfulness_lenient_scores else 0, 2),
                 "avg_faithfulness_nli_only": round(sum(faithfulness_nli_only_scores) / len(faithfulness_nli_only_scores) if faithfulness_nli_only_scores else 0, 2),
+                "avg_faithfulness_text": round(sum(faithfulness_text_scores) / len(faithfulness_text_scores) if faithfulness_text_scores else 0, 2),
                 "avg_citation_f1": round(sum(citation_f1_scores) / len(citation_f1_scores) if citation_f1_scores else 0, 2),
                 "avg_cmci": avg_cmci,
                 "avg_cmci_v1": avg_cmci_v1,
@@ -472,6 +498,7 @@ class Stage2Evaluator:
                 "avg_faithfulness": round(sum(faithfulness_scores) / len(faithfulness_scores) if faithfulness_scores else 0, 2),
                 "avg_faithfulness_lenient": round(sum(faithfulness_lenient_scores) / len(faithfulness_lenient_scores) if faithfulness_lenient_scores else 0, 2),
                 "avg_faithfulness_nli_only": round(sum(faithfulness_nli_only_scores) / len(faithfulness_nli_only_scores) if faithfulness_nli_only_scores else 0, 2),
+                "avg_faithfulness_text": round(sum(faithfulness_text_scores) / len(faithfulness_text_scores) if faithfulness_text_scores else 0, 2),
                 "avg_citation_f1": round(sum(citation_f1_scores) / len(citation_f1_scores) if citation_f1_scores else 0, 2),
                 "avg_cmci": avg_cmci,
                 "avg_cmci_v1": avg_cmci_v1,

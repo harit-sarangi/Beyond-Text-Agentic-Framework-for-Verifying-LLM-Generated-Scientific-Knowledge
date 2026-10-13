@@ -25,7 +25,8 @@ REPORTS = os.path.join("reports", "Stage_2_Reports")
 SYSTEM_STAGES = ("Stage 1", "Stage 3", "Stage 4")
 METRICS = [  # (key, label)
     ("correct", "correct (judge/label)"), ("label_f1", "label F1"), ("semantic_f1", "semantic F1"),
-    ("faithfulness", "faithfulness"), ("faithfulness_nli_only", "faithfulness (NLI only)"),
+    ("faithfulness", "faithfulness"), ("faithfulness_text", "faithfulness (text only)"),
+    ("faithfulness_nli_only", "faithfulness (NLI only)"),
     ("citation_f1", "citation F1"), ("contradiction", "contradiction rate"),
 ]
 
@@ -58,6 +59,7 @@ def load_run(run: str) -> dict:
             qs[q["query_id"]] = {
                 "correct": correct, "label_f1": _pct(m.get("label_f1")), "semantic_f1": _pct(m.get("semantic_f1")),
                 "faithfulness": _pct(m.get("faithfulness_score")), "faithfulness_nli_only": _pct(m.get("faithfulness_nli_only")),
+                "faithfulness_text": _pct(m.get("faithfulness_text", m.get("faithfulness_score"))),
                 "citation_f1": _pct(m.get("citation_f1")), "contradiction": _pct(m.get("contradiction_rate")),
             }
         papers[t["doc_id"]] = {

@@ -29,6 +29,8 @@ from src.utils.llm_cache import LLMCache
 PROMPT_VERSION = "agentic-judge-v1"
 ISSUE_TYPES = ("invalid_citation", "wrong_value", "contradicted", "unsupported", "uncited")
 STAGE = "Stage 4 Agentic Judge"
+# exact-check flags that the extracted text cannot settle: the judge then sees the image (policy "needed")
+IMAGE_FLAGS = {"number_not_in_cited_evidence", "nli_contradiction"}
 
 SYSTEM_PROMPT = f"""You are a meticulous verifier of answers about a scientific paper (LLM-as-a-judge).
 You judge ONE answer: is every claim supported by the paper's evidence it cites?
@@ -69,12 +71,19 @@ class AgenticJudge:
 
     def __init__(self, model_name: str = None, client=None, max_tool_calls: int = 4,
                  workers: int = 5, max_tokens: int = 4096, skip_clean: bool = False,
-                 see_evidence: bool = True, max_images: int = 3):
+                 see_evidence: bool = True, max_images: int = 3, image_policy: str = "auto"):
         """max_tool_calls: search/get budget per answer (4 = v1, as validated; 0 = no tools, the judge
         still sees the exact checks). skip_clean: answers whose exact checks raise no flag at all are
         passed without an LLM call (cost variant, roadmap 1.30). see_evidence: the original images of
         the figures and tables an answer cites (up to max_images) are attached to the judge's message, so
-        it checks values against what the figure/table shows, not only the extracted text."""
+        it checks values against what the figure/table shows, not only the extracted text.
+        image_policy (which cited images the judge gets):
+          "auto"   cited FIGURES always (their text is a model-written description, which can be wrong:
+                   C4, a description said epoch 15 where the figure shows 30), cited TABLES only when a
+                   claim's number is not in the extracted table or NLI flags a contradiction (table text
+                   is extracted from the PDF itself)
+          "needed" figures and tables only for such flagged claims (misses wrong descriptions, C4)
+          "all"    every cited figure and table (C3)"""
         from src.utils.cost_tracker import normalize_model_name
         self.model_name = normalize_model_name(
             model_name or os.getenv("AUDITOR_LLM_MODEL") or "google/gemini-3.8-flash")
@@ -86,6 +95,7 @@ class AgenticJudge:
         self.max_tokens = max_tokens
         self.see_evidence = see_evidence
         self.max_images = max_images
+        self.image_policy = image_policy
 
     @property
     def client(self):
@@ -227,7 +237,12 @@ class AgenticJudge:
     def _cited_images(self, claims: list, tools: EvidenceTools) -> list:
         """(evidence_id, png) for the cited figures and tables, first cited first, at most max_images."""
         out = []
+        flagged = {i for c in claims if set(c.get("flags") or []) & IMAGE_FLAGS for i in c["cited_ids"]}
         for eid in dict.fromkeys(i for c in claims for i in c["cited_ids"] if i in tools.index):
+            if self.image_policy == "needed" and eid not in flagged:
+                continue
+            if self.image_policy == "auto" and tools.index[eid].get("modality") != "image" and eid not in flagged:
+                continue
             if len(out) >= self.max_images:
                 break
             if tools.index[eid].get("modality") in ("image", "table") and hasattr(tools, "evidence_png"):
