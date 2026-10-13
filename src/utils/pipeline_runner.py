@@ -223,10 +223,12 @@ class BackgroundPipelineRunner:
         reasoning_model = config.get("reasoning_model", "z-ai/glm-5.3-flash")
         auditor_model = config.get("auditor_model", "google/gemini-3.8-flash")
         max_retries = config.get("max_retries", 2)
-        audit_mode = config.get("audit_mode", "llm")
-        reasoner_mode = config.get("reasoner_mode", "batch")
-        reasoner_tool_budget = int(config.get("reasoner_tool_budget", 4))
-        judge_tool_budget = int(config.get("judge_tool_budget", 4))
+        from src.pipeline_core import (DEFAULT_AUDIT_MODE, DEFAULT_JUDGE_TOOL_BUDGET, DEFAULT_REASONER_MODE,
+                                       DEFAULT_REASONER_TOOL_BUDGET)
+        audit_mode = config.get("audit_mode", DEFAULT_AUDIT_MODE)
+        reasoner_mode = config.get("reasoner_mode", DEFAULT_REASONER_MODE)
+        reasoner_tool_budget = int(config.get("reasoner_tool_budget", DEFAULT_REASONER_TOOL_BUDGET))
+        judge_tool_budget = int(config.get("judge_tool_budget", DEFAULT_JUDGE_TOOL_BUDGET))
         # Same defaults as the CLI, so UI and CLI runs of the same papers are comparable
         verbalize_figures = config.get("verbalize_figures", True)
         include_universal = config.get("include_universal", False)

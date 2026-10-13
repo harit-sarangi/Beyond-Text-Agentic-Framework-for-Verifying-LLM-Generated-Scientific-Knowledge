@@ -17,6 +17,15 @@ AUDIT_MODES = ("llm", "agentic", "none")
 REASONER_MODES = ("batch", "agentic", "hybrid", "routed")
 DEFAULT_REASONING_MODEL = "z-ai/glm-5.3-flash"
 DEFAULT_AUDITOR_MODEL = "google/gemini-3.8-flash"
+# Default configuration, shared by the CLI and the UI (UI = CLI). Chosen on the dev set (THESIS_NOTEBOOK
+# C0-C2, 2026-10-12/13): routed answering + per-answer judge deciding in one call was the most accurate
+# on DocBench, best or near-best on verifiability, and the cheapest on all three datasets.
+DEFAULT_REASONER_MODE = "routed"
+DEFAULT_REASONER_TOOL_BUDGET = 4
+DEFAULT_AUDIT_MODE = "agentic"
+DEFAULT_JUDGE_TOOL_BUDGET = 0
+DEFAULT_VERBALIZE_FIGURES = True
+DEFAULT_MAX_RETRIES = 2
 
 
 def build_reasoner(mode: str = "batch", model_name: str = None, tool_budget: int = 4):

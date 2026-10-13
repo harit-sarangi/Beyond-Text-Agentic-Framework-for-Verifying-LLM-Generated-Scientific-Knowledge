@@ -22,22 +22,24 @@ if "pipeline_results" not in st.session_state:
     st.session_state.pipeline_results = []
 if "cfg_max_retries" not in st.session_state:
     st.session_state.cfg_max_retries = 2
+import src.pipeline_core as _core  # shared defaults: UI = CLI
+
 if "cfg_vectara_count" not in st.session_state:
     st.session_state.cfg_vectara_count = 0
 if "cfg_verbalize_figures" not in st.session_state:
-    st.session_state.cfg_verbalize_figures = True
+    st.session_state.cfg_verbalize_figures = _core.DEFAULT_VERBALIZE_FIGURES
 if "cfg_include_universal" not in st.session_state:
     st.session_state.cfg_include_universal = False
 if "cfg_audit_mode" not in st.session_state:
-    st.session_state.cfg_audit_mode = "llm"
+    st.session_state.cfg_audit_mode = _core.DEFAULT_AUDIT_MODE
 if "cfg_reasoning_model" not in st.session_state:
-    st.session_state.cfg_reasoning_model = os.getenv("REASONING_LLM_MODEL", "z-ai/glm-5.3-flash")  # = CLI default
+    st.session_state.cfg_reasoning_model = os.getenv("REASONING_LLM_MODEL", _core.DEFAULT_REASONING_MODEL)  # = CLI default
 if "cfg_auditor_model" not in st.session_state:
-    st.session_state.cfg_auditor_model = os.getenv("AUDITOR_LLM_MODEL", "google/gemini-3.8-flash")  # = CLI default
+    st.session_state.cfg_auditor_model = os.getenv("AUDITOR_LLM_MODEL", _core.DEFAULT_AUDITOR_MODEL)  # = CLI default
 if "cfg_reasoner_mode" not in st.session_state:
-    st.session_state.cfg_reasoner_mode = "batch"
+    st.session_state.cfg_reasoner_mode = _core.DEFAULT_REASONER_MODE
 if "cfg_judge_tool_budget" not in st.session_state:
-    st.session_state.cfg_judge_tool_budget = 4
+    st.session_state.cfg_judge_tool_budget = _core.DEFAULT_JUDGE_TOOL_BUDGET
 if "cfg_scope" not in st.session_state:
     st.session_state.cfg_scope = "Single Document (Fast test)"
 GLOBAL_QUERY_MODES = [

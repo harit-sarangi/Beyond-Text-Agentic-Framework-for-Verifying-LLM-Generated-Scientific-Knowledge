@@ -167,33 +167,50 @@ VISION_LLM_MODEL=google/gemini-3.5-flash-lite # figure descriptions
 
 ## 🧪 Running the Pipeline (CLI)
 
-The CLI is the reference way to produce results; the UI runs the same engine.
+The CLI is the reference way to produce results; the UI runs the same engine with the same defaults
+(both read them from `src/pipeline_core.py`).
+
+**Default configuration** (chosen on the development set for accuracy, verifiability and cost):
+routed answering (`--reasoner routed`), per-answer judge deciding in one call
+(`--audit agentic --judge-tool-budget 0`), figures described by the vision model.
 
 ```bash
-# The 20 Vectara papers in data/raw_inputs/vectara, benchmark questions with gold answers
-python evaluate_multi_papers.py --corpus-dir data/raw_inputs/vectara --verbalize-figures --audit llm
+# The 20 Vectara papers in data/raw_inputs/vectara with the default configuration
+python evaluate_multi_papers.py --corpus-dir data/raw_inputs/vectara
 
-# Download the top-N multimodal Vectara papers into data/raw_inputs/vectara, export their
-# questions, and run everything under data/raw_inputs
-python evaluate_multi_papers.py --vectara-sample 20 --verbalize-figures --audit llm
+# Several papers at the same time (3 processes, one run folder)
+python run_parallel.py --shards 3 -- --corpus-dir data/raw_inputs/docbench
 
 # Selected documents only (matched by file name)
-python evaluate_multi_papers.py --corpus-dir data/raw_inputs --doc-ids 2402.03953v4 TATQA --verbalize-figures
+python evaluate_multi_papers.py --corpus-dir data/raw_inputs --doc-ids 2402.03953v4 TATQA
 
-# Ablation without the judge
-python evaluate_multi_papers.py --corpus-dir data/raw_inputs/vectara --verbalize-figures --audit none
+# Your own questions on selected papers (instead of their benchmark questions; --custom-mode add to combine)
+python evaluate_multi_papers.py --corpus-dir data/raw_inputs/docbench --doc-ids N19-1421 \
+    --custom-queries "How many tables does the paper contain?" "What does Figure 4 show?"
+
+# Comparison configurations (ablations)
+python evaluate_multi_papers.py --corpus-dir data/raw_inputs/vectara --audit none            # no judge
+python evaluate_multi_papers.py --corpus-dir data/raw_inputs/vectara --reasoner batch --audit llm   # B0-style
+
+# Remaining API budget (OpenRouter key) and next reset
+python check_api_budget.py
 ```
 
 | Flag | Meaning |
 |---|---|
 | `--corpus-dir` | Folder to search (recursively) for `*.pdf` / `*.docx`; default `data/raw_inputs` |
-| `--verbalize-figures` | Describe figures with the vision model before reasoning (cached, once per figure) |
-| `--audit {llm,agentic,none}` | Stage 4 judge: `llm` one-shot batch judge (B0 default), `agentic` per-answer judge with tools, `none` no judge (ablation) |
+| `--reasoner {routed,batch,agentic,hybrid}` | Stage 3 answering. `routed` (default): document-level and figure questions to the tool-using agent, the rest in one batch prompt; `batch`: all questions in one prompt; `agentic`: every question with tools; `hybrid`: batch, agent only for "not found" answers |
+| `--reasoner-tool-budget N` | Max tool calls per question for the agent (default 4) |
+| `--audit {agentic,llm,none}` | Stage 4 judge: `agentic` per-answer judge (default), `llm` one-shot batch judge, `none` no judge (ablation) |
+| `--judge-tool-budget N` | Searches per answer for the agentic judge: 0 (default) = one call per answer from the cited evidence and the exact checks; up to 4 |
+| `--verbalize-figures` / `--no-verbalize-figures` | Describe figures with the vision model before reasoning (default on; cached, once per figure) |
 | `--max-retries N` | Maximum reasoning attempts per paper (default 2) |
 | `--include-universal` | Also ask the 6 general questions on papers that have benchmark questions |
 | `--doc-ids ...` | Only documents whose file name contains one of these strings |
 | `--vectara-sample N` | Download and run the top-N Vectara papers |
-| `--queries-file`, `--custom-queries` | Use your own questions (JSON/CSV/TXT file, or strings) |
+| `--queries-file`, `--custom-queries` | Your own questions (JSON/CSV/TXT file, or strings) |
+| `--custom-mode {only,add}` | With your own questions: ask only them (default) or add them to the benchmark questions |
+| `--run-id`, `--shard I/K` | Used by `run_parallel.py` |
 
 **Question sets.** A paper gets its benchmark questions if `data/benchmark_queries_vectara.json` or `data/benchmark_queries.json` has an entry for it, otherwise the 6 general questions. Only benchmark questions with gold answers produce reference-based metrics.
 

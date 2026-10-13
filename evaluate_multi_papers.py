@@ -1,3 +1,4 @@
+import argparse
 import os
 import glob
 import json
@@ -119,6 +120,10 @@ def load_queries(
 
     return queries
 
+from src.pipeline_core import (DEFAULT_AUDIT_MODE, DEFAULT_JUDGE_TOOL_BUDGET,  # noqa: E402
+                                DEFAULT_REASONER_MODE, DEFAULT_VERBALIZE_FIGURES)
+
+
 def _pct(v, width):
     """'93.5%' padded, or 'n/a' when the value is undefined."""
     return f"{v:<{width}.1f}%" if v is not None else f"{'n/a':<{width + 1}}"
@@ -135,12 +140,12 @@ def run_benchmark(
     target_docs: list = None,
     custom_query_file: str = None,
     custom_queries_list: list = None,
-    audit_mode: str = "llm",
+    audit_mode: str = DEFAULT_AUDIT_MODE,
     verbalize_figures: bool = False,
     include_universal: bool = False,
-    reasoner_mode: str = "batch",
+    reasoner_mode: str = DEFAULT_REASONER_MODE,
     reasoner_tool_budget: int = 4,
-    judge_tool_budget: int = 4,
+    judge_tool_budget: int = DEFAULT_JUDGE_TOOL_BUDGET,
     run_id: str = None,
     shard: str = None,
     custom_mode: str = "only",
@@ -468,18 +473,19 @@ if __name__ == "__main__":
     parser.add_argument("--custom-mode", choices=["only", "add"], default="only",
                         help="With --custom-queries: 'only' asks just your questions on every selected paper (UI: Custom Queries Only), "
                              "'add' asks them in addition to the paper's benchmark questions (UI: Combine with Benchmark)")
-    parser.add_argument("--audit", choices=["llm", "agentic", "none"], default="llm",
+    parser.add_argument("--audit", choices=["llm", "agentic", "none"], default=DEFAULT_AUDIT_MODE,
                         help="Stage 4 judge: 'llm' one-shot batch judge (B0), 'agentic' per-answer judge with tools, 'none' no judge (ablation)")
-    parser.add_argument("--verbalize-figures", action="store_true", help="Describe figures with the vision model before reasoning (cached, once per figure)")
+    parser.add_argument("--verbalize-figures", action=argparse.BooleanOptionalAction, default=DEFAULT_VERBALIZE_FIGURES,
+                        help="Describe figures with the vision model before reasoning (cached, once per figure). Default on (as in the UI); --no-verbalize-figures to switch off")
     parser.add_argument("--include-universal", action="store_true", help="Also ask the 6 universal questions on documents that have benchmark questions")
-    parser.add_argument("--reasoner", choices=["batch", "agentic", "hybrid", "routed"], default="batch",
+    parser.add_argument("--reasoner", choices=["batch", "agentic", "hybrid", "routed"], default=DEFAULT_REASONER_MODE,
                         help="Stage 3: 'batch' all questions in one prompt (B0..D1), 'agentic' one question at a time "
                              "with tools, 'hybrid' batch first and the tool-using agent for 'not found' answers and judge retries, "
                              "'routed' document-level and figure questions to the agent, the rest batch")
     parser.add_argument("--reasoner-tool-budget", type=int, default=4, help="Max tool calls per question (agentic reasoner)")
     parser.add_argument("--run-id", default=None, help="Use this run ID (folder name) instead of the current time (parallel runs)")
     parser.add_argument("--shard", default=None, help="'I/K': process only every K-th paper starting at the I-th (parallel runs)")
-    parser.add_argument("--judge-tool-budget", type=int, default=4,
+    parser.add_argument("--judge-tool-budget", type=int, default=DEFAULT_JUDGE_TOOL_BUDGET,
                         help="Max search/get calls per answer for the agentic judge (4 = validated v1; 0 = exact checks only, ~65%% cheaper)")
     args = parser.parse_args()
 
