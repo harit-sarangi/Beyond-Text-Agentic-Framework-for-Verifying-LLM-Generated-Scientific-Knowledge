@@ -14,6 +14,37 @@ from dataclasses import dataclass, field
 from typing import Any, Callable, Optional
 
 AUDIT_MODES = ("llm", "agentic", "none")
+REASONER_MODES = ("batch", "agentic", "hybrid", "routed")
+DEFAULT_REASONING_MODEL = "z-ai/glm-5.3-flash"
+DEFAULT_AUDITOR_MODEL = "google/gemini-3.8-flash"
+
+
+def build_reasoner(mode: str = "batch", model_name: str = None, tool_budget: int = 4):
+    """Stage 3 answerer: 'batch' (one prompt for all questions), 'agentic' (one question at a time with
+    tools), 'hybrid' (batch, agent for 'not found'), 'routed' (document-level and figure questions to
+    the agent, the rest batch). Shared by the CLI and the UI runner, so both build the same pipeline."""
+    if mode not in REASONER_MODES:
+        raise ValueError(f"reasoner mode must be one of {REASONER_MODES}")
+    if mode == "agentic":
+        from src.stage3_reasoning.agentic_reasoner import AgenticReasoner
+        return AgenticReasoner(model_name=model_name, max_tool_calls=tool_budget)
+    if mode in ("hybrid", "routed"):
+        from src.stage3_reasoning.hybrid_reasoner import HybridReasoner
+        return HybridReasoner(model_name=model_name, max_tool_calls=tool_budget, route_by_question=mode == "routed")
+    from src.stage3_reasoning.reasoning_agent import ReasoningAgent
+    return ReasoningAgent(model_name=model_name)
+
+
+def build_auditor(audit_mode: str = "llm", model_name: str = None, tool_budget: int = 4):
+    """Stage 4 judge: 'llm' one-shot batch judge, 'agentic' per-answer judge (tool_budget search/get
+    calls; 0 = one call per answer), 'none' -> None."""
+    if audit_mode == "none":
+        return None
+    if audit_mode == "agentic":
+        from src.stage4_consistency.agentic_judge import AgenticJudge
+        return AgenticJudge(model_name=model_name, max_tool_calls=tool_budget)
+    from src.stage4_consistency.consistency_agent import ConsistencyAuditor
+    return ConsistencyAuditor(model_name=model_name) if model_name else ConsistencyAuditor()
 
 DEFAULT_UNIVERSAL_QUERIES = [
     {"query_id": "q1_methodology_models", "question": "What primary methodology, model architecture, or baseline systems are evaluated in the document, and what empirical advantages are claimed?"},

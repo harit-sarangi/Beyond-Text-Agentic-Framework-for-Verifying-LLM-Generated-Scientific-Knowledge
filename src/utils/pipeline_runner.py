@@ -224,6 +224,9 @@ class BackgroundPipelineRunner:
         auditor_model = config.get("auditor_model", "google/gemini-3.8-flash")
         max_retries = config.get("max_retries", 2)
         audit_mode = config.get("audit_mode", "llm")
+        reasoner_mode = config.get("reasoner_mode", "batch")
+        reasoner_tool_budget = int(config.get("reasoner_tool_budget", 4))
+        judge_tool_budget = int(config.get("judge_tool_budget", 4))
         # Same defaults as the CLI, so UI and CLI runs of the same papers are comparable
         verbalize_figures = config.get("verbalize_figures", True)
         include_universal = config.get("include_universal", False)
@@ -246,6 +249,9 @@ class BackgroundPipelineRunner:
             "auditor_model": auditor_model,
             "max_retries": max_retries,
             "audit_mode": audit_mode,
+            "reasoner_mode": reasoner_mode,
+            "reasoner_tool_budget": reasoner_tool_budget if reasoner_mode in ("agentic", "hybrid", "routed") else None,
+            "judge_tool_budget": judge_tool_budget if audit_mode == "agentic" else None,
             "verbalize_figures": verbalize_figures,
             "include_universal_with_benchmark": include_universal,
             "total_files": total_files,
@@ -257,17 +263,13 @@ class BackgroundPipelineRunner:
 
         try:
             self._append_log("1/4 Loading Reasoning Agent...", step="1/4 Initializing Reasoner")
-            from src.stage3_reasoning.reasoning_agent import ReasoningAgent
+            from src.pipeline_core import build_auditor, build_reasoner
             from src.utils.cost_tracker import tracker, normalize_model_name
-            reasoning_agent = ReasoningAgent(model_name=normalize_model_name(reasoning_model))
+            reasoning_agent = build_reasoner(reasoner_mode, normalize_model_name(reasoning_model), reasoner_tool_budget)
 
             self._append_log(f"2/4 Loading Stage 4 judge ({audit_mode})...", step="2/4 Initializing Auditor")
-            if audit_mode == "agentic":
-                from src.stage4_consistency.agentic_judge import AgenticJudge
-                auditor = AgenticJudge(model_name=normalize_model_name(auditor_model))
-            else:
-                from src.stage4_consistency.consistency_agent import ConsistencyAuditor
-                auditor = ConsistencyAuditor(model_name=normalize_model_name(auditor_model))
+            auditor = build_auditor(audit_mode if audit_mode != "none" else "llm",
+                                    normalize_model_name(auditor_model), judge_tool_budget)
 
             self._append_log("3/4 Loading Modality Extractor...", step="3/4 Initializing Extractor")
             from src.stage1_extraction.extractor import ModalityExtractorEngine

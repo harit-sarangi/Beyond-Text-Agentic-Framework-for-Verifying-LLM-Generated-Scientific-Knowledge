@@ -113,6 +113,8 @@ def load_queries(
         if "_universal_queries" not in queries:
             queries["_universal_queries"] = []
         queries["_universal_queries"].extend(c_queries)
+        # also kept apart, so they can be asked on papers that have benchmark questions (--custom-mode)
+        queries.setdefault("_custom_queries", []).extend(c_queries)
         print(f"✅ Injected {len(c_queries)} ad-hoc CLI queries")
 
     return queries
@@ -141,6 +143,7 @@ def run_benchmark(
     judge_tool_budget: int = 4,
     run_id: str = None,
     shard: str = None,
+    custom_mode: str = "only",
 ):
     # If dynamic Vectara count requested, download papers and export queries automatically
     if vectara_sample > 0:
@@ -185,19 +188,10 @@ def run_benchmark(
         print(f"❌ No test files found in '{corpus_dir}'. Place your benchmark files there.")
         return
 
-    if reasoner_mode == "agentic":
-        from src.stage3_reasoning.agentic_reasoner import AgenticReasoner
-        reasoning_agent = AgenticReasoner(max_tool_calls=reasoner_tool_budget)
-    elif reasoner_mode in ("hybrid", "routed"):
-        from src.stage3_reasoning.hybrid_reasoner import HybridReasoner
-        reasoning_agent = HybridReasoner(max_tool_calls=reasoner_tool_budget, route_by_question=reasoner_mode == "routed")
-    else:
-        reasoning_agent = ReasoningAgent()
-    if audit_mode == "agentic":
-        from src.stage4_consistency.agentic_judge import AgenticJudge
-        auditor = AgenticJudge(max_tool_calls=judge_tool_budget)
-    else:
-        auditor = ConsistencyAuditor()
+    from src.pipeline_core import build_auditor, build_reasoner
+    reasoning_agent = build_reasoner(reasoner_mode, tool_budget=reasoner_tool_budget)
+    # the one-shot auditor also serves as a placeholder for audit_mode='none' (its model name is logged)
+    auditor = build_auditor(audit_mode if audit_mode != "none" else "llm", tool_budget=judge_tool_budget)
     extractor = ModalityExtractorEngine()
 
     # Parallel runs (run_parallel.py): each process takes every K-th paper ("I/K") and all
@@ -279,6 +273,14 @@ def run_benchmark(
         n_img = len(manifest["modalities"].get("images", []))
 
         doc_queries = resolve_doc_queries(doc_id, query_bank, universal_queries, include_universal_with_benchmark=include_universal)
+        # Your own questions (--custom-queries) on every selected paper, as in the UI:
+        # 'only' = instead of the paper's benchmark questions, 'add' = in addition to them
+        custom = query_bank.get("_custom_queries") or []
+        if custom and custom_mode == "only":
+            doc_queries = list(custom)
+        elif custom and custom_mode == "add":
+            have = {q.get("query_id") for q in doc_queries}
+            doc_queries = list(doc_queries) + [q for q in custom if q.get("query_id") not in have]
         print(f"  🔍 Evaluating {len(doc_queries)} queries in consolidated batch mode (audit={audit_mode})...")
 
         from src.utils.llm_client import FatalAPIError
@@ -463,6 +465,9 @@ if __name__ == "__main__":
     parser.add_argument("--max-retries", type=int, default=2, help="Max Stage 4 audit retries per paper")
     parser.add_argument("--queries-file", type=str, default=None, help="Path to custom query file (.json, .csv, or .txt) to evaluate")
     parser.add_argument("--custom-queries", nargs="+", default=None, help="One or more custom question strings to run directly")
+    parser.add_argument("--custom-mode", choices=["only", "add"], default="only",
+                        help="With --custom-queries: 'only' asks just your questions on every selected paper (UI: Custom Queries Only), "
+                             "'add' asks them in addition to the paper's benchmark questions (UI: Combine with Benchmark)")
     parser.add_argument("--audit", choices=["llm", "agentic", "none"], default="llm",
                         help="Stage 4 judge: 'llm' one-shot batch judge (B0), 'agentic' per-answer judge with tools, 'none' no judge (ablation)")
     parser.add_argument("--verbalize-figures", action="store_true", help="Describe figures with the vision model before reasoning (cached, once per figure)")
@@ -493,4 +498,5 @@ if __name__ == "__main__":
         judge_tool_budget=args.judge_tool_budget,
         run_id=args.run_id,
         shard=args.shard,
+        custom_mode=args.custom_mode,
     )

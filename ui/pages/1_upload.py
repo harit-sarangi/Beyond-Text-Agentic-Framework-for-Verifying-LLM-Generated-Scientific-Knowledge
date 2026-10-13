@@ -31,9 +31,13 @@ if "cfg_include_universal" not in st.session_state:
 if "cfg_audit_mode" not in st.session_state:
     st.session_state.cfg_audit_mode = "llm"
 if "cfg_reasoning_model" not in st.session_state:
-    st.session_state.cfg_reasoning_model = os.getenv("REASONING_LLM_MODEL", "google/gemini-2.5-flash")
+    st.session_state.cfg_reasoning_model = os.getenv("REASONING_LLM_MODEL", "z-ai/glm-5.3-flash")  # = CLI default
 if "cfg_auditor_model" not in st.session_state:
-    st.session_state.cfg_auditor_model = os.getenv("AUDITOR_LLM_MODEL", "google/gemini-2.5-flash")
+    st.session_state.cfg_auditor_model = os.getenv("AUDITOR_LLM_MODEL", "google/gemini-3.8-flash")  # = CLI default
+if "cfg_reasoner_mode" not in st.session_state:
+    st.session_state.cfg_reasoner_mode = "batch"
+if "cfg_judge_tool_budget" not in st.session_state:
+    st.session_state.cfg_judge_tool_budget = 4
 if "cfg_scope" not in st.session_state:
     st.session_state.cfg_scope = "Single Document (Fast test)"
 GLOBAL_QUERY_MODES = [
@@ -145,6 +149,24 @@ with st.sidebar:
         index=list(_judge_labels).index(st.session_state.cfg_audit_mode), key="sel_audit_mode",
         help="CLI: --audit {llm, agentic, none}.")
     st.session_state.cfg_audit_mode = audit_mode
+    if audit_mode == "agentic":
+        judge_tool_budget = st.select_slider(
+            "Judge: searches per answer", options=[0, 1, 2, 3, 4], value=st.session_state.cfg_judge_tool_budget,
+            key="sld_judge_tool_budget",
+            help="CLI: --judge-tool-budget. 0 = the judge decides in one call from the cited evidence and the exact "
+                 "checks (about 65% cheaper, almost the same catch rate); 4 = may search the paper up to 4 times.")
+        st.session_state.cfg_judge_tool_budget = judge_tool_budget
+    else:
+        judge_tool_budget = st.session_state.cfg_judge_tool_budget
+    _reasoner_labels = {"batch": "Batch (all questions in one prompt)",
+                        "routed": "Routed (document-level and figure questions to the agent)",
+                        "agentic": "Agentic (every question with tools)",
+                        "hybrid": "Hybrid (agent only for 'not found')"}
+    reasoner_mode = st.selectbox(
+        "Stage 3 answering", list(_reasoner_labels), format_func=_reasoner_labels.get,
+        index=list(_reasoner_labels).index(st.session_state.cfg_reasoner_mode), key="sel_reasoner_mode",
+        help="CLI: --reasoner {batch, routed, agentic, hybrid}. Works the same for your own typed questions.")
+    st.session_state.cfg_reasoner_mode = reasoner_mode
 
     vectara_count = st.number_input(
         "Vectara Papers to Ingest", 0, 20, st.session_state.cfg_vectara_count,
@@ -947,6 +969,8 @@ if run_clicked:
         "verbalize_figures": verbalize_figures,
         "include_universal": include_universal,
         "audit_mode": audit_mode,
+        "reasoner_mode": reasoner_mode,
+        "judge_tool_budget": judge_tool_budget,
     }
     started = pipeline_runner.start(pipeline_config)
     if started:
