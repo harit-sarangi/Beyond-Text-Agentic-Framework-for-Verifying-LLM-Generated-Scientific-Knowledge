@@ -50,9 +50,11 @@ def route_question(question: str) -> str:
 
 
 class HybridReasoner:
-    def __init__(self, model_name: str = None, max_tool_calls: int = 4, route_by_question: bool = False):
+    def __init__(self, model_name: str = None, max_tool_calls: int = 4, route_by_question: bool = False,
+                 see_evidence: bool = True):
         self.batch = ReasoningAgent(model_name=model_name)
-        self.agent = AgenticReasoner(model_name=self.batch.model_name, max_tool_calls=max_tool_calls)
+        self.agent = AgenticReasoner(model_name=self.batch.model_name, max_tool_calls=max_tool_calls,
+                                     see_evidence=see_evidence)
         self.model_name = self.batch.model_name
         self.route_by_question = route_by_question
         self.mode = "routed" if route_by_question else "hybrid"

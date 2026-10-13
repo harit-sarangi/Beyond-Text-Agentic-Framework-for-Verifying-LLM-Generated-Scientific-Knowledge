@@ -97,7 +97,7 @@ def test_hybrid_escalates_only_not_found_answers(monkeypatch):
                 {"query_id": "b", "answerable": False, "answer": "Not found in the document."}], "usage": {"total_tokens": 10}}
 
     class FakeAgent:
-        def __init__(self, model_name=None, max_tool_calls=4):
+        def __init__(self, model_name=None, max_tool_calls=4, see_evidence=True):
             self.calls = []
 
         def run_multi_query(self, queries, manifest_path, feedback=None):
@@ -161,7 +161,7 @@ def test_routed_sends_document_questions_to_agent(monkeypatch):
                                         for q in queries], "usage": {"total_tokens": 10}}
 
     class FakeAgent:
-        def __init__(self, model_name=None, max_tool_calls=4):
+        def __init__(self, model_name=None, max_tool_calls=4, see_evidence=True):
             self.asked = []
 
         def run_multi_query(self, queries, manifest_path, feedback=None):

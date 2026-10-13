@@ -57,6 +57,7 @@ class DocumentTools(EvidenceTools):
         with open(manifest_path, encoding="utf-8") as f:
             self.manifest = json.load(f)
         self.pdf_path = _resolve_pdf(self.manifest, manifest_path)
+        self.manifest_path = manifest_path
         self._pages: Optional[List[str]] = None
         self._sections: Optional[List[dict]] = None
         # The agentic reasoner answers a paper's questions in parallel threads that share these
@@ -183,6 +184,39 @@ class DocumentTools(EvidenceTools):
                 "n_text_blocks": len(mods.get("text", [])), "first_page_header_blocks": first,
                 "note": "Word count = whitespace-separated tokens of the PDF text layer (all pages)."}
 
+    # ------------------------------------------------------------------ seeing figures, tables, pages
+    # The owner sets vision_model (the agent's own multimodal model) and, optionally, a client.
+    vision_model: Optional[str] = None
+    vision_client = None
+    vision_role = "reasoner"
+
+    def view_evidence(self, evidence_id: str, question: str, query_id: str = None) -> dict:
+        """Look at the original image of a figure or table (its crop / screenshot) and answer a question about it."""
+        from src.utils import vision
+        if not self.vision_model:
+            return {"error": "viewing is not available"}
+        png = vision.evidence_image(self.manifest, self.manifest_path, evidence_id)
+        if png is None:
+            kind = "text block" if evidence_id.startswith(("txt_", "docx_txt_")) else "unknown ID"
+            return {"evidence_id": evidence_id, "error": f"no image for {evidence_id} ({kind}); use get_evidence for text"}
+        out = vision.look(png, question, self.vision_model, self.vision_client, self.vision_role, query_id,
+                          context=(self.index.get(evidence_id, {}).get("raw_content") or "")[:300])
+        return {"evidence_id": evidence_id, "seen": "figure" if evidence_id.startswith("img_") else "table image",
+                **{k: v for k, v in out.items() if k != "usage"}}
+
+    def view_page(self, page: int, question: str, query_id: str = None) -> dict:
+        """Look at a whole rendered page (e.g. a table or figure the extraction missed) and answer a question."""
+        from src.utils import vision
+        if not self.vision_model:
+            return {"error": "viewing is not available"}
+        png = vision.page_image(self.pdf_path, page)
+        if png is None:
+            return {"page": page, "error": "page not available (not a PDF or out of range)"}
+        out = vision.look(png, question, self.vision_model, self.vision_client, self.vision_role, query_id)
+        return {"page": page, "seen": "page", **{k: v for k, v in out.items() if k != "usage"},
+                "note": "Seen on the rendered page; cite the page's evidence IDs if text blocks state the same, "
+                        "otherwise say that the value was read from page " + str(page) + "."}
+
 
 DOCUMENT_TOOL_SPECS = [
     {"type": "function", "function": {
@@ -203,6 +237,19 @@ DOCUMENT_TOOL_SPECS = [
         "name": "document_stats",
         "description": "Number of pages, words, figures and tables, and the first-page header blocks (title, authors, affiliations).",
         "parameters": {"type": "object", "properties": {}}}},
+    {"type": "function", "function": {
+        "name": "view_evidence",
+        "description": "LOOK at the original image of a figure (img_...) or a table (tbl_...) and ask a specific question "
+                       "about it, e.g. a value, label, axis, legend entry or trend that the text description or the "
+                       "extracted table does not show. The answer can be cited with the same evidence ID.",
+        "parameters": {"type": "object", "properties": {
+            "evidence_id": {"type": "string"}, "question": {"type": "string"}}, "required": ["evidence_id", "question"]}}},
+    {"type": "function", "function": {
+        "name": "view_page",
+        "description": "LOOK at a whole page (1-based) as an image and ask a question about it — for a table or "
+                       "figure that has no evidence ID (missed by the extraction) or for the page layout.",
+        "parameters": {"type": "object", "properties": {
+            "page": {"type": "integer"}, "question": {"type": "string"}}, "required": ["page", "question"]}}},
 ]
 REASONER_TOOL_SPECS = JUDGE_TOOL_SPECS + DOCUMENT_TOOL_SPECS
 
@@ -217,6 +264,13 @@ def run_tool(tools: DocumentTools, name: str, args: dict) -> dict:
             return tools.count_term(str(args.get("term", "")))
         if name == "document_stats":
             return tools.document_stats()
+        if name == "view_evidence":
+            return tools.view_evidence(str(args.get("evidence_id", "")), str(args.get("question", "")))
+        if name == "view_page":
+            return tools.view_page(int(args.get("page", 0) or 0), str(args.get("question", "")))
         return run_evidence_tool(tools, name, args)
     except Exception as e:  # a tool error is reported to the model, never raised
+        from src.utils.llm_client import FatalAPIError
+        if isinstance(e, FatalAPIError):
+            raise
         return {"error": f"{name} failed: {e}"}

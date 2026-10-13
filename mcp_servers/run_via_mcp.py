@@ -38,6 +38,9 @@ async def call(server: str, tool: str, **arguments):
             data = result.structured_content
             return data.get("result", data) if isinstance(data, dict) and set(data) == {"result"} else data
         texts = [c.text for c in result.content if hasattr(c, "text")]
+        images = [c for c in result.content if getattr(c, "type", "") == "image"]
+        if images and not texts:   # view_evidence / view_page: an image for the calling model
+            return {"images": [{"mime_type": getattr(c, "mime_type", None) or c.mimeType, "base64": c.data} for c in images]}
         try:
             return json.loads(texts[0]) if len(texts) == 1 else texts
         except (json.JSONDecodeError, IndexError):
@@ -49,7 +52,7 @@ async def list_tools() -> dict:
     for name in SERVERS:
         async with Client(_transport(name), timeout=300) as client:
             out[name] = [{"name": t.name, "description": (t.description or "").split("\n")[0],
-                          "arguments": list((t.inputSchema or {}).get("properties", {}))} for t in await client.list_tools()]
+                          "arguments": list((getattr(t, "input_schema", None) or {}).get("properties", {}))} for t in await client.list_tools()]
     return out
 
 

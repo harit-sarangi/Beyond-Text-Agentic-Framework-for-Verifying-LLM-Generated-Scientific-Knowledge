@@ -26,7 +26,7 @@ def test_both_servers_start_and_list_typed_tools():
     data = {t["name"]: t for t in tools["data"]}
     pipe = {t["name"]: t for t in tools["pipeline"]}
     assert {"list_documents", "get_document_overview", "search_evidence", "get_evidence", "get_page_text",
-            "count_term", "check_citations", "get_text_blocks"} <= set(data)
+            "count_term", "check_citations", "get_text_blocks", "view_evidence", "view_page"} <= set(data)
     assert {"extract_document", "answer_questions", "verify_answer", "evaluate_answers", "run_full_pipeline"} <= set(pipe)
     assert pipe["answer_questions"]["arguments"] == ["doc_id", "questions", "reasoner_mode"]
     assert "offset" in data["get_text_blocks"]["arguments"]           # paged, no whole-manifest dumps
@@ -44,6 +44,10 @@ def test_data_tools_through_mcp():
                            answer="Human accuracy is 88.9% [txt_p7_b81]. It is 99.9% [txt_p99_b1]."))
     flags = [c["flags"] for c in chk["claims"]]
     assert "invalid_citation" in flags[-1] and "invalid_citation" not in flags[0]
+    img = asyncio.run(call("data", "view_evidence", doc_id=DOC, evidence_id="tbl_p4_1_table_1"))
+    assert img["images"][0]["mime_type"] == "image/png" and len(img["images"][0]["base64"]) > 1000
+    assert "error" in asyncio.run(call("data", "view_evidence", doc_id=DOC, evidence_id="txt_p1_b1"))
+    assert asyncio.run(call("data", "view_page", doc_id=DOC, page=4))["images"]
     missing = asyncio.run(call("data", "get_document_overview", doc_id="no_such_doc"))
     assert "error" in missing
 

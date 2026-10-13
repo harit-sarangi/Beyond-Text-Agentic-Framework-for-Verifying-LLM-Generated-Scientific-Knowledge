@@ -224,11 +224,12 @@ class BackgroundPipelineRunner:
         auditor_model = config.get("auditor_model", "google/gemini-3.8-flash")
         max_retries = config.get("max_retries", 2)
         from src.pipeline_core import (DEFAULT_AUDIT_MODE, DEFAULT_JUDGE_TOOL_BUDGET, DEFAULT_REASONER_MODE,
-                                       DEFAULT_REASONER_TOOL_BUDGET)
+                                       DEFAULT_REASONER_TOOL_BUDGET, DEFAULT_SEE_EVIDENCE)
         audit_mode = config.get("audit_mode", DEFAULT_AUDIT_MODE)
         reasoner_mode = config.get("reasoner_mode", DEFAULT_REASONER_MODE)
         reasoner_tool_budget = int(config.get("reasoner_tool_budget", DEFAULT_REASONER_TOOL_BUDGET))
         judge_tool_budget = int(config.get("judge_tool_budget", DEFAULT_JUDGE_TOOL_BUDGET))
+        see_evidence = bool(config.get("see_evidence", DEFAULT_SEE_EVIDENCE))
         # Same defaults as the CLI, so UI and CLI runs of the same papers are comparable
         verbalize_figures = config.get("verbalize_figures", True)
         include_universal = config.get("include_universal", False)
@@ -257,6 +258,7 @@ class BackgroundPipelineRunner:
             "reasoner_tool_budget": reasoner_tool_budget if reasoner_mode in ("agentic", "hybrid", "routed") else None,
             "judge_tool_budget": judge_tool_budget if audit_mode == "agentic" else None,
             "verbalize_figures": verbalize_figures,
+            "see_evidence": see_evidence,
             "include_universal_with_benchmark": include_universal,
             "total_files": total_files,
             "query_source": query_source,
@@ -269,11 +271,13 @@ class BackgroundPipelineRunner:
             self._append_log("1/4 Loading Reasoning Agent...", step="1/4 Initializing Reasoner")
             from src.pipeline_core import build_auditor, build_reasoner
             from src.utils.cost_tracker import tracker, normalize_model_name
-            reasoning_agent = build_reasoner(reasoner_mode, normalize_model_name(reasoning_model), reasoner_tool_budget)
+            reasoning_agent = build_reasoner(reasoner_mode, normalize_model_name(reasoning_model), reasoner_tool_budget,
+                                             see_evidence=see_evidence)
 
             self._append_log(f"2/4 Loading Stage 4 judge ({audit_mode})...", step="2/4 Initializing Auditor")
             auditor = build_auditor(audit_mode if audit_mode != "none" else "llm",
-                                    normalize_model_name(auditor_model), judge_tool_budget)
+                                    normalize_model_name(auditor_model), judge_tool_budget,
+                                    see_evidence=see_evidence)
 
             self._append_log("3/4 Loading Modality Extractor...", step="3/4 Initializing Extractor")
             from src.stage1_extraction.extractor import ModalityExtractorEngine

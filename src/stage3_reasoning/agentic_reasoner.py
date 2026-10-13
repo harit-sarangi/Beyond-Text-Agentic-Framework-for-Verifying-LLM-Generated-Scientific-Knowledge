@@ -27,7 +27,10 @@ from src.utils.llm_cache import LLMCache
 
 # v2 (Oct 8): concise answers, every sentence cited, tool results citable (dev: v1 answers were
 # 30-75% longer than batch answers with extra uncited detail -> lower faithfulness / citation F1)
-PROMPT_VERSION = "agentic-reasoner-v2"
+# v3 (Oct 13): view_evidence / view_page — the agent can SEE figures, table images and pages.
+# With see_evidence=False the v2 prompt, tools and version are used unchanged (cached v2 runs stay valid).
+PROMPT_VERSION = "agentic-reasoner-v3"
+PROMPT_VERSION_NO_VIEW = "agentic-reasoner-v2"
 STAGE = "Stage 3 Agentic Reasoning"
 MAX_ITEM_CHARS = 3000
 MAX_TOOL_RESULT_CHARS = 6000
@@ -46,6 +49,7 @@ SYSTEM_PROMPT = (
     "   - list_sections(): the section headings (check that a section asked about exists)\n"
     "   - count_term(term): how often a word occurs (counting questions)\n"
     "   - document_stats(): pages, words, figures, tables, first-page header blocks (title, authors, affiliations)\n"
+    "{view_tools}"
     "   At most {budget} tool calls; call a tool only when it can change your answer. For a value computed by a "
     "tool, cite the evidence IDs the tool returned (count_term and get_page_text return them); only a document-wide "
     "total (pages, words) may stay uncited, marked e.g. \"(computed over the full text)\".\n"
@@ -56,13 +60,20 @@ SYSTEM_PROMPT = (
     '{{"reasoning_trajectory": "2-3 sentences: which evidence or tools you used", "answerable": true, '
     '"answer": "answer with [evidence_id] citations"}}'
 )
+VIEW_TOOL_LINES = (
+    "   - view_evidence(evidence_id, question): LOOK at a figure or a table image and ask about it — use it when the "
+    "answer depends on what a figure or table shows (values, labels, legends, trends) and the text evidence does not state it\n"
+    "   - view_page(page, question): LOOK at a whole page, e.g. a table or figure without an evidence ID\n")
+VIEW_TOOLS = ("view_evidence", "view_page")
 
 
 class AgenticReasoner:
     """Drop-in replacement for ReasoningAgent (same run_multi_query interface)."""
 
     def __init__(self, model_name: str = None, client=None, max_tool_calls: int = 4, workers: int = 4,
-                 n_visual: int = 6, n_text: int = 14, max_tokens: int = 4096):
+                 n_visual: int = 6, n_text: int = 14, max_tokens: int = 4096, see_evidence: bool = True):
+        """see_evidence: the agent may LOOK at figure/table images and pages (view_evidence, view_page)
+        with its own multimodal model; False = text-only tools (prompt v2)."""
         from src.utils.cost_tracker import normalize_model_name
         self.model_name = normalize_model_name(
             model_name or os.getenv("REASONING_LLM_MODEL") or os.getenv("DEFAULT_LLM_MODEL") or "z-ai/glm-5.3-flash")
@@ -74,6 +85,10 @@ class AgenticReasoner:
         self.n_text = n_text
         self.max_tokens = max_tokens
         self.mode = "agentic"
+        self.see_evidence = see_evidence
+        self.prompt_version = PROMPT_VERSION if see_evidence else PROMPT_VERSION_NO_VIEW
+        self.tool_specs = [t for t in REASONER_TOOL_SPECS
+                           if see_evidence or t["function"]["name"] not in VIEW_TOOLS]
 
     @property
     def client(self):
@@ -88,8 +103,8 @@ class AgenticReasoner:
         if any(m in self.model_name.lower() for m in ("glm", "qwen", "deepseek", "r1", "gemini")):
             payload["extra_body"] = {"reasoning": {"max_tokens": 800}}
         if with_tools:
-            payload["tools"] = REASONER_TOOL_SPECS
-        key = json.dumps({"prompt_version": PROMPT_VERSION, **payload}, sort_keys=True)
+            payload["tools"] = self.tool_specs
+        key = json.dumps({"prompt_version": self.prompt_version, **payload}, sort_keys=True)
         cached = self.cache.get(key)
         if cached:
             out = json.loads(cached)
@@ -154,7 +169,8 @@ class AgenticReasoner:
         user = f"QUESTION [{qid}]: {query.get('question', '')}\n\nEVIDENCE (selection):\n{context}"
         if feedback_text:
             user += ("\n\nJUDGE FEEDBACK ON YOUR PREVIOUS ANSWER (fix these issues):\n" + feedback_text)
-        messages = [{"role": "system", "content": SYSTEM_PROMPT.format(budget=self.max_tool_calls)},
+        messages = [{"role": "system", "content": SYSTEM_PROMPT.format(budget=self.max_tool_calls,
+                                                                   view_tools=VIEW_TOOL_LINES if self.see_evidence else "")},
                     {"role": "user", "content": user}]
         trace, used, final_prompts, parsed = [], 0, 0, None
         usage = {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}
@@ -215,6 +231,8 @@ class AgenticReasoner:
         from src.utils.vector_store import DocumentVectorStore
         store = DocumentVectorStore(manifest)
         tools = DocumentTools(manifest_path)
+        if self.see_evidence:
+            tools.vision_model, tools.vision_client, tools.vision_role = self.model_name, self._client, "reasoner"
         # Question embeddings in this thread (the embedder is shared and not thread-safe)
         q_embs = store.embedder.encode([q.get("question", "") for q in queries], convert_to_tensor=True,
                                        show_progress_bar=False) if queries else []
@@ -242,7 +260,7 @@ class AgenticReasoner:
                  for k in ("prompt_tokens", "completion_tokens", "total_tokens")}
         return {"queries": queries, "batch_responses": responses, "doc_id": manifest.get("doc_id"),
                 "model_used": self.model_name, "usage": total, "reasoner": "agentic",
-                "prompt_version": PROMPT_VERSION}
+                "prompt_version": self.prompt_version}
 
 
 def _summarise(name: str, result: dict) -> dict:
@@ -261,4 +279,7 @@ def _summarise(name: str, result: dict) -> dict:
         return {"term": result.get("term"), "count": result.get("count")}
     if name == "document_stats":
         return {k: result.get(k) for k in ("n_pages", "n_words")}
+    if name in ("view_evidence", "view_page"):
+        return {k: result.get(k) for k in ("evidence_id", "page", "seen", "model") if result.get(k) is not None} | \
+               {"answer": str(result.get("answer", ""))[:300]}
     return {}

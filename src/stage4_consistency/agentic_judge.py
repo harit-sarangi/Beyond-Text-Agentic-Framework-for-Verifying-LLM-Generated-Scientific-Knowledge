@@ -68,10 +68,13 @@ class AgenticJudge:
     """Drop-in replacement for ConsistencyAuditor with per-answer, tool-using judgement."""
 
     def __init__(self, model_name: str = None, client=None, max_tool_calls: int = 4,
-                 workers: int = 5, max_tokens: int = 4096, skip_clean: bool = False):
+                 workers: int = 5, max_tokens: int = 4096, skip_clean: bool = False,
+                 see_evidence: bool = True, max_images: int = 3):
         """max_tool_calls: search/get budget per answer (4 = v1, as validated; 0 = no tools, the judge
         still sees the exact checks). skip_clean: answers whose exact checks raise no flag at all are
-        passed without an LLM call (cost variant, roadmap 1.30)."""
+        passed without an LLM call (cost variant, roadmap 1.30). see_evidence: the original images of
+        the figures and tables an answer cites (up to max_images) are attached to the judge's message, so
+        it checks values against what the figure/table shows, not only the extracted text."""
         from src.utils.cost_tracker import normalize_model_name
         self.model_name = normalize_model_name(
             model_name or os.getenv("AUDITOR_LLM_MODEL") or "google/gemini-3.8-flash")
@@ -81,6 +84,8 @@ class AgenticJudge:
         self.skip_clean = skip_clean
         self.workers = workers
         self.max_tokens = max_tokens
+        self.see_evidence = see_evidence
+        self.max_images = max_images
 
     @property
     def client(self):
@@ -166,8 +171,17 @@ class AgenticJudge:
             out = self._finalise(query_id, claims, {"status": "PASS", "issues": []}, [])
             out["skipped_llm"] = True
             return out
-        messages = [{"role": "system", "content": self._system_prompt()},
-                    {"role": "user", "content": self._user_message(question, claims, tools)}]
+        user = self._user_message(question, claims, tools)
+        seen = self._cited_images(claims, tools) if self.see_evidence else []
+        if seen:
+            from src.utils.vision import image_part
+            parts = [{"type": "text", "text": user + "\n\nIMAGES: the original images of the cited figures/tables "
+                      "follow, in this order: " + ", ".join(f"[{i}]" for i, _ in seen) + ". The extracted text above "
+                      "may be incomplete or wrong; when they disagree, trust the image."}]
+            for eid, png in seen:
+                parts += [{"type": "text", "text": f"[{eid}]"}, image_part(png)]
+            user = parts
+        messages = [{"role": "system", "content": self._system_prompt()}, {"role": "user", "content": user}]
         trace, tool_calls_used, verdict = [], 0, None
         final_prompts = 0
         for _ in range(self.max_tool_calls + 4):
@@ -206,7 +220,24 @@ class AgenticJudge:
             final_prompts += 1
             messages.append({"role": "assistant", "content": step["content"] or ""})
             messages.append({"role": "user", "content": "Return the final JSON verdict now."})
-        return self._finalise(query_id, claims, verdict, trace)
+        out = self._finalise(query_id, claims, verdict, trace)
+        out["images_seen"] = [i for i, _ in seen]
+        return out
+
+    def _cited_images(self, claims: list, tools: EvidenceTools) -> list:
+        """(evidence_id, png) for the cited figures and tables, first cited first, at most max_images."""
+        out = []
+        for eid in dict.fromkeys(i for c in claims for i in c["cited_ids"] if i in tools.index):
+            if len(out) >= self.max_images:
+                break
+            if tools.index[eid].get("modality") in ("image", "table") and hasattr(tools, "evidence_png"):
+                try:
+                    png = tools.evidence_png(eid)
+                except Exception:
+                    png = None
+                if png:
+                    out.append((eid, png))
+        return out
 
     @staticmethod
     def _finalise(query_id: str, claims: list, verdict: Optional[dict], trace: list) -> dict:

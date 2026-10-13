@@ -28,6 +28,8 @@ if "cfg_vectara_count" not in st.session_state:
     st.session_state.cfg_vectara_count = 0
 if "cfg_verbalize_figures" not in st.session_state:
     st.session_state.cfg_verbalize_figures = _core.DEFAULT_VERBALIZE_FIGURES
+if "cfg_see_evidence" not in st.session_state:
+    st.session_state.cfg_see_evidence = _core.DEFAULT_SEE_EVIDENCE
 if "cfg_include_universal" not in st.session_state:
     st.session_state.cfg_include_universal = False
 if "cfg_audit_mode" not in st.session_state:
@@ -139,6 +141,12 @@ with st.sidebar:
         key="chk_verbalize_figures",
         help="CLI: --verbalize-figures. One cached vision call per figure; figures are then evidence through their content, not only their caption.")
     st.session_state.cfg_verbalize_figures = verbalize_figures
+    see_evidence = st.checkbox(
+        "Agents see figures and tables as images", value=st.session_state.cfg_see_evidence,
+        key="chk_see_evidence",
+        help="CLI: --see-evidence. The answering agent may look at a figure, table or page image when the text is "
+             "not enough; the judge gets the images of the figures and tables an answer cites. Off = text only.")
+    st.session_state.cfg_see_evidence = see_evidence
     include_universal = st.checkbox(
         "Also ask the 6 general questions on papers with benchmark questions",
         value=st.session_state.cfg_include_universal, key="chk_include_universal",
@@ -973,6 +981,7 @@ if run_clicked:
         "audit_mode": audit_mode,
         "reasoner_mode": reasoner_mode,
         "judge_tool_budget": judge_tool_budget,
+        "see_evidence": see_evidence,
     }
     started = pipeline_runner.start(pipeline_config)
     if started:

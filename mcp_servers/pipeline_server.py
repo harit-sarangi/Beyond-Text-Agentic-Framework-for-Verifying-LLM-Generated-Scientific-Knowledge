@@ -168,10 +168,12 @@ def run_full_pipeline(file_path: str, questions: Optional[list[str]] = None,
                       reasoner_mode: str = core.DEFAULT_REASONER_MODE, audit_mode: str = core.DEFAULT_AUDIT_MODE,
                       judge_tool_budget: int = core.DEFAULT_JUDGE_TOOL_BUDGET,
                       max_retries: int = core.DEFAULT_MAX_RETRIES,
-                      describe_figures: bool = core.DEFAULT_VERBALIZE_FIGURES) -> dict:
+                      describe_figures: bool = core.DEFAULT_VERBALIZE_FIGURES,
+                      see_evidence: bool = core.DEFAULT_SEE_EVIDENCE) -> dict:
     """All stages for one file: extract -> answer -> judge (failed answers re-answered with the judge's
     feedback) -> evaluate. questions: your own questions; if omitted, the document's benchmark questions
-    (or the 6 general questions). Defaults = CLI/UI defaults. Recorded in the cost ledger."""
+    (or the 6 general questions). see_evidence: agents see figure/table images. Defaults = CLI/UI
+    defaults. Recorded in the cost ledger."""
     if not os.path.exists(file_path):
         return {"error": f"File not found: {file_path}", "status": "FAILED"}
     from src.stage2_evaluation.evaluator import Stage2Evaluator
@@ -184,8 +186,9 @@ def run_full_pipeline(file_path: str, questions: Optional[list[str]] = None,
     else:
         from evaluate_multi_papers import load_queries
         queries = core.resolve_doc_queries(doc_id, load_queries())
-    reasoner = core.build_reasoner(reasoner_mode, tool_budget=core.DEFAULT_REASONER_TOOL_BUDGET)
-    auditor = core.build_auditor(audit_mode, tool_budget=judge_tool_budget)
+    reasoner = core.build_reasoner(reasoner_mode, tool_budget=core.DEFAULT_REASONER_TOOL_BUDGET,
+                                   see_evidence=see_evidence)
+    auditor = core.build_auditor(audit_mode, tool_budget=judge_tool_budget, see_evidence=see_evidence)
     run_dir = os.path.join("reports", "Stage_2_Reports", f"Stage_2_Report_{datetime.now():%Y-%m-%d_%H-%M-%S}_mcp")
     run = core.run_document(
         doc_id=doc_id, manifest_path=mp, queries=queries, reasoning_agent=reasoner,
@@ -194,7 +197,7 @@ def run_full_pipeline(file_path: str, questions: Optional[list[str]] = None,
         models_used={"reasoning_model": reasoner.model_name, "auditor_model": auditor.model_name if auditor else None})
     config = {"reasoner_mode": reasoner_mode, "audit_mode": audit_mode, "judge_tool_budget": judge_tool_budget,
               "reasoning_model": reasoner.model_name, "auditor_model": auditor.model_name if auditor else None,
-              "verbalize_figures": describe_figures, "max_retries": max_retries}
+              "verbalize_figures": describe_figures, "see_evidence": see_evidence, "max_retries": max_retries}
     cost_ledger.record_run(run_dir, "pipeline_mcp", config, time.time() - t0, before)
     s = run.summary or {}
     rf = s.get("reference_free_evaluation", {})

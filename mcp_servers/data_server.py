@@ -143,6 +143,33 @@ def get_page_text(doc_id: str, page: int) -> dict:
 
 
 @mcp.tool()
+def view_evidence(doc_id: str, evidence_id: str):
+    """The original IMAGE of a figure (img_...) or table (tbl_...), for the calling model to look at
+    (the pipeline's agents see the same image). No API cost here."""
+    if (err := _require(doc_id)):
+        return err
+    from fastmcp.utilities.types import Image
+    from src.utils import vision
+    png = vision.evidence_image(_manifest(doc_id), _manifest_path(doc_id), evidence_id)
+    if png is None:
+        return {"evidence_id": evidence_id, "error": "no image for this ID (text is read with get_evidence)"}
+    return Image(data=png, format="png")
+
+
+@mcp.tool()
+def view_page(doc_id: str, page: int):
+    """A whole page (1-based) rendered as an IMAGE, e.g. for a table or figure without an evidence ID."""
+    if (err := _require(doc_id)):
+        return err
+    from fastmcp.utilities.types import Image
+    from src.utils import vision
+    png = vision.page_image(_tools(doc_id).pdf_path, page)
+    if png is None:
+        return {"page": page, "error": "page not available (not a PDF or out of range)"}
+    return Image(data=png, format="png")
+
+
+@mcp.tool()
 def count_term(doc_id: str, term: str) -> dict:
     """How often a word or phrase occurs in the paper (whole word, case-insensitive), per page."""
     if (err := _require(doc_id)):

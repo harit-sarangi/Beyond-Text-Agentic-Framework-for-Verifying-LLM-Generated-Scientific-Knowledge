@@ -116,7 +116,7 @@ def main():
     ap.add_argument("--extracted-dir", default="data/extracted_modalities")
     ap.add_argument("--judges", nargs="+", default=["llm", "agentic"],
                     choices=["llm", "agentic", "agentic_t0", "agentic_t1", "agentic_fast",
-                             "t0_claude_haiku", "t0_gpt6_luna"])
+                             "t0_claude_haiku", "t0_gpt6_luna", "agentic_t0_see"])
     ap.add_argument("--max-papers", type=int, default=20)
     ap.add_argument("--seed", type=int, default=7)
     ap.add_argument("--out", default="experiments/judge_validation/results.json")
@@ -131,10 +131,12 @@ def main():
                 "agentic_fast": {"skip_clean": True},   # cost variants (roadmap 1.30)
                 # cheaper judge models from other companies, one-call (Oct 12)
                 "t0_claude_haiku": {"max_tool_calls": 0, "model_name": "anthropic/claude-haiku-5.5"},
-                "t0_gpt6_luna": {"max_tool_calls": 0, "model_name": "openai/gpt-6-luna"}}
+                "t0_gpt6_luna": {"max_tool_calls": 0, "model_name": "openai/gpt-6-luna"},
+                # the judge SEES the cited figures/tables (Oct 13; the variants above are text-only, as validated)
+                "agentic_t0_see": {"max_tool_calls": 0, "see_evidence": True}}
     for name, kw in variants.items():
         if name in args.judges:
-            judges[name] = AgenticJudge(**kw)
+            judges[name] = AgenticJudge(**{"see_evidence": False, **kw})
 
     rows, cost = [], {j: {"seconds": 0.0, "usd": 0.0, "nominal_usd": 0.0, "calls": 0} for j in judges}
     traces = sorted(glob.glob(os.path.join(args.run, "eval_*", "pipeline_trace.json")))[:args.max_papers]

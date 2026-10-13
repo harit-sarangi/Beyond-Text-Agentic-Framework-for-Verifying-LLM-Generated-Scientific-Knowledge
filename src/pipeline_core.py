@@ -25,10 +25,12 @@ DEFAULT_REASONER_TOOL_BUDGET = 4
 DEFAULT_AUDIT_MODE = "agentic"
 DEFAULT_JUDGE_TOOL_BUDGET = 0
 DEFAULT_VERBALIZE_FIGURES = True
+DEFAULT_SEE_EVIDENCE = True          # agents SEE figure/table images (reasoner: view tools; judge: cited images)
 DEFAULT_MAX_RETRIES = 2
 
 
-def build_reasoner(mode: str = "batch", model_name: str = None, tool_budget: int = 4):
+def build_reasoner(mode: str = "batch", model_name: str = None, tool_budget: int = 4,
+                   see_evidence: bool = DEFAULT_SEE_EVIDENCE):
     """Stage 3 answerer: 'batch' (one prompt for all questions), 'agentic' (one question at a time with
     tools), 'hybrid' (batch, agent for 'not found'), 'routed' (document-level and figure questions to
     the agent, the rest batch). Shared by the CLI and the UI runner, so both build the same pipeline."""
@@ -36,22 +38,24 @@ def build_reasoner(mode: str = "batch", model_name: str = None, tool_budget: int
         raise ValueError(f"reasoner mode must be one of {REASONER_MODES}")
     if mode == "agentic":
         from src.stage3_reasoning.agentic_reasoner import AgenticReasoner
-        return AgenticReasoner(model_name=model_name, max_tool_calls=tool_budget)
+        return AgenticReasoner(model_name=model_name, max_tool_calls=tool_budget, see_evidence=see_evidence)
     if mode in ("hybrid", "routed"):
         from src.stage3_reasoning.hybrid_reasoner import HybridReasoner
-        return HybridReasoner(model_name=model_name, max_tool_calls=tool_budget, route_by_question=mode == "routed")
+        return HybridReasoner(model_name=model_name, max_tool_calls=tool_budget, route_by_question=mode == "routed",
+                              see_evidence=see_evidence)
     from src.stage3_reasoning.reasoning_agent import ReasoningAgent
     return ReasoningAgent(model_name=model_name)
 
 
-def build_auditor(audit_mode: str = "llm", model_name: str = None, tool_budget: int = 4):
+def build_auditor(audit_mode: str = "llm", model_name: str = None, tool_budget: int = 4,
+                  see_evidence: bool = DEFAULT_SEE_EVIDENCE):
     """Stage 4 judge: 'llm' one-shot batch judge, 'agentic' per-answer judge (tool_budget search/get
     calls; 0 = one call per answer), 'none' -> None."""
     if audit_mode == "none":
         return None
     if audit_mode == "agentic":
         from src.stage4_consistency.agentic_judge import AgenticJudge
-        return AgenticJudge(model_name=model_name, max_tool_calls=tool_budget)
+        return AgenticJudge(model_name=model_name, max_tool_calls=tool_budget, see_evidence=see_evidence)
     from src.stage4_consistency.consistency_agent import ConsistencyAuditor
     return ConsistencyAuditor(model_name=model_name) if model_name else ConsistencyAuditor()
 

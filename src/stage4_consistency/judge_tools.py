@@ -11,6 +11,7 @@ Tools the judge (LLM) may call itself:
   - get_evidence(evidence_id): full content of one evidence item
 """
 import difflib
+import json
 import re
 import threading
 from typing import Dict, List, Optional
@@ -56,6 +57,15 @@ class EvidenceTools:
         self.index = self.grounder.asset_index        # id -> {modality, page, raw_content, ...}
         self.ids = list(self.index.keys())
         self._emb = None                              # lazy: evidence embeddings for search
+        self.manifest_path = manifest_path
+
+    def evidence_png(self, evidence_id: str):
+        """Original image of a figure or table (None for text): what the judge SEES."""
+        from src.utils import vision
+        if getattr(self, "manifest", None) is None:
+            with open(self.manifest_path, encoding="utf-8") as f:
+                self.manifest = json.load(f)
+        return vision.evidence_image(self.manifest, self.manifest_path, evidence_id)
 
     # ------------------------------------------------------------------ evidence access
     def get_evidence(self, evidence_id: str) -> dict:

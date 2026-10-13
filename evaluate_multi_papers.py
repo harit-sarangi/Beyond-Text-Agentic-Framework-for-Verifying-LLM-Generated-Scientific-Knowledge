@@ -121,7 +121,7 @@ def load_queries(
     return queries
 
 from src.pipeline_core import (DEFAULT_AUDIT_MODE, DEFAULT_JUDGE_TOOL_BUDGET,  # noqa: E402
-                                DEFAULT_REASONER_MODE, DEFAULT_VERBALIZE_FIGURES)
+                                DEFAULT_REASONER_MODE, DEFAULT_SEE_EVIDENCE, DEFAULT_VERBALIZE_FIGURES)
 
 
 def _pct(v, width):
@@ -146,6 +146,7 @@ def run_benchmark(
     reasoner_mode: str = DEFAULT_REASONER_MODE,
     reasoner_tool_budget: int = 4,
     judge_tool_budget: int = DEFAULT_JUDGE_TOOL_BUDGET,
+    see_evidence: bool = DEFAULT_SEE_EVIDENCE,
     run_id: str = None,
     shard: str = None,
     custom_mode: str = "only",
@@ -194,9 +195,10 @@ def run_benchmark(
         return
 
     from src.pipeline_core import build_auditor, build_reasoner
-    reasoning_agent = build_reasoner(reasoner_mode, tool_budget=reasoner_tool_budget)
+    reasoning_agent = build_reasoner(reasoner_mode, tool_budget=reasoner_tool_budget, see_evidence=see_evidence)
     # the one-shot auditor also serves as a placeholder for audit_mode='none' (its model name is logged)
-    auditor = build_auditor(audit_mode if audit_mode != "none" else "llm", tool_budget=judge_tool_budget)
+    auditor = build_auditor(audit_mode if audit_mode != "none" else "llm", tool_budget=judge_tool_budget,
+                            see_evidence=see_evidence)
     extractor = ModalityExtractorEngine()
 
     # Parallel runs (run_parallel.py): each process takes every K-th paper ("I/K") and all
@@ -230,6 +232,7 @@ def run_benchmark(
         "judge_tool_budget": judge_tool_budget if audit_mode == "agentic" else None,
         "shard": shard,
         "verbalize_figures": verbalize_figures,
+        "see_evidence": see_evidence,
         "include_universal_with_benchmark": include_universal,
         "total_files": len(files_to_test),
         "query_source": "CLI Benchmark Execution",
@@ -495,6 +498,10 @@ if __name__ == "__main__":
     parser.add_argument("--shard", default=None, help="'I/K': process only every K-th paper starting at the I-th (parallel runs)")
     parser.add_argument("--judge-tool-budget", type=int, default=DEFAULT_JUDGE_TOOL_BUDGET,
                         help="Max search/get calls per answer for the agentic judge (4 = validated v1; 0 = exact checks only, ~65%% cheaper)")
+    parser.add_argument("--see-evidence", action=argparse.BooleanOptionalAction, default=DEFAULT_SEE_EVIDENCE,
+                        help="Agents SEE figures and tables as images: the answering agent may look at a figure, table or "
+                             "page (view_evidence / view_page), the judge gets the images of the figures/tables an answer "
+                             "cites. Default on; --no-see-evidence = text only (as before Oct 13)")
     args = parser.parse_args()
 
     run_benchmark(
@@ -510,6 +517,7 @@ if __name__ == "__main__":
         reasoner_mode=args.reasoner,
         reasoner_tool_budget=args.reasoner_tool_budget,
         judge_tool_budget=args.judge_tool_budget,
+        see_evidence=args.see_evidence,
         run_id=args.run_id,
         shard=args.shard,
         custom_mode=args.custom_mode,

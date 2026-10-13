@@ -65,6 +65,7 @@ One shared pipeline core (`src/pipeline_core.py`) runs the same stages for the C
 
 * **Multimodal extraction from PDF and DOCX.** Caption-anchored tables (ruled, booktabs and unruled, including rotated landscape pages, merged and multi-row headers), figure crops bounded by their graphics, text blocks without duplicated table cells or captions, appendices after the bibliography kept. DOCX files are read in document order (tables, inline pictures, native Word charts with their data, shape-drawn diagrams, tab-separated tables).
 * **Figure descriptions.** With `--verbalize-figures`, a vision model describes every figure once (type, labels, trend, readable values); the description becomes evidence. Cached per figure and stable across operating systems.
+* **Agents see figures and tables.** Text is read; figures and tables are also *seen* as images (`--see-evidence`, default on). The answering agent can look at a figure, a table screenshot or a whole page and ask about it (`view_evidence`, `view_page`); the judge receives the images of the figures and tables an answer cites. Each look is cached and its cost recorded.
 * **Evidence-grounded reasoning.** Each question gets its own most relevant passages; all tables and figures are always available. Citations resolve to bounding boxes on the page.
 * **Actor–critic loop with an agentic judge.** Stage 4 is an LLM-as-a-judge. The **agentic judge** (`--audit agentic`) verifies one answer at a time: exact tool checks per claim (do cited IDs exist, are the numbers in the cited evidence, NLI entailment), then the LLM confirms or dismisses each flag and may search the paper itself (`search_evidence`, `get_evidence`). Exact facts cannot be overridden. Only failed answers are asked again, with concrete fixes. The one-shot batch judge (`--audit llm`) and no judge (`--audit none`) remain for comparison. Truncated or incomplete judge replies are reported as `AUDIT_ERROR`, never as a false FAIL.
 * **Reference-based and reference-free metrics** (see below), including the thesis' own **Cross-Modal Conflict Index (CMCI)**.
@@ -172,7 +173,7 @@ The CLI is the reference way to produce results; the UI runs the same engine wit
 
 **Default configuration** (chosen on the development set for accuracy, verifiability and cost):
 routed answering (`--reasoner routed`), per-answer judge deciding in one call
-(`--audit agentic --judge-tool-budget 0`), figures described by the vision model.
+(`--audit agentic --judge-tool-budget 0`), figures described by the vision model, agents see figure and table images (`--see-evidence`).
 
 ```bash
 # The 20 Vectara papers in data/raw_inputs/vectara with the default configuration
@@ -204,6 +205,7 @@ python check_api_budget.py
 | `--audit {agentic,llm,none}` | Stage 4 judge: `agentic` per-answer judge (default), `llm` one-shot batch judge, `none` no judge (ablation) |
 | `--judge-tool-budget N` | Searches per answer for the agentic judge: 0 (default) = one call per answer from the cited evidence and the exact checks; up to 4 |
 | `--verbalize-figures` / `--no-verbalize-figures` | Describe figures with the vision model before reasoning (default on; cached, once per figure) |
+| `--see-evidence` / `--no-see-evidence` | Agents see figures and tables as images: the answering agent may look at a figure, table or page, the judge gets the images of cited figures/tables (default on) |
 | `--max-retries N` | Maximum reasoning attempts per paper (default 2) |
 | `--include-universal` | Also ask the 6 general questions on papers that have benchmark questions |
 | `--doc-ids ...` | Only documents whose file name contains one of these strings |
@@ -262,6 +264,7 @@ They use the same tools as the pipeline's own agents and the same defaults as th
 **`thesis-data`** (`mcp_servers/data_server.py`) — read-only, no API cost:
 `list_documents`, `get_document_overview` (pages, words, header, sections), `get_text_blocks` (paged),
 `get_tables`, `get_figures`, `search_evidence`, `get_evidence`, `get_page_text`, `count_term`,
+`view_evidence` / `view_page` (the image of a figure, table or page, for the calling model to look at),
 `check_citations` (exact checks of an answer's citations: IDs exist, numbers present, NLI),
 `get_queries_for_doc`, `get_evaluation_report`.
 

@@ -42,7 +42,7 @@ def main():
     run = res["run"]
     rejected = {(r["doc_id"], r["query_id"]) for r in res["rows"]
                 if r["judge"] == "agentic" and r.get("batch", r["kind"]) == "original" and r["verdict"] == "FAIL"}
-    judge = AgenticJudge(workers=1)
+    judge = AgenticJudge(workers=1, see_evidence=False)  # as validated (text-only)
     tracker.reset()
     items = []
     for doc_id in sorted({d for d, _ in rejected}):
