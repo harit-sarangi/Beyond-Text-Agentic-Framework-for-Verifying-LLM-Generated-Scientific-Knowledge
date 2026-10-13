@@ -62,3 +62,6 @@ experiments/**/injected_results.json
 
 # Judge validation outputs (results live in the private records repo)
 experiments/judge_validation/*.json
+
+# Figure-model comparison outputs and labels (records repo)
+experiments/figure_models/review/
