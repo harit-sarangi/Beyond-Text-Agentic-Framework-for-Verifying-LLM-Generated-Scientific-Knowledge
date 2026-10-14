@@ -78,7 +78,7 @@ class AgenticReasoner:
         self.model_name = normalize_model_name(
             model_name or os.getenv("REASONING_LLM_MODEL") or os.getenv("DEFAULT_LLM_MODEL") or "z-ai/glm-5.3-flash")
         self._client = client
-        self.cache = LLMCache()
+        self.cache = LLMCache(per_repeat=True)   # new answers per repeat (E7)
         self.max_tool_calls = max_tool_calls
         self.workers = workers
         self.n_visual = n_visual

@@ -39,7 +39,7 @@ class ReasoningAgent:
             or "z-ai/glm-5.3-flash"
         )
         self.model_name = normalize_model_name(raw_model)
-        self.cache = LLMCache()
+        self.cache = LLMCache(per_repeat=True)   # new answers per repeat (E7)
         self.client = LLMClientFactory.create(timeout=120.0)
 
     def _build_context(self, manifest: dict, queries: list = None) -> str:

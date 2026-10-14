@@ -206,6 +206,7 @@ python check_api_budget.py
 | `--judge-tool-budget N` | Searches per answer for the agentic judge: 0 (default) = one call per answer from the cited evidence and the exact checks; up to 4 |
 | `--verbalize-figures` / `--no-verbalize-figures` | Describe figures with the vision model before reasoning (default on; cached, once per figure) |
 | `--see-evidence` / `--no-see-evidence` | Agents see figures and tables as images: the answering agent may look at a figure, table or page, the judge gets the images of cited figures/tables (default on) |
+| `--repeat N` | Repeated runs: repeat 1, 2, … ask the answering and judging models again (own cache per repeat); extraction, figure descriptions and evaluation are shared, so every repeat is scored the same way. 0 (default) = normal run |
 | `--max-retries N` | Maximum reasoning attempts per paper (default 2) |
 | `--include-universal` | Also ask the 6 general questions on papers that have benchmark questions |
 | `--doc-ids ...` | Only documents whose file name contains one of these strings |

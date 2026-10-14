@@ -8,6 +8,19 @@ from typing import Optional
 _WRITE_FAILURES = 0   # process-wide count of cache writes that failed after all retries
 
 
+def run_seed() -> int:
+    """Repeat number of the current run (env RUN_SEED, CLI --repeat; 0 = the normal run).
+
+    Cached answers are deterministic, so re-running a configuration would only replay the cache.
+    For repeated runs (E7) the pipeline's own calls (answering, judging, the agents' looks) use a
+    cache namespace per repeat, so each repeat asks the models again; extraction, figure
+    descriptions and evaluation stay shared, so every repeat is scored the same way."""
+    try:
+        return int(os.getenv("RUN_SEED", "0") or 0)
+    except ValueError:
+        return 0
+
+
 class LLMCache:
     """SQLite-backed persistent cache for LLM queries.
 
@@ -18,8 +31,11 @@ class LLMCache:
     new answer can differ (seen on 2026-10-12: 15 of 364 calls missing, 3 of 77 answers changed).
     """
 
-    def __init__(self, db_path: str = "data/.cache/llm_cache.db"):
+    def __init__(self, db_path: str = "data/.cache/llm_cache.db", per_repeat: bool = False):
+        """per_repeat: keys depend on the repeat number (run_seed) — for the pipeline's own calls.
+        Repeat 0 uses the plain keys, so normal runs and all earlier cache entries are unchanged."""
         self.db_path = db_path
+        self.per_repeat = per_repeat
         os.makedirs(os.path.dirname(self.db_path), exist_ok=True)
         self._init_db()
 
@@ -37,6 +53,9 @@ class LLMCache:
             conn.commit()
 
     def _hash_req(self, serialized_req: str) -> str:
+        seed = run_seed() if self.per_repeat else 0
+        if seed:
+            serialized_req = f"repeat={seed}|" + serialized_req
         return hashlib.sha256(serialized_req.encode("utf-8")).hexdigest()
 
     def get(self, serialized_req: str) -> Optional[str]:

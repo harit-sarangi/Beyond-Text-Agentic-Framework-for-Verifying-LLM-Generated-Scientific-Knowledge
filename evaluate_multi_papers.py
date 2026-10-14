@@ -233,6 +233,7 @@ def run_benchmark(
         "shard": shard,
         "verbalize_figures": verbalize_figures,
         "see_evidence": see_evidence,
+        "repeat": int(os.getenv("RUN_SEED", "0") or 0),
         "include_universal_with_benchmark": include_universal,
         "total_files": len(files_to_test),
         "query_source": "CLI Benchmark Execution",
@@ -502,7 +503,12 @@ if __name__ == "__main__":
                         help="Agents SEE figures and tables as images: the answering agent may look at a figure, table or "
                              "page (view_evidence / view_page), the judge gets the images of the figures/tables an answer "
                              "cites. Default on; --no-see-evidence = text only (as before Oct 13)")
+    parser.add_argument("--repeat", type=int, default=0,
+                        help="Repeat number for repeated runs (E7): 1, 2, ... ask the answering and judging models again "
+                             "(own cache per repeat); extraction and evaluation stay shared. 0 = normal run")
     args = parser.parse_args()
+    if args.repeat:
+        os.environ["RUN_SEED"] = str(args.repeat)   # inherited by every component (and shard processes)
 
     run_benchmark(
         corpus_dir=args.corpus_dir,

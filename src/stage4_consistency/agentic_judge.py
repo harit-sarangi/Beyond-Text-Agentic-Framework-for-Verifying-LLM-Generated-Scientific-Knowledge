@@ -88,7 +88,7 @@ class AgenticJudge:
         self.model_name = normalize_model_name(
             model_name or os.getenv("AUDITOR_LLM_MODEL") or "google/gemini-3.8-flash")
         self._client = client
-        self.cache = LLMCache()
+        self.cache = LLMCache(per_repeat=True)   # new answers per repeat (E7)
         self.max_tool_calls = max_tool_calls
         self.skip_clean = skip_clean
         self.workers = workers

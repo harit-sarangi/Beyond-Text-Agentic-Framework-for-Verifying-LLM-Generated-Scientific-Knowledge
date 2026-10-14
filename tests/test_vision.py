@@ -166,3 +166,18 @@ def test_judge_auto_policy_figures_always_tables_when_flagged():
     assert judge.judge_answer("q1", "?", "x", tools, claims=claims)["images_seen"] == ["img_p3_1_figure_2"]
     claims[0]["flags"] = ["number_not_in_cited_evidence"]
     assert judge.judge_answer("q2", "?", "x", tools, claims=claims)["images_seen"] == ["tbl_p4_1_table_1", "img_p3_1_figure_2"]
+
+
+def test_repeat_runs_use_their_own_cache_for_pipeline_calls(tmp_path, monkeypatch):
+    from src.utils.llm_cache import LLMCache
+    db = str(tmp_path / "c.db")
+    pipe, evaluation = LLMCache(db, per_repeat=True), LLMCache(db)
+    monkeypatch.delenv("RUN_SEED", raising=False)
+    pipe.set("q", "answer of the normal run")
+    evaluation.set("e", "score")
+    monkeypatch.setenv("RUN_SEED", "1")
+    assert pipe.get("q") is None                       # repeat 1 asks the model again
+    assert evaluation.get("e") == "score"              # evaluation is shared by all repeats
+    pipe.set("q", "answer of repeat 1")
+    monkeypatch.setenv("RUN_SEED", "0")
+    assert pipe.get("q") == "answer of the normal run"  # repeat 0 = the plain keys, unchanged

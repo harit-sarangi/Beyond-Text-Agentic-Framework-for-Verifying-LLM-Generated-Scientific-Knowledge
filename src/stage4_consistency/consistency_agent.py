@@ -27,7 +27,7 @@ class ConsistencyAuditor:
             or "google/gemini-3.8-flash"
         )
         self.model_name = normalize_model_name(raw_model)
-        self.cache = LLMCache()
+        self.cache = LLMCache(per_repeat=True)   # new answers per repeat (E7)
         self.client = LLMClientFactory.create(timeout=120.0)
 
     def audit(self, candidate_result: dict, manifest_path: str) -> dict:

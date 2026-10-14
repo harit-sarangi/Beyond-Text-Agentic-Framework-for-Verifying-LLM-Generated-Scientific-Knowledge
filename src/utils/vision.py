@@ -91,7 +91,7 @@ def look(png: bytes, question: str, model: str, client=None, role: str = "reason
               + (f"Context: {context}\n" if context else "") + f"Question: {question}")
     key = json.dumps({"v": PROMPT_VERSION, "model": model, "image": hashlib.sha256(png).hexdigest(),
                       "prompt": prompt}, sort_keys=True)
-    cache = LLMCache()
+    cache = LLMCache(per_repeat=True)   # the agents' looks are part of a repeat (E7)
     hit = cache.get(key)
     if hit:
         out = json.loads(hit)
