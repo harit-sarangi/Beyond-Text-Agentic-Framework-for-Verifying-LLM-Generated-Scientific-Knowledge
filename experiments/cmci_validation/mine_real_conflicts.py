@@ -14,6 +14,7 @@ Writes a review folder in the format of the CMCI labelling app, so the candidate
 """
 import argparse
 import glob
+import hashlib
 import json
 import os
 import re
@@ -87,6 +88,16 @@ def mine_text_table(manifest_path: str) -> list:
     return out
 
 
+def _block_text(doc_id: str, asset_id: str) -> str:
+    mp = f"data/extracted_modalities/{doc_id}/extracted_manifest.json"
+    if not os.path.exists(mp):
+        return ""
+    for b in json.load(open(mp, encoding="utf-8")).get("modalities", {}).get("text", []):
+        if b.get("id") == asset_id:
+            return b.get("content", "")
+    return ""
+
+
 def mine_runs(report_root: str) -> list:
     """Image-check CONTRADICTED records and confirmed CMCI conflicts from earlier runs (one per claim)."""
     out, seen = [], set()
@@ -102,11 +113,16 @@ def mine_runs(report_root: str) -> list:
                 if r.get("verdict") != "CONTRADICTED" or (doc, r.get("claim")) in seen:
                     continue
                 seen.add((doc, r.get("claim")))
-                texts = [c for c in cited.values() if str(c.get("asset_id", "")).startswith("txt_")]
+                # the cited text block that shares most words with the claim, in full from the extraction
+                claim_words = set(re.findall(r"\w+", (r.get("claim") or "").lower()))
+                texts = sorted((c for c in cited.values() if str(c.get("asset_id", "")).startswith("txt_")),
+                               key=lambda c: -len(claim_words & set(re.findall(r"\w+", (c.get("text_span") or "").lower()))))
+                if not texts:
+                    continue                      # nothing to compare the figure with
+                t_id = texts[0]["asset_id"]
                 out.append({"doc_id": doc, "source": "image_check_contradicted", "claim": r.get("claim", ""),
                             "question": q.get("question", ""),
-                            "text": {"asset_id": texts[0]["asset_id"] if texts else "",
-                                     "evidence": (texts[0].get("raw_content") or texts[0].get("content") or "")[:1500] if texts else ""},
+                            "text": {"asset_id": t_id, "evidence": (_block_text(doc, t_id) or texts[0].get("text_span") or "")[:1500]},
                             "image": {"asset_id": r.get("evidence_id", ""),
                                       "evidence": "Image check (gpt-4o) saw: " + (r.get("seen") or "")}})
             det = q.get("cmci_details") or []
@@ -125,7 +141,7 @@ def mine_runs(report_root: str) -> list:
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--max-text-table", type=int, default=40)
+    ap.add_argument("--max-text-table", type=int, default=15)
     ap.add_argument("--out", default="experiments/cmci_validation/review_mined_real")
     args = ap.parse_args()
     tt = []
@@ -149,7 +165,9 @@ def main():
         if "values" in c:
             detail["values"] = c["values"]
         items.append({"doc_id": c["doc_id"], "query_id": c["source"], "question": c.get("question", ""),
-                      "item_id": f"{c['doc_id']}::{c['source']}::{i}", "kind": "mined_pair", "detail": detail})
+                      # content-based ID: stable when the list is regenerated (position-based IDs shifted, Oct 15)
+                      "item_id": f"{c['doc_id']}::{c['source']}::" + hashlib.sha1(c["claim"].encode("utf-8")).hexdigest()[:8],
+                      "kind": "mined_pair", "detail": detail})
     with open(os.path.join(args.out, "review_items.jsonl"), "w", encoding="utf-8") as f:
         for it in items:
             f.write(json.dumps(it, ensure_ascii=False) + "\n")
