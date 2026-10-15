@@ -166,7 +166,8 @@ _CONFLICT_CITES = [
 
 def test_cmci_v21_confirmed_conflict_is_kept():
     judge = _FakeJudge("CONFLICT")
-    res = compute_cmci_v2("Our model reaches 91.2% accuracy on SQuAD.", _cites(*_CONFLICT_CITES), adjudicator=judge)
+    res = compute_cmci_v2("Our model reaches 91.2% accuracy on SQuAD.", _cites(*_CONFLICT_CITES), adjudicator=judge,
+                          candidate_mode="v2.1")
     assert res["version"] == "v2.1" and judge.calls >= 1
     assert res["status"] == "CONFLICT_DETECTED" and res["cmci_score"] > 60.0
     assert res["conflict_details"][0]["adjudication"]["verdict"] == "CONFLICT"
@@ -179,6 +180,23 @@ def test_cmci_v21_rejected_candidate_contributes_no_conflict():
     assert res["cmci_score"] == 0.0
     assert res["candidate_conflicts"] >= 1 and res["conflicts_detected"] == 0
     assert res["conflict_details"][0]["status"] == "REJECTED_BY_ADJUDICATOR"
+
+
+def test_cmci_v22_finds_number_disagreement_in_a_long_paragraph():
+    """v2.2: one changed number inside a long paragraph is proposed to the judge (v2.1 missed such
+    cases: whole-paragraph NLI stays neutral and the claim's derived number is in no table)."""
+    claim = "Our model achieves 22.36 BLEU and improves by 2.55 points over RoBERTa on code-to-text generation."
+    text = ("We train for ten epochs with the AdamW optimizer and a batch size of 64. Model comparisons: our model "
+            "achieves 30.66 BLEU and improves by 2.55 points over RoBERTa on code-to-text generation. "
+            "Further ablations are reported in the appendix together with the hyper-parameter search.")
+    table = "| Model | BLEU |\n|---|---|\n| RoBERTa | 19.81 |\n| Ours | 22.36 |"
+    old = compute_cmci_v2(claim, _cites(("text", text), ("table", table)), adjudicator=_FakeJudge("CONFLICT"),
+                          candidate_mode="v2.1")
+    judge = _FakeJudge("CONFLICT")
+    new = compute_cmci_v2(claim, _cites(("text", text), ("table", table)), adjudicator=judge)
+    assert new["version"] == "v2.2" and judge.calls >= 1 and new["status"] == "CONFLICT_DETECTED"
+    assert old["status"] != "CONFLICT_DETECTED"
+    assert any(d["candidate_source"] != "nli" for d in new["conflict_details"])
 
 
 def test_semantic_f1_is_continuous_not_binary():

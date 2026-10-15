@@ -917,6 +917,8 @@ def compute_cmci_v2(
     min_claim_words: int = 5,
     adjudicator=None,
     numeric_relevance: float = 0.3,
+    candidate_mode: str = "v2.2",
+    sentence_relevance: float = 0.6,
 ) -> dict:
     """Cross-Modal Conflict Index v2 — claim-anchored stance agreement across modalities.
 
@@ -953,13 +955,28 @@ def compute_cmci_v2(
          Motivation: on real scientific evidence NLI labels "says it about another
          setting / doesn't say it" as contradiction (THESIS_NOTEBOOK F32).
 
+      7. v2.2 (default with an adjudicator; `candidate_mode="v2.1"` keeps v2.1): more candidates for
+         the same judge, nothing else changes. Validation set v2 (Oct 15) showed that 14 of 18
+         missed conflicts never reached the judge: NLI on a whole paragraph dilutes one changed
+         number or flipped word, and the numeric rule needed ALL of a claim's numbers in one
+         modality (real claims also contain derived numbers such as "improves by 2.55").
+         a. Sentence-level premises: text and figure-description chunks are also compared
+            sentence by sentence (tables stay whole); the judge still sees the whole chunk.
+         b. Partial number support: a modality whose relevant unit contains one of the claim's
+            distinctive numbers (decimal or >= 2 digits) supports the claim for candidate
+            purposes; a pair is proposed when another modality's best unit contradicts the
+            claim (NLI contradiction >= engage_threshold).
+         c. Number disagreement: modality A contains a distinctive claim number, and the
+            closest sentence of modality B (cosine >= `sentence_relevance`) states numbers but
+            not that one.
+
     Returns cmci_score=None (N/A) when fewer than two modalities are cited
     (SINGLE_MODALITY) or no claim is addressed by two modalities (NOT_COMPARABLE);
     such queries must be excluded from averages.
     """
     def _result(status, cmci=None, **extra):
         res = {
-            "version": "v2.1" if adjudicator is not None else "v2",
+            "version": ("v2.2" if adjudicator is not None and candidate_mode == "v2.2" else "v2.1") if adjudicator is not None else "v2",
             "cmci_score": None if cmci is None else round(cmci, 2),
             "avg_cross_modal_agreement": None if cmci is None else round(100.0 - cmci, 2),
             "cross_modal_pairs_checked": 0,
@@ -1000,43 +1017,62 @@ def compute_cmci_v2(
     claim_embs = embedder.encode(claims, convert_to_tensor=True, show_progress_bar=False)
     claim_refs = [_extract_referents(c) for c in claims]
 
-    # Candidates (claim, modality, asset_id, chunk, relevance): top-k relevant chunks per modality
+    v22 = adjudicator is not None and candidate_mode == "v2.2"
+
+    # Units per modality: (asset_id, unit text, parent chunk). v2.2 adds the sentences of
+    # text and figure-description chunks (tables stay whole: their rows are not sentences).
+    modality_units: dict[str, list[tuple[str, str, str]]] = {}
+    for mod in modalities:
+        units = []
+        for asset_id, chunk in modality_groups[mod]:
+            units.append((asset_id, chunk, chunk))
+            if v22 and mod != "table":
+                for sent in split_into_sentences(chunk):
+                    if len(sent.split()) >= min_claim_words and sent.strip() != chunk.strip():
+                        units.append((asset_id, sent, chunk))
+        modality_units[mod] = units
+
+    # Candidates (claim, modality, asset_id, unit, relevance, parent): top-k relevant units per modality
     triples = []
     for mod in modalities:
-        items = modality_groups[mod]
-        sims = util.cos_sim(claim_embs, embedder.encode([t for _, t in items], convert_to_tensor=True, show_progress_bar=False))
-        k = min(top_k_chunks, len(items))
+        items = modality_units[mod]
+        sims = util.cos_sim(claim_embs, embedder.encode([u for _, u, _ in items], convert_to_tensor=True, show_progress_bar=False))
+        k = min(top_k_chunks + (2 if v22 else 0), len(items))
         for c_idx in range(len(claims)):
             top = sims[c_idx].topk(k)
             for rel, ch_idx in zip(top.values.tolist(), top.indices.tolist()):
-                asset_id, chunk = items[ch_idx]
-                if rel < relevance_threshold or not _same_referent(claim_refs[c_idx], _extract_referents(chunk)):
+                asset_id, unit, parent = items[ch_idx]
+                if rel < relevance_threshold or not _same_referent(claim_refs[c_idx], _extract_referents(unit)):
                     continue
-                triples.append((c_idx, mod, asset_id, chunk, rel))
+                triples.append((c_idx, mod, asset_id, unit, rel, parent))
 
-    probs = _nli_stance_probs(nli, [(chunk, claims[c_idx]) for c_idx, _, _, chunk, _ in triples]) if triples else []
+    probs = _nli_stance_probs(nli, [(unit, claims[c_idx]) for c_idx, _, _, unit, _, _ in triples]) if triples else []
 
-    # Stance of each modality towards each claim = its most decisive chunk
+    # Stance of each modality towards each claim = its most decisive unit
     stance: dict[tuple[int, str], dict] = {}
-    for (c_idx, mod, asset_id, chunk, rel), p in zip(triples, probs):
+    unit_rows = []
+    for (c_idx, mod, asset_id, unit, rel, parent), p in zip(triples, probs):
         p_e, p_c = p["entail"], p["contra"]
         claim_nums = _extract_numbers(claims[c_idx])
-        numeric_match = bool(claim_nums) and claim_nums <= _extract_numbers(chunk)
+        unit_nums = _extract_numbers(unit)
+        numeric_match = bool(claim_nums) and claim_nums <= unit_nums
+        unit_rows.append({"c_idx": c_idx, "mod": mod, "asset_id": asset_id, "unit": unit, "evidence": parent,
+                          "relevance": rel, "entail": p["entail"], "contra": p["contra"], "nums": unit_nums})
         if numeric_match and p_e < numeric_support:
             p_e = numeric_support
             p_c = min(p_c, 1.0 - p_e)
         cand = {"entail": p_e, "contra": p_c, "numeric_match": numeric_match, "relevance": rel,
-                "asset_id": asset_id, "evidence": chunk}
+                "asset_id": asset_id, "evidence": parent}
         best = stance.get((c_idx, mod))
         if best is None or max(p_e, p_c) > max(best["entail"], best["contra"]):
             stance[(c_idx, mod)] = cand
 
     # Most relevant chunk per (claim, modality), for the numeric candidate check of v2.1
     most_relevant: dict[tuple[int, str], dict] = {}
-    for c_idx, mod, asset_id, chunk, rel in triples:
+    for c_idx, mod, asset_id, unit, rel, parent in triples:
         cur = most_relevant.get((c_idx, mod))
         if cur is None or rel > cur["relevance"]:
-            most_relevant[(c_idx, mod)] = {"asset_id": asset_id, "evidence": chunk, "relevance": rel,
+            most_relevant[(c_idx, mod)] = {"asset_id": asset_id, "evidence": parent, "relevance": rel,
                                            "entail": 0.0, "contra": 0.0}
 
     def _side(st: dict) -> dict:
@@ -1083,13 +1119,45 @@ def compute_cmci_v2(
                     pair_list.append((mod_a, mod_b, st_a, side_b, 0.0, "numeric"))
                     have.add(tuple(sorted((mod_a, mod_b))))
 
+        if v22:
+            # v2.2 candidates (b) partial number support + contradiction, (c) number disagreement
+            distinctive = {n for n in _extract_numbers(claim) if "." in n or len(n.lstrip("-")) >= 2}
+            rows = [r for r in unit_rows if r["c_idx"] == c_idx]
+            have = {tuple(sorted((p[0], p[1]))) for p in pair_list}
+            for mod_a in modalities:
+                support = [r for r in rows if r["mod"] == mod_a and distinctive & r["nums"]]
+                if not support:
+                    continue
+                ra = max(support, key=lambda r: r["relevance"])
+                side_a = {"asset_id": ra["asset_id"], "evidence": ra["evidence"], "relevance": ra["relevance"],
+                          "entail": max(ra["entail"], numeric_support), "contra": ra["contra"]}
+                for mod_b in modalities:
+                    if mod_b == mod_a or tuple(sorted((mod_a, mod_b))) in have:
+                        continue
+                    b_rows = [r for r in rows if r["mod"] == mod_b]
+                    if not b_rows:
+                        continue
+                    contra_b = max(b_rows, key=lambda r: r["contra"])
+                    close_b = max(b_rows, key=lambda r: r["relevance"])
+                    source = None
+                    if contra_b["contra"] >= engage_threshold:
+                        source, rb = "partial_nli", contra_b
+                    elif (close_b["relevance"] >= sentence_relevance and close_b["nums"]
+                          and not (distinctive & ra["nums"] & close_b["nums"])):
+                        source, rb = "number_disagreement", close_b
+                    if source:
+                        side_b = {"asset_id": rb["asset_id"], "evidence": rb["evidence"], "relevance": rb["relevance"],
+                                  "entail": rb["entail"], "contra": rb["contra"]}
+                        pair_list.append((mod_a, mod_b, side_a, side_b, 0.0, source))
+                        have.add(tuple(sorted((mod_a, mod_b))))
+
         if not pair_list:
             continue
 
         pair_conflicts = []
         for mod_a, mod_b, a, b, conflict, source in pair_list:
             pairs_checked += 1
-            is_candidate = conflict >= conflict_threshold or source == "numeric"
+            is_candidate = conflict >= conflict_threshold or source != "nli"
             if not is_candidate:
                 # v2.1: NLI only proposes candidates; sub-threshold NLI "conflict" mass is the
                 # same noise the judge rejects, so non-candidates contribute zero.
@@ -1122,7 +1190,7 @@ def compute_cmci_v2(
             pair_conflicts.append(conflict)
         claim_conflicts.append(sum(pair_conflicts) / len(pair_conflicts))
 
-    version = "v2.1" if adjudicator is not None else "v2"
+    version = ("v2.2" if v22 else "v2.1") if adjudicator is not None else "v2"
     if not claim_conflicts:
         return _result("NOT_COMPARABLE", total_claims=len(claims), version=version)
 
