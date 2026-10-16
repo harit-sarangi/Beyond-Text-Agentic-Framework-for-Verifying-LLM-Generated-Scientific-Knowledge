@@ -1,0 +1,2866 @@
+{
+ "summary": {
+  "finance": {
+   "documents": 40,
+   "failed": 0,
+   "pages_median": 146.5,
+   "text_blocks_median": 2277.0,
+   "tables_median": 0.0,
+   "figures_median": 11.5,
+   "seconds_median": 2.5,
+   "figures_total": 1266,
+   "tables_total": 194,
+   "docs_with_zero_tables": 33
+  },
+  "government": {
+   "documents": 44,
+   "failed": 0,
+   "pages_median": 23.0,
+   "text_blocks_median": 518.0,
+   "tables_median": 0.0,
+   "figures_median": 1.0,
+   "seconds_median": 0.3,
+   "figures_total": 269,
+   "tables_total": 18,
+   "docs_with_zero_tables": 40
+  },
+  "law": {
+   "documents": 46,
+   "failed": 0,
+   "pages_median": 43.5,
+   "text_blocks_median": 416.5,
+   "tables_median": 0.0,
+   "figures_median": 1.0,
+   "seconds_median": 0.35,
+   "figures_total": 70,
+   "tables_total": 0,
+   "docs_with_zero_tables": 46
+  },
+  "news": {
+   "documents": 50,
+   "failed": 0,
+   "pages_median": 1.0,
+   "text_blocks_median": 106.0,
+   "tables_median": 0.0,
+   "figures_median": 3.0,
+   "seconds_median": 0.6,
+   "figures_total": 150,
+   "tables_total": 0,
+   "docs_with_zero_tables": 50
+  },
+  "vectara_noq": {
+   "documents": 100,
+   "failed": 0,
+   "pages_median": 19.5,
+   "text_blocks_median": 403.5,
+   "tables_median": 0.5,
+   "figures_median": 4.0,
+   "seconds_median": 0.7,
+   "figures_total": 556,
+   "tables_total": 244,
+   "docs_with_zero_tables": 50
+  }
+ },
+ "documents": [
+  {
+   "doc_id": "docbench_49_NASDAQ_TXN_2020",
+   "group": "finance",
+   "pages": 128,
+   "text_blocks": 2026,
+   "tables": 0,
+   "figures": 0,
+   "errors": 0,
+   "seconds": 2.8
+  },
+  {
+   "doc_id": "docbench_50_NYSE_UNH_2020",
+   "group": "finance",
+   "pages": 100,
+   "text_blocks": 1381,
+   "tables": 0,
+   "figures": 0,
+   "errors": 0,
+   "seconds": 0.5
+  },
+  {
+   "doc_id": "docbench_51_roche-holdings_2021",
+   "group": "finance",
+   "pages": 202,
+   "text_blocks": 2076,
+   "tables": 0,
+   "figures": 116,
+   "errors": 0,
+   "seconds": 2.6
+  },
+  {
+   "doc_id": "docbench_52_NYSE_PG_2022",
+   "group": "finance",
+   "pages": 92,
+   "text_blocks": 1606,
+   "tables": 0,
+   "figures": 25,
+   "errors": 0,
+   "seconds": 1.6
+  },
+  {
+   "doc_id": "docbench_53_inditex_2021",
+   "group": "finance",
+   "pages": 844,
+   "text_blocks": 16850,
+   "tables": 0,
+   "figures": 166,
+   "errors": 0,
+   "seconds": 13.9
+  },
+  {
+   "doc_id": "docbench_54_NYSE_NVS_2021",
+   "group": "finance",
+   "pages": 293,
+   "text_blocks": 7389,
+   "tables": 0,
+   "figures": 37,
+   "errors": 0,
+   "seconds": 3.6
+  },
+  {
+   "doc_id": "docbench_55_NYSE_CAT_2021",
+   "group": "finance",
+   "pages": 116,
+   "text_blocks": 3131,
+   "tables": 2,
+   "figures": 28,
+   "errors": 0,
+   "seconds": 7.2
+  },
+  {
+   "doc_id": "docbench_56_NYSE_IBM_2020",
+   "group": "finance",
+   "pages": 146,
+   "text_blocks": 4536,
+   "tables": 0,
+   "figures": 11,
+   "errors": 0,
+   "seconds": 1.4
+  },
+  {
+   "doc_id": "docbench_57_NYSE_DHR_2020",
+   "group": "finance",
+   "pages": 162,
+   "text_blocks": 2157,
+   "tables": 0,
+   "figures": 9,
+   "errors": 0,
+   "seconds": 13.2
+  },
+  {
+   "doc_id": "docbench_58_NASDAQ_AMGN_2020",
+   "group": "finance",
+   "pages": 170,
+   "text_blocks": 2259,
+   "tables": 0,
+   "figures": 14,
+   "errors": 0,
+   "seconds": 5.7
+  },
+  {
+   "doc_id": "docbench_59_NYSE_PEP_2020",
+   "group": "finance",
+   "pages": 147,
+   "text_blocks": 1740,
+   "tables": 0,
+   "figures": 9,
+   "errors": 0,
+   "seconds": 2.0
+  },
+  {
+   "doc_id": "docbench_60_NYSE_XOM_2020",
+   "group": "finance",
+   "pages": 148,
+   "text_blocks": 2044,
+   "tables": 0,
+   "figures": 19,
+   "errors": 0,
+   "seconds": 2.5
+  },
+  {
+   "doc_id": "docbench_61_NYSE_BAC_2020",
+   "group": "finance",
+   "pages": 207,
+   "text_blocks": 4030,
+   "tables": 16,
+   "figures": 34,
+   "errors": 0,
+   "seconds": 27.5
+  },
+  {
+   "doc_id": "docbench_62_LSE_BHP_2021",
+   "group": "finance",
+   "pages": 312,
+   "text_blocks": 13007,
+   "tables": 0,
+   "figures": 59,
+   "errors": 0,
+   "seconds": 5.3
+  },
+  {
+   "doc_id": "docbench_63_NASDAQ_CMCSA_2021",
+   "group": "finance",
+   "pages": 316,
+   "text_blocks": 2845,
+   "tables": 0,
+   "figures": 10,
+   "errors": 0,
+   "seconds": 2.0
+  },
+  {
+   "doc_id": "docbench_64_NASDAQ_TSLA_2020",
+   "group": "finance",
+   "pages": 449,
+   "text_blocks": 3830,
+   "tables": 7,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 3.7
+  },
+  {
+   "doc_id": "docbench_65_NYSE_HDB_2021",
+   "group": "finance",
+   "pages": 186,
+   "text_blocks": 9565,
+   "tables": 0,
+   "figures": 84,
+   "errors": 0,
+   "seconds": 4.2
+  },
+  {
+   "doc_id": "docbench_66_NYSE_HSBC_2020",
+   "group": "finance",
+   "pages": 382,
+   "text_blocks": 11451,
+   "tables": 0,
+   "figures": 55,
+   "errors": 0,
+   "seconds": 4.3
+  },
+  {
+   "doc_id": "docbench_67_NYSE_MS_2020",
+   "group": "finance",
+   "pages": 173,
+   "text_blocks": 6630,
+   "tables": 0,
+   "figures": 10,
+   "errors": 0,
+   "seconds": 1.9
+  },
+  {
+   "doc_id": "docbench_68_NYSE_NVO_2020",
+   "group": "finance",
+   "pages": 99,
+   "text_blocks": 4731,
+   "tables": 0,
+   "figures": 29,
+   "errors": 0,
+   "seconds": 1.4
+  },
+  {
+   "doc_id": "docbench_69_NYSE_WFC_2021",
+   "group": "finance",
+   "pages": 226,
+   "text_blocks": 4302,
+   "tables": 143,
+   "figures": 0,
+   "errors": 0,
+   "seconds": 19.8
+  },
+  {
+   "doc_id": "docbench_70_NYSE_SHLX_2020",
+   "group": "finance",
+   "pages": 199,
+   "text_blocks": 2656,
+   "tables": 0,
+   "figures": 2,
+   "errors": 0,
+   "seconds": 1.3
+  },
+  {
+   "doc_id": "docbench_71_NYSE_AXP_2021",
+   "group": "finance",
+   "pages": 188,
+   "text_blocks": 2581,
+   "tables": 20,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 4.0
+  },
+  {
+   "doc_id": "docbench_72_siemens-healthineers_2021",
+   "group": "finance",
+   "pages": 118,
+   "text_blocks": 2996,
+   "tables": 0,
+   "figures": 4,
+   "errors": 0,
+   "seconds": 1.3
+  },
+  {
+   "doc_id": "docbench_73_OTC_NSRGY_2020",
+   "group": "finance",
+   "pages": 75,
+   "text_blocks": 1313,
+   "tables": 0,
+   "figures": 88,
+   "errors": 0,
+   "seconds": 2.6
+  },
+  {
+   "doc_id": "docbench_74_OTC_LVMUY_2021",
+   "group": "finance",
+   "pages": 166,
+   "text_blocks": 1239,
+   "tables": 0,
+   "figures": 184,
+   "errors": 0,
+   "seconds": 10.9
+  },
+  {
+   "doc_id": "docbench_75_NASDAQ_ATLX_2020",
+   "group": "finance",
+   "pages": 65,
+   "text_blocks": 366,
+   "tables": 0,
+   "figures": 10,
+   "errors": 0,
+   "seconds": 0.5
+  },
+  {
+   "doc_id": "docbench_76_NASDAQ_QCOM_2021",
+   "group": "finance",
+   "pages": 97,
+   "text_blocks": 1486,
+   "tables": 0,
+   "figures": 0,
+   "errors": 0,
+   "seconds": 0.7
+  },
+  {
+   "doc_id": "docbench_77_NYSE_MCD_2020",
+   "group": "finance",
+   "pages": 98,
+   "text_blocks": 1602,
+   "tables": 0,
+   "figures": 8,
+   "errors": 0,
+   "seconds": 2.3
+  },
+  {
+   "doc_id": "docbench_78_NYSE_CVX_2021",
+   "group": "finance",
+   "pages": 116,
+   "text_blocks": 1808,
+   "tables": 5,
+   "figures": 19,
+   "errors": 0,
+   "seconds": 3.2
+  },
+  {
+   "doc_id": "docbench_79_NASDAQ_COST_2022",
+   "group": "finance",
+   "pages": 76,
+   "text_blocks": 1106,
+   "tables": 0,
+   "figures": 12,
+   "errors": 0,
+   "seconds": 0.9
+  },
+  {
+   "doc_id": "docbench_80_NYSE_PM_2020",
+   "group": "finance",
+   "pages": 141,
+   "text_blocks": 2212,
+   "tables": 0,
+   "figures": 10,
+   "errors": 0,
+   "seconds": 1.9
+  },
+  {
+   "doc_id": "docbench_81_OTC_TCS_2020",
+   "group": "finance",
+   "pages": 339,
+   "text_blocks": 7931,
+   "tables": 0,
+   "figures": 73,
+   "errors": 0,
+   "seconds": 2.5
+  },
+  {
+   "doc_id": "docbench_82_NYSE_BRK-A_2021",
+   "group": "finance",
+   "pages": 143,
+   "text_blocks": 2054,
+   "tables": 0,
+   "figures": 0,
+   "errors": 0,
+   "seconds": 1.0
+  },
+  {
+   "doc_id": "docbench_83_NYSE_TME_2021",
+   "group": "finance",
+   "pages": 564,
+   "text_blocks": 4907,
+   "tables": 0,
+   "figures": 3,
+   "errors": 0,
+   "seconds": 2.8
+  },
+  {
+   "doc_id": "docbench_84_NYSE_CRM_2020",
+   "group": "finance",
+   "pages": 142,
+   "text_blocks": 1856,
+   "tables": 0,
+   "figures": 9,
+   "errors": 0,
+   "seconds": 1.1
+  },
+  {
+   "doc_id": "docbench_85_ASX_AJY_2020",
+   "group": "finance",
+   "pages": 9,
+   "text_blocks": 107,
+   "tables": 0,
+   "figures": 26,
+   "errors": 0,
+   "seconds": 0.9
+  },
+  {
+   "doc_id": "docbench_86_NYSE_ACN_2020",
+   "group": "finance",
+   "pages": 106,
+   "text_blocks": 1933,
+   "tables": 0,
+   "figures": 10,
+   "errors": 0,
+   "seconds": 0.8
+  },
+  {
+   "doc_id": "docbench_87_ASX_LOV_2020",
+   "group": "finance",
+   "pages": 88,
+   "text_blocks": 2295,
+   "tables": 0,
+   "figures": 28,
+   "errors": 0,
+   "seconds": 0.7
+  },
+  {
+   "doc_id": "docbench_88_NYSE_TM_2021",
+   "group": "finance",
+   "pages": 54,
+   "text_blocks": 3184,
+   "tables": 1,
+   "figures": 63,
+   "errors": 0,
+   "seconds": 3.0
+  },
+  {
+   "doc_id": "docbench_89_FBS_S_ES_Public",
+   "group": "government",
+   "pages": 10,
+   "text_blocks": 180,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.1
+  },
+  {
+   "doc_id": "docbench_90_FBS_F_Public-Accessible",
+   "group": "government",
+   "pages": 23,
+   "text_blocks": 601,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.3
+  },
+  {
+   "doc_id": "docbench_91_FY-2020-Agency-Financial-Report",
+   "group": "government",
+   "pages": 168,
+   "text_blocks": 3342,
+   "tables": 1,
+   "figures": 57,
+   "errors": 0,
+   "seconds": 6.8
+  },
+  {
+   "doc_id": "docbench_92_DoS-Geospatial-Data-Strategy_Digital-Version_Accessible-9162021-with-Signature-page_Accessible-9222021",
+   "group": "government",
+   "pages": 34,
+   "text_blocks": 743,
+   "tables": 7,
+   "figures": 2,
+   "errors": 0,
+   "seconds": 0.8
+  },
+  {
+   "doc_id": "docbench_93_International-Narcotics-Control-Strategy-Report-Volume-I-FINAL-1",
+   "group": "government",
+   "pages": 249,
+   "text_blocks": 1000,
+   "tables": 0,
+   "figures": 0,
+   "errors": 0,
+   "seconds": 1.3
+  },
+  {
+   "doc_id": "docbench_94_JRS-SCA-ASIA_7FEB2022_PUBLIC",
+   "group": "government",
+   "pages": 37,
+   "text_blocks": 939,
+   "tables": 0,
+   "figures": 2,
+   "errors": 0,
+   "seconds": 0.2
+  },
+  {
+   "doc_id": "docbench_95_USCOURTS-laed-2_16-md-02740-84",
+   "group": "government",
+   "pages": 14,
+   "text_blocks": 314,
+   "tables": 0,
+   "figures": 0,
+   "errors": 0,
+   "seconds": 0.1
+  },
+  {
+   "doc_id": "docbench_96_FBS_EB_29July2022_Public",
+   "group": "government",
+   "pages": 31,
+   "text_blocks": 638,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.3
+  },
+  {
+   "doc_id": "docbench_97_USCOURTS-laed-2_24-cv-00393-0",
+   "group": "government",
+   "pages": 11,
+   "text_blocks": 217,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.1
+  },
+  {
+   "doc_id": "docbench_98_FBS_IRF_Public",
+   "group": "government",
+   "pages": 16,
+   "text_blocks": 359,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.2
+  },
+  {
+   "doc_id": "docbench_99_FBS_GCJ_Public",
+   "group": "government",
+   "pages": 19,
+   "text_blocks": 481,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.3
+  },
+  {
+   "doc_id": "docbench_100_Reference-EDS-Accessible",
+   "group": "government",
+   "pages": 18,
+   "text_blocks": 183,
+   "tables": 0,
+   "figures": 14,
+   "errors": 0,
+   "seconds": 2.8
+  },
+  {
+   "doc_id": "docbench_101_FBS_OES_28APR2023_PUBLIC",
+   "group": "government",
+   "pages": 20,
+   "text_blocks": 453,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.1
+  },
+  {
+   "doc_id": "docbench_102_FBS_CDP_Public",
+   "group": "government",
+   "pages": 20,
+   "text_blocks": 457,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.3
+  },
+  {
+   "doc_id": "docbench_103_USCOURTS-nmd-1_24-cr-00032-8",
+   "group": "government",
+   "pages": 3,
+   "text_blocks": 53,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.0
+  },
+  {
+   "doc_id": "docbench_104_FBS_H_23FEB2022_PUBLIC-1",
+   "group": "government",
+   "pages": 19,
+   "text_blocks": 460,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.1
+  },
+  {
+   "doc_id": "docbench_105_FBS_CA_03NOV2023_PUBLIC",
+   "group": "government",
+   "pages": 20,
+   "text_blocks": 430,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.2
+  },
+  {
+   "doc_id": "docbench_106_FY-2021-Agency-Financial-Report-508",
+   "group": "government",
+   "pages": 162,
+   "text_blocks": 2986,
+   "tables": 1,
+   "figures": 66,
+   "errors": 0,
+   "seconds": 5.4
+  },
+  {
+   "doc_id": "docbench_107_21-00620-INLSR-Vol2_Report-FINAL",
+   "group": "government",
+   "pages": 200,
+   "text_blocks": 659,
+   "tables": 0,
+   "figures": 0,
+   "errors": 0,
+   "seconds": 0.7
+  },
+  {
+   "doc_id": "docbench_108_FBS_PM_29NOV2023_Public",
+   "group": "government",
+   "pages": 32,
+   "text_blocks": 702,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.5
+  },
+  {
+   "doc_id": "docbench_109_JRS-EAP-Asia_06JAN2023_Public",
+   "group": "government",
+   "pages": 47,
+   "text_blocks": 1124,
+   "tables": 0,
+   "figures": 2,
+   "errors": 0,
+   "seconds": 0.7
+  },
+  {
+   "doc_id": "docbench_110_Country_Reports_on_Terrorism_2020",
+   "group": "government",
+   "pages": 318,
+   "text_blocks": 548,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 1.8
+  },
+  {
+   "doc_id": "docbench_111_FBS_L_27JAN2022_PUBLIC-1",
+   "group": "government",
+   "pages": 20,
+   "text_blocks": 453,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.1
+  },
+  {
+   "doc_id": "docbench_112_FBS_ISN_Public",
+   "group": "government",
+   "pages": 29,
+   "text_blocks": 768,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.4
+  },
+  {
+   "doc_id": "docbench_113_FBS_INL_Public",
+   "group": "government",
+   "pages": 24,
+   "text_blocks": 590,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.4
+  },
+  {
+   "doc_id": "docbench_114_DOS-FY2023-Agency-Financial-Report-508",
+   "group": "government",
+   "pages": 188,
+   "text_blocks": 3232,
+   "tables": 9,
+   "figures": 95,
+   "errors": 0,
+   "seconds": 5.9
+  },
+  {
+   "doc_id": "docbench_115_FBS_DS_10JAN2022_PUBLICv2",
+   "group": "government",
+   "pages": 19,
+   "text_blocks": 436,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.2
+  },
+  {
+   "doc_id": "docbench_116_FBS_S_GWI_Public",
+   "group": "government",
+   "pages": 24,
+   "text_blocks": 619,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.4
+  },
+  {
+   "doc_id": "docbench_117_FBS_S_GAC_Public",
+   "group": "government",
+   "pages": 22,
+   "text_blocks": 572,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.3
+  },
+  {
+   "doc_id": "docbench_118_FBS_OFM_10JAN2022_PUBLIC",
+   "group": "government",
+   "pages": 17,
+   "text_blocks": 349,
+   "tables": 0,
+   "figures": 2,
+   "errors": 0,
+   "seconds": 0.1
+  },
+  {
+   "doc_id": "docbench_119_FBS_OBO_27APR2023v2_PUBLIC",
+   "group": "government",
+   "pages": 22,
+   "text_blocks": 488,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.1
+  },
+  {
+   "doc_id": "docbench_120_Country_Reports_2021_Complete_MASTER.no_maps-011323-Accessible",
+   "group": "government",
+   "pages": 330,
+   "text_blocks": 872,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 1.7
+  },
+  {
+   "doc_id": "docbench_121_FBS_PRM_Public",
+   "group": "government",
+   "pages": 23,
+   "text_blocks": 567,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.4
+  },
+  {
+   "doc_id": "docbench_122_JRS-AF_JRS_FINAL_Formatted_Public-Version",
+   "group": "government",
+   "pages": 32,
+   "text_blocks": 210,
+   "tables": 0,
+   "figures": 0,
+   "errors": 0,
+   "seconds": 0.2
+  },
+  {
+   "doc_id": "docbench_123_USCOURTS-laed-2_23-cv-02060-0",
+   "group": "government",
+   "pages": 9,
+   "text_blocks": 167,
+   "tables": 0,
+   "figures": 0,
+   "errors": 0,
+   "seconds": 0.1
+  },
+  {
+   "doc_id": "docbench_124_JRS-NEA-ME_JRS_FINAL_Formatted_Public-Version-1",
+   "group": "government",
+   "pages": 29,
+   "text_blocks": 154,
+   "tables": 0,
+   "figures": 0,
+   "errors": 0,
+   "seconds": 0.2
+  },
+  {
+   "doc_id": "docbench_125_USCOURTS-laed-2_23-cv-06661-0",
+   "group": "government",
+   "pages": 7,
+   "text_blocks": 145,
+   "tables": 0,
+   "figures": 0,
+   "errors": 0,
+   "seconds": 0.0
+  },
+  {
+   "doc_id": "docbench_126_FBS_CT_Public",
+   "group": "government",
+   "pages": 24,
+   "text_blocks": 602,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.3
+  },
+  {
+   "doc_id": "docbench_127_FBS_CSO_Public",
+   "group": "government",
+   "pages": 19,
+   "text_blocks": 453,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.3
+  },
+  {
+   "doc_id": "docbench_128_FBS_GTM_18FEB2022_PUBLIC",
+   "group": "government",
+   "pages": 20,
+   "text_blocks": 463,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.2
+  },
+  {
+   "doc_id": "docbench_129_Tab-2-INCSR-Vol-2-508",
+   "group": "government",
+   "pages": 206,
+   "text_blocks": 676,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 1.2
+  },
+  {
+   "doc_id": "docbench_130_INCSR-Vol-INCSR-Vol.-I-1",
+   "group": "government",
+   "pages": 280,
+   "text_blocks": 1152,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 1.3
+  },
+  {
+   "doc_id": "docbench_131_INCSR-Vol-INCSR-Vol.-2-pdf",
+   "group": "government",
+   "pages": 198,
+   "text_blocks": 667,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.9
+  },
+  {
+   "doc_id": "docbench_132_FBS_ECA_10JAN2022_PUBLIC",
+   "group": "government",
+   "pages": 17,
+   "text_blocks": 348,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.1
+  },
+  {
+   "doc_id": "docbench_133_2020720029",
+   "group": "law",
+   "pages": 72,
+   "text_blocks": 881,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.5
+  },
+  {
+   "doc_id": "docbench_134_2022666111",
+   "group": "law",
+   "pages": 21,
+   "text_blocks": 246,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.2
+  },
+  {
+   "doc_id": "docbench_135_2023555900",
+   "group": "law",
+   "pages": 23,
+   "text_blocks": 174,
+   "tables": 0,
+   "figures": 2,
+   "errors": 0,
+   "seconds": 0.3
+  },
+  {
+   "doc_id": "docbench_136_2023555907",
+   "group": "law",
+   "pages": 194,
+   "text_blocks": 2268,
+   "tables": 0,
+   "figures": 6,
+   "errors": 0,
+   "seconds": 1.4
+  },
+  {
+   "doc_id": "docbench_137_2020714995",
+   "group": "law",
+   "pages": 212,
+   "text_blocks": 2298,
+   "tables": 0,
+   "figures": 2,
+   "errors": 0,
+   "seconds": 1.6
+  },
+  {
+   "doc_id": "docbench_138_2023555908",
+   "group": "law",
+   "pages": 95,
+   "text_blocks": 1104,
+   "tables": 0,
+   "figures": 2,
+   "errors": 0,
+   "seconds": 0.7
+  },
+  {
+   "doc_id": "docbench_139_2023555930",
+   "group": "law",
+   "pages": 14,
+   "text_blocks": 96,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.1
+  },
+  {
+   "doc_id": "docbench_140_2023555906",
+   "group": "law",
+   "pages": 17,
+   "text_blocks": 181,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.1
+  },
+  {
+   "doc_id": "docbench_141_2020714994",
+   "group": "law",
+   "pages": 7,
+   "text_blocks": 51,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.0
+  },
+  {
+   "doc_id": "docbench_142_2021687417",
+   "group": "law",
+   "pages": 8,
+   "text_blocks": 81,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.1
+  },
+  {
+   "doc_id": "docbench_143_2023555923",
+   "group": "law",
+   "pages": 40,
+   "text_blocks": 394,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.3
+  },
+  {
+   "doc_id": "docbench_144_2023555924",
+   "group": "law",
+   "pages": 36,
+   "text_blocks": 337,
+   "tables": 0,
+   "figures": 4,
+   "errors": 0,
+   "seconds": 0.6
+  },
+  {
+   "doc_id": "docbench_145_2023555915",
+   "group": "law",
+   "pages": 9,
+   "text_blocks": 75,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.1
+  },
+  {
+   "doc_id": "docbench_146_2021687418",
+   "group": "law",
+   "pages": 12,
+   "text_blocks": 107,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.1
+  },
+  {
+   "doc_id": "docbench_147_2021687416",
+   "group": "law",
+   "pages": 69,
+   "text_blocks": 660,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.5
+  },
+  {
+   "doc_id": "docbench_148_2023555914",
+   "group": "law",
+   "pages": 8,
+   "text_blocks": 64,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.1
+  },
+  {
+   "doc_id": "docbench_149_2019713412",
+   "group": "law",
+   "pages": 47,
+   "text_blocks": 439,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.3
+  },
+  {
+   "doc_id": "docbench_150_2023555925",
+   "group": "law",
+   "pages": 64,
+   "text_blocks": 731,
+   "tables": 0,
+   "figures": 2,
+   "errors": 0,
+   "seconds": 0.5
+  },
+  {
+   "doc_id": "docbench_151_2023555922",
+   "group": "law",
+   "pages": 209,
+   "text_blocks": 2280,
+   "tables": 0,
+   "figures": 3,
+   "errors": 0,
+   "seconds": 1.5
+  },
+  {
+   "doc_id": "docbench_152_2019668506",
+   "group": "law",
+   "pages": 9,
+   "text_blocks": 198,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.1
+  },
+  {
+   "doc_id": "docbench_153_2022666113",
+   "group": "law",
+   "pages": 90,
+   "text_blocks": 993,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.6
+  },
+  {
+   "doc_id": "docbench_154_2022666112",
+   "group": "law",
+   "pages": 59,
+   "text_blocks": 554,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.4
+  },
+  {
+   "doc_id": "docbench_155_2020714998",
+   "group": "law",
+   "pages": 12,
+   "text_blocks": 95,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.1
+  },
+  {
+   "doc_id": "docbench_156_2019713402",
+   "group": "law",
+   "pages": 84,
+   "text_blocks": 1135,
+   "tables": 0,
+   "figures": 2,
+   "errors": 0,
+   "seconds": 0.9
+  },
+  {
+   "doc_id": "docbench_157_2023555935",
+   "group": "law",
+   "pages": 71,
+   "text_blocks": 746,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.5
+  },
+  {
+   "doc_id": "docbench_158_2021699566",
+   "group": "law",
+   "pages": 77,
+   "text_blocks": 835,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.6
+  },
+  {
+   "doc_id": "docbench_159_2023555932",
+   "group": "law",
+   "pages": 16,
+   "text_blocks": 176,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.1
+  },
+  {
+   "doc_id": "docbench_160_2021700463",
+   "group": "law",
+   "pages": 95,
+   "text_blocks": 1006,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.5
+  },
+  {
+   "doc_id": "docbench_161_2020714999",
+   "group": "law",
+   "pages": 61,
+   "text_blocks": 621,
+   "tables": 0,
+   "figures": 2,
+   "errors": 0,
+   "seconds": 0.6
+  },
+  {
+   "doc_id": "docbench_162_2020714997",
+   "group": "law",
+   "pages": 121,
+   "text_blocks": 1578,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 1.0
+  },
+  {
+   "doc_id": "docbench_163_2021666100",
+   "group": "law",
+   "pages": 128,
+   "text_blocks": 1251,
+   "tables": 0,
+   "figures": 2,
+   "errors": 0,
+   "seconds": 1.1
+  },
+  {
+   "doc_id": "docbench_164_2023555933",
+   "group": "law",
+   "pages": 13,
+   "text_blocks": 121,
+   "tables": 0,
+   "figures": 2,
+   "errors": 0,
+   "seconds": 0.2
+  },
+  {
+   "doc_id": "docbench_165_2023555934",
+   "group": "law",
+   "pages": 17,
+   "text_blocks": 117,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.1
+  },
+  {
+   "doc_id": "docbench_166_2023555902",
+   "group": "law",
+   "pages": 17,
+   "text_blocks": 162,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.2
+  },
+  {
+   "doc_id": "docbench_167_2023555905",
+   "group": "law",
+   "pages": 57,
+   "text_blocks": 623,
+   "tables": 0,
+   "figures": 3,
+   "errors": 0,
+   "seconds": 0.5
+  },
+  {
+   "doc_id": "docbench_168_2023555920",
+   "group": "law",
+   "pages": 27,
+   "text_blocks": 162,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.2
+  },
+  {
+   "doc_id": "docbench_169_2023555911",
+   "group": "law",
+   "pages": 19,
+   "text_blocks": 155,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.1
+  },
+  {
+   "doc_id": "docbench_170_2021687414",
+   "group": "law",
+   "pages": 199,
+   "text_blocks": 1930,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 1.3
+  },
+  {
+   "doc_id": "docbench_171_2023555917",
+   "group": "law",
+   "pages": 21,
+   "text_blocks": 287,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.1
+  },
+  {
+   "doc_id": "docbench_172_2023555919",
+   "group": "law",
+   "pages": 65,
+   "text_blocks": 796,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.5
+  },
+  {
+   "doc_id": "docbench_173_2021687415",
+   "group": "law",
+   "pages": 81,
+   "text_blocks": 782,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.6
+  },
+  {
+   "doc_id": "docbench_174_2019670779",
+   "group": "law",
+   "pages": 85,
+   "text_blocks": 935,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.4
+  },
+  {
+   "doc_id": "docbench_175_2022666101",
+   "group": "law",
+   "pages": 12,
+   "text_blocks": 159,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.1
+  },
+  {
+   "doc_id": "docbench_176_2022666109",
+   "group": "law",
+   "pages": 23,
+   "text_blocks": 275,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.2
+  },
+  {
+   "doc_id": "docbench_177_2022666100",
+   "group": "law",
+   "pages": 19,
+   "text_blocks": 146,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.2
+  },
+  {
+   "doc_id": "docbench_178_2022666107",
+   "group": "law",
+   "pages": 54,
+   "text_blocks": 563,
+   "tables": 0,
+   "figures": 5,
+   "errors": 0,
+   "seconds": 0.5
+  },
+  {
+   "doc_id": "docbench_179_20220817",
+   "group": "news",
+   "pages": 1,
+   "text_blocks": 106,
+   "tables": 0,
+   "figures": 3,
+   "errors": 0,
+   "seconds": 0.6
+  },
+  {
+   "doc_id": "docbench_180_20230616",
+   "group": "news",
+   "pages": 1,
+   "text_blocks": 113,
+   "tables": 0,
+   "figures": 3,
+   "errors": 0,
+   "seconds": 0.7
+  },
+  {
+   "doc_id": "docbench_181_20230424",
+   "group": "news",
+   "pages": 1,
+   "text_blocks": 115,
+   "tables": 0,
+   "figures": 3,
+   "errors": 0,
+   "seconds": 0.6
+  },
+  {
+   "doc_id": "docbench_182_20230810",
+   "group": "news",
+   "pages": 1,
+   "text_blocks": 107,
+   "tables": 0,
+   "figures": 3,
+   "errors": 0,
+   "seconds": 0.6
+  },
+  {
+   "doc_id": "docbench_183_20220412",
+   "group": "news",
+   "pages": 1,
+   "text_blocks": 105,
+   "tables": 0,
+   "figures": 3,
+   "errors": 0,
+   "seconds": 0.6
+  },
+  {
+   "doc_id": "docbench_184_20230211",
+   "group": "news",
+   "pages": 1,
+   "text_blocks": 117,
+   "tables": 0,
+   "figures": 3,
+   "errors": 0,
+   "seconds": 0.6
+  },
+  {
+   "doc_id": "docbench_185_20220930",
+   "group": "news",
+   "pages": 1,
+   "text_blocks": 86,
+   "tables": 0,
+   "figures": 3,
+   "errors": 0,
+   "seconds": 1.9
+  },
+  {
+   "doc_id": "docbench_186_20220301",
+   "group": "news",
+   "pages": 1,
+   "text_blocks": 95,
+   "tables": 0,
+   "figures": 3,
+   "errors": 0,
+   "seconds": 0.3
+  },
+  {
+   "doc_id": "docbench_187_20221015",
+   "group": "news",
+   "pages": 1,
+   "text_blocks": 151,
+   "tables": 0,
+   "figures": 3,
+   "errors": 0,
+   "seconds": 0.3
+  },
+  {
+   "doc_id": "docbench_188_20220906",
+   "group": "news",
+   "pages": 1,
+   "text_blocks": 110,
+   "tables": 0,
+   "figures": 3,
+   "errors": 0,
+   "seconds": 0.6
+  },
+  {
+   "doc_id": "docbench_189_20230908",
+   "group": "news",
+   "pages": 1,
+   "text_blocks": 111,
+   "tables": 0,
+   "figures": 3,
+   "errors": 0,
+   "seconds": 0.6
+  },
+  {
+   "doc_id": "docbench_190_20230306",
+   "group": "news",
+   "pages": 1,
+   "text_blocks": 106,
+   "tables": 0,
+   "figures": 3,
+   "errors": 0,
+   "seconds": 0.2
+  },
+  {
+   "doc_id": "docbench_191_20221013",
+   "group": "news",
+   "pages": 1,
+   "text_blocks": 109,
+   "tables": 0,
+   "figures": 3,
+   "errors": 0,
+   "seconds": 0.7
+  },
+  {
+   "doc_id": "docbench_192_20231013",
+   "group": "news",
+   "pages": 1,
+   "text_blocks": 116,
+   "tables": 0,
+   "figures": 3,
+   "errors": 0,
+   "seconds": 0.5
+  },
+  {
+   "doc_id": "docbench_193_20231014",
+   "group": "news",
+   "pages": 1,
+   "text_blocks": 117,
+   "tables": 0,
+   "figures": 3,
+   "errors": 0,
+   "seconds": 0.9
+  },
+  {
+   "doc_id": "docbench_194_20220715",
+   "group": "news",
+   "pages": 1,
+   "text_blocks": 163,
+   "tables": 0,
+   "figures": 3,
+   "errors": 0,
+   "seconds": 0.6
+  },
+  {
+   "doc_id": "docbench_195_20221031",
+   "group": "news",
+   "pages": 1,
+   "text_blocks": 100,
+   "tables": 0,
+   "figures": 3,
+   "errors": 0,
+   "seconds": 0.7
+  },
+  {
+   "doc_id": "docbench_196_20220725",
+   "group": "news",
+   "pages": 1,
+   "text_blocks": 103,
+   "tables": 0,
+   "figures": 3,
+   "errors": 0,
+   "seconds": 0.3
+  },
+  {
+   "doc_id": "docbench_197_20221205",
+   "group": "news",
+   "pages": 1,
+   "text_blocks": 97,
+   "tables": 0,
+   "figures": 3,
+   "errors": 0,
+   "seconds": 1.0
+  },
+  {
+   "doc_id": "docbench_198_20220430",
+   "group": "news",
+   "pages": 1,
+   "text_blocks": 106,
+   "tables": 0,
+   "figures": 3,
+   "errors": 0,
+   "seconds": 0.7
+  },
+  {
+   "doc_id": "docbench_199_20220406",
+   "group": "news",
+   "pages": 1,
+   "text_blocks": 101,
+   "tables": 0,
+   "figures": 3,
+   "errors": 0,
+   "seconds": 0.7
+  },
+  {
+   "doc_id": "docbench_200_20220222",
+   "group": "news",
+   "pages": 1,
+   "text_blocks": 99,
+   "tables": 0,
+   "figures": 3,
+   "errors": 0,
+   "seconds": 0.6
+  },
+  {
+   "doc_id": "docbench_201_20230615",
+   "group": "news",
+   "pages": 1,
+   "text_blocks": 105,
+   "tables": 0,
+   "figures": 3,
+   "errors": 0,
+   "seconds": 0.5
+  },
+  {
+   "doc_id": "docbench_202_20240106",
+   "group": "news",
+   "pages": 1,
+   "text_blocks": 111,
+   "tables": 0,
+   "figures": 3,
+   "errors": 0,
+   "seconds": 0.5
+  },
+  {
+   "doc_id": "docbench_203_20221130",
+   "group": "news",
+   "pages": 1,
+   "text_blocks": 109,
+   "tables": 0,
+   "figures": 3,
+   "errors": 0,
+   "seconds": 0.6
+  },
+  {
+   "doc_id": "docbench_204_20231011",
+   "group": "news",
+   "pages": 1,
+   "text_blocks": 105,
+   "tables": 0,
+   "figures": 3,
+   "errors": 0,
+   "seconds": 0.5
+  },
+  {
+   "doc_id": "docbench_205_20231016",
+   "group": "news",
+   "pages": 1,
+   "text_blocks": 110,
+   "tables": 0,
+   "figures": 3,
+   "errors": 0,
+   "seconds": 0.5
+  },
+  {
+   "doc_id": "docbench_206_20231029",
+   "group": "news",
+   "pages": 1,
+   "text_blocks": 80,
+   "tables": 0,
+   "figures": 3,
+   "errors": 0,
+   "seconds": 0.6
+  },
+  {
+   "doc_id": "docbench_207_20240222",
+   "group": "news",
+   "pages": 1,
+   "text_blocks": 115,
+   "tables": 0,
+   "figures": 3,
+   "errors": 0,
+   "seconds": 0.6
+  },
+  {
+   "doc_id": "docbench_208_20230107",
+   "group": "news",
+   "pages": 1,
+   "text_blocks": 120,
+   "tables": 0,
+   "figures": 3,
+   "errors": 0,
+   "seconds": 0.6
+  },
+  {
+   "doc_id": "docbench_209_20231213",
+   "group": "news",
+   "pages": 1,
+   "text_blocks": 98,
+   "tables": 0,
+   "figures": 3,
+   "errors": 0,
+   "seconds": 0.5
+  },
+  {
+   "doc_id": "docbench_210_20230702",
+   "group": "news",
+   "pages": 1,
+   "text_blocks": 92,
+   "tables": 0,
+   "figures": 3,
+   "errors": 0,
+   "seconds": 0.7
+  },
+  {
+   "doc_id": "docbench_211_20230716",
+   "group": "news",
+   "pages": 1,
+   "text_blocks": 112,
+   "tables": 0,
+   "figures": 3,
+   "errors": 0,
+   "seconds": 0.3
+  },
+  {
+   "doc_id": "docbench_212_20240206",
+   "group": "news",
+   "pages": 1,
+   "text_blocks": 107,
+   "tables": 0,
+   "figures": 3,
+   "errors": 0,
+   "seconds": 0.7
+  },
+  {
+   "doc_id": "docbench_213_20230125",
+   "group": "news",
+   "pages": 1,
+   "text_blocks": 108,
+   "tables": 0,
+   "figures": 3,
+   "errors": 0,
+   "seconds": 0.5
+  },
+  {
+   "doc_id": "docbench_214_20230317",
+   "group": "news",
+   "pages": 1,
+   "text_blocks": 103,
+   "tables": 0,
+   "figures": 3,
+   "errors": 0,
+   "seconds": 0.7
+  },
+  {
+   "doc_id": "docbench_215_20230310",
+   "group": "news",
+   "pages": 1,
+   "text_blocks": 99,
+   "tables": 0,
+   "figures": 3,
+   "errors": 0,
+   "seconds": 0.3
+  },
+  {
+   "doc_id": "docbench_216_20220729",
+   "group": "news",
+   "pages": 1,
+   "text_blocks": 113,
+   "tables": 0,
+   "figures": 3,
+   "errors": 0,
+   "seconds": 0.5
+  },
+  {
+   "doc_id": "docbench_217_20230928",
+   "group": "news",
+   "pages": 1,
+   "text_blocks": 91,
+   "tables": 0,
+   "figures": 3,
+   "errors": 0,
+   "seconds": 0.6
+  },
+  {
+   "doc_id": "docbench_218_20220311",
+   "group": "news",
+   "pages": 1,
+   "text_blocks": 107,
+   "tables": 0,
+   "figures": 3,
+   "errors": 0,
+   "seconds": 1.0
+  },
+  {
+   "doc_id": "docbench_219_20220320",
+   "group": "news",
+   "pages": 1,
+   "text_blocks": 91,
+   "tables": 0,
+   "figures": 3,
+   "errors": 0,
+   "seconds": 0.6
+  },
+  {
+   "doc_id": "docbench_220_20230115",
+   "group": "news",
+   "pages": 1,
+   "text_blocks": 108,
+   "tables": 0,
+   "figures": 3,
+   "errors": 0,
+   "seconds": 0.7
+  },
+  {
+   "doc_id": "docbench_221_20231208",
+   "group": "news",
+   "pages": 1,
+   "text_blocks": 117,
+   "tables": 0,
+   "figures": 3,
+   "errors": 0,
+   "seconds": 0.3
+  },
+  {
+   "doc_id": "docbench_222_20220719",
+   "group": "news",
+   "pages": 1,
+   "text_blocks": 106,
+   "tables": 0,
+   "figures": 3,
+   "errors": 0,
+   "seconds": 0.7
+  },
+  {
+   "doc_id": "docbench_223_20221122",
+   "group": "news",
+   "pages": 1,
+   "text_blocks": 105,
+   "tables": 0,
+   "figures": 3,
+   "errors": 0,
+   "seconds": 0.8
+  },
+  {
+   "doc_id": "docbench_224_20230807",
+   "group": "news",
+   "pages": 1,
+   "text_blocks": 102,
+   "tables": 0,
+   "figures": 3,
+   "errors": 0,
+   "seconds": 0.7
+  },
+  {
+   "doc_id": "docbench_225_20220606",
+   "group": "news",
+   "pages": 1,
+   "text_blocks": 105,
+   "tables": 0,
+   "figures": 3,
+   "errors": 0,
+   "seconds": 0.7
+  },
+  {
+   "doc_id": "docbench_226_20230831",
+   "group": "news",
+   "pages": 1,
+   "text_blocks": 105,
+   "tables": 0,
+   "figures": 3,
+   "errors": 0,
+   "seconds": 0.8
+  },
+  {
+   "doc_id": "docbench_227_20220630",
+   "group": "news",
+   "pages": 1,
+   "text_blocks": 161,
+   "tables": 0,
+   "figures": 3,
+   "errors": 0,
+   "seconds": 0.4
+  },
+  {
+   "doc_id": "docbench_228_20220405",
+   "group": "news",
+   "pages": 1,
+   "text_blocks": 102,
+   "tables": 0,
+   "figures": 3,
+   "errors": 0,
+   "seconds": 0.9
+  },
+  {
+   "doc_id": "2406.02166v2",
+   "group": "vectara_noq",
+   "pages": 14,
+   "text_blocks": 151,
+   "tables": 7,
+   "figures": 7,
+   "errors": 0,
+   "seconds": 2.2
+  },
+  {
+   "doc_id": "2410.06188v2",
+   "group": "vectara_noq",
+   "pages": 9,
+   "text_blocks": 99,
+   "tables": 4,
+   "figures": 7,
+   "errors": 0,
+   "seconds": 12.8
+  },
+  {
+   "doc_id": "2412.06193v1",
+   "group": "vectara_noq",
+   "pages": 7,
+   "text_blocks": 89,
+   "tables": 5,
+   "figures": 3,
+   "errors": 0,
+   "seconds": 0.9
+  },
+  {
+   "doc_id": "2412.08342v1",
+   "group": "vectara_noq",
+   "pages": 12,
+   "text_blocks": 306,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.1
+  },
+  {
+   "doc_id": "2405.14953v5",
+   "group": "vectara_noq",
+   "pages": 33,
+   "text_blocks": 639,
+   "tables": 8,
+   "figures": 20,
+   "errors": 0,
+   "seconds": 2.4
+  },
+  {
+   "doc_id": "2408.11115v2",
+   "group": "vectara_noq",
+   "pages": 19,
+   "text_blocks": 749,
+   "tables": 0,
+   "figures": 0,
+   "errors": 0,
+   "seconds": 0.2
+  },
+  {
+   "doc_id": "2412.16269v1",
+   "group": "vectara_noq",
+   "pages": 35,
+   "text_blocks": 1163,
+   "tables": 4,
+   "figures": 9,
+   "errors": 0,
+   "seconds": 1.1
+  },
+  {
+   "doc_id": "2411.07081v2",
+   "group": "vectara_noq",
+   "pages": 8,
+   "text_blocks": 21,
+   "tables": 0,
+   "figures": 2,
+   "errors": 0,
+   "seconds": 0.4
+  },
+  {
+   "doc_id": "2412.18468v2",
+   "group": "vectara_noq",
+   "pages": 28,
+   "text_blocks": 1302,
+   "tables": 5,
+   "figures": 2,
+   "errors": 0,
+   "seconds": 0.7
+  },
+  {
+   "doc_id": "2412.14846v2",
+   "group": "vectara_noq",
+   "pages": 12,
+   "text_blocks": 71,
+   "tables": 3,
+   "figures": 6,
+   "errors": 0,
+   "seconds": 0.7
+  },
+  {
+   "doc_id": "2412.03696v2",
+   "group": "vectara_noq",
+   "pages": 11,
+   "text_blocks": 800,
+   "tables": 0,
+   "figures": 0,
+   "errors": 0,
+   "seconds": 0.1
+  },
+  {
+   "doc_id": "2411.13556v1",
+   "group": "vectara_noq",
+   "pages": 3,
+   "text_blocks": 14,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.1
+  },
+  {
+   "doc_id": "2409.00578v2",
+   "group": "vectara_noq",
+   "pages": 13,
+   "text_blocks": 625,
+   "tables": 0,
+   "figures": 4,
+   "errors": 0,
+   "seconds": 0.3
+  },
+  {
+   "doc_id": "2401.03126v3",
+   "group": "vectara_noq",
+   "pages": 29,
+   "text_blocks": 751,
+   "tables": 0,
+   "figures": 2,
+   "errors": 0,
+   "seconds": 1.5
+  },
+  {
+   "doc_id": "2404.16490v3",
+   "group": "vectara_noq",
+   "pages": 23,
+   "text_blocks": 605,
+   "tables": 2,
+   "figures": 7,
+   "errors": 0,
+   "seconds": 5.6
+  },
+  {
+   "doc_id": "2405.19225v4",
+   "group": "vectara_noq",
+   "pages": 19,
+   "text_blocks": 461,
+   "tables": 0,
+   "figures": 3,
+   "errors": 0,
+   "seconds": 0.3
+  },
+  {
+   "doc_id": "2409.17266v2",
+   "group": "vectara_noq",
+   "pages": 19,
+   "text_blocks": 125,
+   "tables": 5,
+   "figures": 11,
+   "errors": 0,
+   "seconds": 1.7
+  },
+  {
+   "doc_id": "2405.07062v2",
+   "group": "vectara_noq",
+   "pages": 26,
+   "text_blocks": 977,
+   "tables": 0,
+   "figures": 0,
+   "errors": 0,
+   "seconds": 0.2
+  },
+  {
+   "doc_id": "2411.15638v2",
+   "group": "vectara_noq",
+   "pages": 23,
+   "text_blocks": 537,
+   "tables": 0,
+   "figures": 10,
+   "errors": 0,
+   "seconds": 0.4
+  },
+  {
+   "doc_id": "2401.11297v2",
+   "group": "vectara_noq",
+   "pages": 16,
+   "text_blocks": 920,
+   "tables": 2,
+   "figures": 0,
+   "errors": 0,
+   "seconds": 0.3
+  },
+  {
+   "doc_id": "2412.20019v2",
+   "group": "vectara_noq",
+   "pages": 35,
+   "text_blocks": 902,
+   "tables": 0,
+   "figures": 2,
+   "errors": 0,
+   "seconds": 2.1
+  },
+  {
+   "doc_id": "2410.04233v1",
+   "group": "vectara_noq",
+   "pages": 10,
+   "text_blocks": 62,
+   "tables": 2,
+   "figures": 8,
+   "errors": 0,
+   "seconds": 0.5
+  },
+  {
+   "doc_id": "2408.07335v2",
+   "group": "vectara_noq",
+   "pages": 24,
+   "text_blocks": 239,
+   "tables": 3,
+   "figures": 12,
+   "errors": 0,
+   "seconds": 6.5
+  },
+  {
+   "doc_id": "2411.03103v2",
+   "group": "vectara_noq",
+   "pages": 35,
+   "text_blocks": 1058,
+   "tables": 0,
+   "figures": 0,
+   "errors": 0,
+   "seconds": 0.3
+  },
+  {
+   "doc_id": "2409.05827v1",
+   "group": "vectara_noq",
+   "pages": 38,
+   "text_blocks": 1358,
+   "tables": 0,
+   "figures": 16,
+   "errors": 0,
+   "seconds": 3.9
+  },
+  {
+   "doc_id": "2410.14841v1",
+   "group": "vectara_noq",
+   "pages": 23,
+   "text_blocks": 314,
+   "tables": 0,
+   "figures": 0,
+   "errors": 0,
+   "seconds": 0.5
+  },
+  {
+   "doc_id": "2410.18456v3",
+   "group": "vectara_noq",
+   "pages": 8,
+   "text_blocks": 125,
+   "tables": 1,
+   "figures": 7,
+   "errors": 0,
+   "seconds": 1.4
+  },
+  {
+   "doc_id": "2410.23417v3",
+   "group": "vectara_noq",
+   "pages": 17,
+   "text_blocks": 412,
+   "tables": 0,
+   "figures": 6,
+   "errors": 0,
+   "seconds": 0.3
+  },
+  {
+   "doc_id": "2412.08988v2",
+   "group": "vectara_noq",
+   "pages": 10,
+   "text_blocks": 129,
+   "tables": 2,
+   "figures": 5,
+   "errors": 0,
+   "seconds": 1.7
+  },
+  {
+   "doc_id": "2404.12556v2",
+   "group": "vectara_noq",
+   "pages": 26,
+   "text_blocks": 594,
+   "tables": 1,
+   "figures": 12,
+   "errors": 0,
+   "seconds": 1.5
+  },
+  {
+   "doc_id": "2410.12866v2",
+   "group": "vectara_noq",
+   "pages": 22,
+   "text_blocks": 168,
+   "tables": 12,
+   "figures": 6,
+   "errors": 0,
+   "seconds": 2.1
+  },
+  {
+   "doc_id": "2405.01372v3",
+   "group": "vectara_noq",
+   "pages": 50,
+   "text_blocks": 1793,
+   "tables": 4,
+   "figures": 9,
+   "errors": 0,
+   "seconds": 1.6
+  },
+  {
+   "doc_id": "2412.16367v4",
+   "group": "vectara_noq",
+   "pages": 17,
+   "text_blocks": 269,
+   "tables": 6,
+   "figures": 7,
+   "errors": 0,
+   "seconds": 0.8
+  },
+  {
+   "doc_id": "2412.13427v2",
+   "group": "vectara_noq",
+   "pages": 27,
+   "text_blocks": 1409,
+   "tables": 0,
+   "figures": 0,
+   "errors": 0,
+   "seconds": 0.2
+  },
+  {
+   "doc_id": "2409.19208v2",
+   "group": "vectara_noq",
+   "pages": 19,
+   "text_blocks": 336,
+   "tables": 0,
+   "figures": 10,
+   "errors": 0,
+   "seconds": 12.2
+  },
+  {
+   "doc_id": "2412.18628v1",
+   "group": "vectara_noq",
+   "pages": 23,
+   "text_blocks": 976,
+   "tables": 0,
+   "figures": 0,
+   "errors": 0,
+   "seconds": 0.2
+  },
+  {
+   "doc_id": "2411.18018v2",
+   "group": "vectara_noq",
+   "pages": 10,
+   "text_blocks": 89,
+   "tables": 2,
+   "figures": 3,
+   "errors": 0,
+   "seconds": 0.9
+  },
+  {
+   "doc_id": "2406.11427v2",
+   "group": "vectara_noq",
+   "pages": 34,
+   "text_blocks": 379,
+   "tables": 24,
+   "figures": 8,
+   "errors": 0,
+   "seconds": 2.6
+  },
+  {
+   "doc_id": "2410.03667v5",
+   "group": "vectara_noq",
+   "pages": 24,
+   "text_blocks": 855,
+   "tables": 0,
+   "figures": 2,
+   "errors": 0,
+   "seconds": 0.4
+  },
+  {
+   "doc_id": "2402.10287v2",
+   "group": "vectara_noq",
+   "pages": 55,
+   "text_blocks": 1629,
+   "tables": 0,
+   "figures": 0,
+   "errors": 0,
+   "seconds": 0.4
+  },
+  {
+   "doc_id": "2410.21591v2",
+   "group": "vectara_noq",
+   "pages": 28,
+   "text_blocks": 378,
+   "tables": 0,
+   "figures": 5,
+   "errors": 0,
+   "seconds": 1.6
+  },
+  {
+   "doc_id": "2410.20363v5",
+   "group": "vectara_noq",
+   "pages": 43,
+   "text_blocks": 660,
+   "tables": 10,
+   "figures": 11,
+   "errors": 0,
+   "seconds": 3.1
+  },
+  {
+   "doc_id": "2411.18772v1",
+   "group": "vectara_noq",
+   "pages": 49,
+   "text_blocks": 1264,
+   "tables": 6,
+   "figures": 4,
+   "errors": 0,
+   "seconds": 0.9
+  },
+  {
+   "doc_id": "2411.08072v1",
+   "group": "vectara_noq",
+   "pages": 15,
+   "text_blocks": 325,
+   "tables": 0,
+   "figures": 5,
+   "errors": 0,
+   "seconds": 0.5
+  },
+  {
+   "doc_id": "2405.01558v3",
+   "group": "vectara_noq",
+   "pages": 11,
+   "text_blocks": 133,
+   "tables": 2,
+   "figures": 8,
+   "errors": 0,
+   "seconds": 3.3
+  },
+  {
+   "doc_id": "2411.03319v1",
+   "group": "vectara_noq",
+   "pages": 14,
+   "text_blocks": 321,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.2
+  },
+  {
+   "doc_id": "2412.05125v2",
+   "group": "vectara_noq",
+   "pages": 26,
+   "text_blocks": 482,
+   "tables": 0,
+   "figures": 6,
+   "errors": 0,
+   "seconds": 0.5
+  },
+  {
+   "doc_id": "2405.20880v2",
+   "group": "vectara_noq",
+   "pages": 28,
+   "text_blocks": 379,
+   "tables": 0,
+   "figures": 2,
+   "errors": 0,
+   "seconds": 0.3
+  },
+  {
+   "doc_id": "2411.08998v2",
+   "group": "vectara_noq",
+   "pages": 17,
+   "text_blocks": 492,
+   "tables": 0,
+   "figures": 8,
+   "errors": 0,
+   "seconds": 0.8
+  },
+  {
+   "doc_id": "2412.06845v4",
+   "group": "vectara_noq",
+   "pages": 22,
+   "text_blocks": 129,
+   "tables": 10,
+   "figures": 0,
+   "errors": 0,
+   "seconds": 1.2
+  },
+  {
+   "doc_id": "2412.18386v3",
+   "group": "vectara_noq",
+   "pages": 17,
+   "text_blocks": 143,
+   "tables": 7,
+   "figures": 6,
+   "errors": 0,
+   "seconds": 2.0
+  },
+  {
+   "doc_id": "2411.03217v2",
+   "group": "vectara_noq",
+   "pages": 24,
+   "text_blocks": 395,
+   "tables": 0,
+   "figures": 72,
+   "errors": 0,
+   "seconds": 0.8
+  },
+  {
+   "doc_id": "2412.11399v2",
+   "group": "vectara_noq",
+   "pages": 9,
+   "text_blocks": 245,
+   "tables": 3,
+   "figures": 5,
+   "errors": 0,
+   "seconds": 15.3
+  },
+  {
+   "doc_id": "2409.08699v2",
+   "group": "vectara_noq",
+   "pages": 5,
+   "text_blocks": 156,
+   "tables": 0,
+   "figures": 0,
+   "errors": 0,
+   "seconds": 0.6
+  },
+  {
+   "doc_id": "2412.20772v2",
+   "group": "vectara_noq",
+   "pages": 13,
+   "text_blocks": 339,
+   "tables": 2,
+   "figures": 11,
+   "errors": 0,
+   "seconds": 1.1
+  },
+  {
+   "doc_id": "2412.01867v1",
+   "group": "vectara_noq",
+   "pages": 36,
+   "text_blocks": 420,
+   "tables": 6,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.7
+  },
+  {
+   "doc_id": "2412.17526v1",
+   "group": "vectara_noq",
+   "pages": 25,
+   "text_blocks": 846,
+   "tables": 2,
+   "figures": 3,
+   "errors": 0,
+   "seconds": 0.4
+  },
+  {
+   "doc_id": "2412.09662v1",
+   "group": "vectara_noq",
+   "pages": 4,
+   "text_blocks": 148,
+   "tables": 0,
+   "figures": 2,
+   "errors": 0,
+   "seconds": 0.1
+  },
+  {
+   "doc_id": "2412.15576v4",
+   "group": "vectara_noq",
+   "pages": 7,
+   "text_blocks": 102,
+   "tables": 2,
+   "figures": 4,
+   "errors": 0,
+   "seconds": 1.1
+  },
+  {
+   "doc_id": "2408.11159v2",
+   "group": "vectara_noq",
+   "pages": 14,
+   "text_blocks": 505,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.1
+  },
+  {
+   "doc_id": "2406.07066v2",
+   "group": "vectara_noq",
+   "pages": 85,
+   "text_blocks": 5718,
+   "tables": 0,
+   "figures": 5,
+   "errors": 0,
+   "seconds": 1.0
+  },
+  {
+   "doc_id": "2403.15628v3",
+   "group": "vectara_noq",
+   "pages": 18,
+   "text_blocks": 584,
+   "tables": 0,
+   "figures": 0,
+   "errors": 0,
+   "seconds": 0.1
+  },
+  {
+   "doc_id": "2412.11037v2",
+   "group": "vectara_noq",
+   "pages": 131,
+   "text_blocks": 6114,
+   "tables": 0,
+   "figures": 0,
+   "errors": 0,
+   "seconds": 1.2
+  },
+  {
+   "doc_id": "2501.00723v1",
+   "group": "vectara_noq",
+   "pages": 11,
+   "text_blocks": 201,
+   "tables": 0,
+   "figures": 4,
+   "errors": 0,
+   "seconds": 0.6
+  },
+  {
+   "doc_id": "2411.10801v3",
+   "group": "vectara_noq",
+   "pages": 37,
+   "text_blocks": 770,
+   "tables": 4,
+   "figures": 4,
+   "errors": 0,
+   "seconds": 0.6
+  },
+  {
+   "doc_id": "2412.00505v2",
+   "group": "vectara_noq",
+   "pages": 16,
+   "text_blocks": 120,
+   "tables": 0,
+   "figures": 7,
+   "errors": 0,
+   "seconds": 1.3
+  },
+  {
+   "doc_id": "2406.11520v2",
+   "group": "vectara_noq",
+   "pages": 33,
+   "text_blocks": 440,
+   "tables": 5,
+   "figures": 16,
+   "errors": 0,
+   "seconds": 1.6
+  },
+  {
+   "doc_id": "2412.02452v1",
+   "group": "vectara_noq",
+   "pages": 20,
+   "text_blocks": 435,
+   "tables": 1,
+   "figures": 0,
+   "errors": 0,
+   "seconds": 1.0
+  },
+  {
+   "doc_id": "2408.13200v3",
+   "group": "vectara_noq",
+   "pages": 14,
+   "text_blocks": 227,
+   "tables": 2,
+   "figures": 4,
+   "errors": 0,
+   "seconds": 0.3
+  },
+  {
+   "doc_id": "2406.04259v2",
+   "group": "vectara_noq",
+   "pages": 27,
+   "text_blocks": 871,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.2
+  },
+  {
+   "doc_id": "2411.17901v1",
+   "group": "vectara_noq",
+   "pages": 6,
+   "text_blocks": 49,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.2
+  },
+  {
+   "doc_id": "2412.00304v2",
+   "group": "vectara_noq",
+   "pages": 19,
+   "text_blocks": 264,
+   "tables": 1,
+   "figures": 6,
+   "errors": 0,
+   "seconds": 0.4
+  },
+  {
+   "doc_id": "2412.18005v2",
+   "group": "vectara_noq",
+   "pages": 32,
+   "text_blocks": 431,
+   "tables": 0,
+   "figures": 9,
+   "errors": 0,
+   "seconds": 0.4
+  },
+  {
+   "doc_id": "2411.03915v2",
+   "group": "vectara_noq",
+   "pages": 7,
+   "text_blocks": 116,
+   "tables": 0,
+   "figures": 4,
+   "errors": 0,
+   "seconds": 0.4
+  },
+  {
+   "doc_id": "2410.03363v2",
+   "group": "vectara_noq",
+   "pages": 34,
+   "text_blocks": 1615,
+   "tables": 1,
+   "figures": 6,
+   "errors": 0,
+   "seconds": 0.5
+  },
+  {
+   "doc_id": "2412.05516v1",
+   "group": "vectara_noq",
+   "pages": 53,
+   "text_blocks": 863,
+   "tables": 16,
+   "figures": 9,
+   "errors": 0,
+   "seconds": 1.6
+  },
+  {
+   "doc_id": "2412.13101v4",
+   "group": "vectara_noq",
+   "pages": 33,
+   "text_blocks": 988,
+   "tables": 1,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.4
+  },
+  {
+   "doc_id": "2412.12919v2",
+   "group": "vectara_noq",
+   "pages": 15,
+   "text_blocks": 119,
+   "tables": 3,
+   "figures": 5,
+   "errors": 0,
+   "seconds": 1.7
+  },
+  {
+   "doc_id": "2411.11856v3",
+   "group": "vectara_noq",
+   "pages": 26,
+   "text_blocks": 490,
+   "tables": 5,
+   "figures": 13,
+   "errors": 0,
+   "seconds": 2.8
+  },
+  {
+   "doc_id": "2407.20090v2",
+   "group": "vectara_noq",
+   "pages": 12,
+   "text_blocks": 119,
+   "tables": 6,
+   "figures": 10,
+   "errors": 0,
+   "seconds": 5.7
+  },
+  {
+   "doc_id": "2409.19777v2",
+   "group": "vectara_noq",
+   "pages": 20,
+   "text_blocks": 282,
+   "tables": 3,
+   "figures": 4,
+   "errors": 0,
+   "seconds": 0.5
+  },
+  {
+   "doc_id": "2409.13213v4",
+   "group": "vectara_noq",
+   "pages": 21,
+   "text_blocks": 309,
+   "tables": 9,
+   "figures": 9,
+   "errors": 0,
+   "seconds": 14.2
+  },
+  {
+   "doc_id": "2401.08843v2",
+   "group": "vectara_noq",
+   "pages": 25,
+   "text_blocks": 618,
+   "tables": 3,
+   "figures": 0,
+   "errors": 0,
+   "seconds": 0.5
+  },
+  {
+   "doc_id": "2402.16724v1",
+   "group": "vectara_noq",
+   "pages": 6,
+   "text_blocks": 180,
+   "tables": 0,
+   "figures": 0,
+   "errors": 0,
+   "seconds": 0.1
+  },
+  {
+   "doc_id": "2406.16525v3",
+   "group": "vectara_noq",
+   "pages": 12,
+   "text_blocks": 234,
+   "tables": 7,
+   "figures": 5,
+   "errors": 0,
+   "seconds": 1.4
+  },
+  {
+   "doc_id": "2411.18154v3",
+   "group": "vectara_noq",
+   "pages": 11,
+   "text_blocks": 467,
+   "tables": 0,
+   "figures": 0,
+   "errors": 0,
+   "seconds": 0.1
+  },
+  {
+   "doc_id": "2412.03633v3",
+   "group": "vectara_noq",
+   "pages": 10,
+   "text_blocks": 96,
+   "tables": 1,
+   "figures": 4,
+   "errors": 0,
+   "seconds": 0.6
+  },
+  {
+   "doc_id": "2410.19236v2",
+   "group": "vectara_noq",
+   "pages": 38,
+   "text_blocks": 567,
+   "tables": 6,
+   "figures": 7,
+   "errors": 0,
+   "seconds": 5.3
+  },
+  {
+   "doc_id": "2407.18687v2",
+   "group": "vectara_noq",
+   "pages": 35,
+   "text_blocks": 1232,
+   "tables": 0,
+   "figures": 0,
+   "errors": 0,
+   "seconds": 0.3
+  },
+  {
+   "doc_id": "2409.09398v3",
+   "group": "vectara_noq",
+   "pages": 5,
+   "text_blocks": 81,
+   "tables": 1,
+   "figures": 3,
+   "errors": 0,
+   "seconds": 0.5
+  },
+  {
+   "doc_id": "2412.03199v2",
+   "group": "vectara_noq",
+   "pages": 19,
+   "text_blocks": 376,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.2
+  },
+  {
+   "doc_id": "2411.19562v3",
+   "group": "vectara_noq",
+   "pages": 25,
+   "text_blocks": 1064,
+   "tables": 0,
+   "figures": 0,
+   "errors": 0,
+   "seconds": 0.2
+  },
+  {
+   "doc_id": "2412.04997v2",
+   "group": "vectara_noq",
+   "pages": 14,
+   "text_blocks": 280,
+   "tables": 0,
+   "figures": 8,
+   "errors": 0,
+   "seconds": 1.5
+  },
+  {
+   "doc_id": "2411.03955v1",
+   "group": "vectara_noq",
+   "pages": 14,
+   "text_blocks": 521,
+   "tables": 0,
+   "figures": 0,
+   "errors": 0,
+   "seconds": 0.1
+  },
+  {
+   "doc_id": "2408.09093v3",
+   "group": "vectara_noq",
+   "pages": 13,
+   "text_blocks": 127,
+   "tables": 9,
+   "figures": 6,
+   "errors": 0,
+   "seconds": 1.3
+  },
+  {
+   "doc_id": "2409.15076v1",
+   "group": "vectara_noq",
+   "pages": 21,
+   "text_blocks": 11,
+   "tables": 0,
+   "figures": 7,
+   "errors": 0,
+   "seconds": 0.6
+  },
+  {
+   "doc_id": "2410.10364v2",
+   "group": "vectara_noq",
+   "pages": 24,
+   "text_blocks": 929,
+   "tables": 0,
+   "figures": 1,
+   "errors": 0,
+   "seconds": 0.2
+  },
+  {
+   "doc_id": "2411.16366v2",
+   "group": "vectara_noq",
+   "pages": 48,
+   "text_blocks": 2805,
+   "tables": 0,
+   "figures": 5,
+   "errors": 0,
+   "seconds": 0.8
+  },
+  {
+   "doc_id": "2402.02455v2",
+   "group": "vectara_noq",
+   "pages": 32,
+   "text_blocks": 413,
+   "tables": 8,
+   "figures": 20,
+   "errors": 0,
+   "seconds": 3.5
+  },
+  {
+   "doc_id": "2411.06351v2",
+   "group": "vectara_noq",
+   "pages": 10,
+   "text_blocks": 95,
+   "tables": 0,
+   "figures": 8,
+   "errors": 0,
+   "seconds": 0.7
+  }
+ ]
+}
