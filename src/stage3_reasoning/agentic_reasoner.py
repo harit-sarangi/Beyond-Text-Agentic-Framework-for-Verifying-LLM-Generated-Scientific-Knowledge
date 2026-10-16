@@ -15,6 +15,7 @@ The output has the same shape as ReasoningAgent.run_multi_query.
 """
 import json
 import os
+import re
 import time
 from concurrent.futures import ThreadPoolExecutor
 from typing import Optional
@@ -98,6 +99,21 @@ class AgenticReasoner:
         return self._client
 
     # ------------------------------------------------------------------ one LLM step (cached)
+    @staticmethod
+    def _text_tool_calls(content: str) -> list:
+        """Tool calls written as TEXT in GLM's native format, e.g.
+        <tool_call>get_page_text<arg_key>page</arg_key><arg_value>9</arg_value></tool_call>.
+        Without this, such a reply was neither a tool call nor JSON and the answer came back empty
+        (pilot Oct 16: 6 of 51 agent answers on long non-academic documents; ~3% on the benchmarks)."""
+        calls = []
+        for i, m in enumerate(re.finditer(r"<tool_call>\s*([A-Za-z_]\w*)(.*?)(?:</tool_call>|$)", content or "", re.S)):
+            args = dict(re.findall(r"<arg_key>\s*(.*?)\s*</arg_key>\s*<arg_value>(.*?)</arg_value>", m.group(2), re.S))
+            for k, v in args.items():
+                v = v.strip()
+                args[k] = int(v) if re.fullmatch(r"-?\d+", v) else v
+            calls.append({"id": f"text_call_{i}", "name": m.group(1), "arguments": json.dumps(args)})
+        return calls
+
     def _step(self, messages: list, with_tools: bool, query_id: str) -> dict:
         payload = {"model": self.model_name, "messages": messages, "temperature": 0.0, "max_tokens": self.max_tokens}
         if any(m in self.model_name.lower() for m in ("glm", "qwen", "deepseek", "r1", "gemini")):
@@ -180,7 +196,10 @@ class AgenticReasoner:
             step = self._step(messages, with_tools=allow, query_id=qid)
             for k in usage:
                 usage[k] += (step.get("usage") or {}).get(k, 0)
-            last_content = step["content"] or last_content
+            if not step["tool_calls"] and "<tool_call>" in (step["content"] or ""):
+                step = {**step, "tool_calls": self._text_tool_calls(step["content"]), "content": ""}
+            else:
+                last_content = step["content"] or last_content
             if step["tool_calls"] and not allow:
                 if final_prompts >= 2:
                     break

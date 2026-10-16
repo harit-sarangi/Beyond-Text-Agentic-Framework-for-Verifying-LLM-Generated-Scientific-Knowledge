@@ -73,6 +73,8 @@ class HybridReasoner:
             out = self.agent.run_multi_query(queries, manifest_path, feedback=feedback)
             for r in out["batch_responses"]:
                 r["route"] = "retry"
+            # an empty retry answer is dropped, so the previous answer is kept (pipeline merge)
+            out["batch_responses"] = [r for r in out["batch_responses"] if str(r.get("answer") or "").strip()]
             out["reasoner"] = self.mode
             return out
 
@@ -100,6 +102,8 @@ class HybridReasoner:
             second = self.agent.run_multi_query(agent_qs, manifest_path)
             for r in second["batch_responses"]:
                 qid = r.get("query_id")
+                if not str(r.get("answer") or "").strip() and qid in by_id:
+                    continue                          # empty escalation: keep the batch answer
                 r["route"] = "agent" if qid in agent_ids else "escalated"
                 if qid in by_id:
                     r["batch_answer"] = by_id[qid].get("answer", "")

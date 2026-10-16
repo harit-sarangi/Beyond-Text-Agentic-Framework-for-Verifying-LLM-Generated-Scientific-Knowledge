@@ -176,6 +176,11 @@ class AgenticJudge:
 
     def judge_answer(self, query_id: str, question: str, answer: str, tools: EvidenceTools,
                      claims: list = None) -> dict:
+        if not str(answer or "").strip():
+            return self._finalise(query_id, [], {"status": "FAIL", "issues": [
+                {"claim": 0, "type": "unsupported", "explanation": "The answer is empty.",
+                 "fix": "Answer the question with cited evidence, or say 'Not found in the document.'",
+                 "source": "tool"}]}, [])
         claims = claims if claims is not None else tools.analyse_answer(answer)
         if self.skip_clean and claims and not any(c.get("flags") for c in claims):
             out = self._finalise(query_id, claims, {"status": "PASS", "issues": []}, [])

@@ -192,8 +192,13 @@ class Stage2Evaluator:
             label_score = (score_label_answer(pred_answer, q_meta, abstained=declared_abstention)
                            if q_meta.get("answer_type") else None)
             abstained = bool(label_score and label_score["abstained"])
-            if not label_score and "none_gold" in q_meta:   # datasets with unanswerable questions
-                abstained = declared_abstention if declared_abstention is not None else is_abstention(pred_answer)
+            if not label_score:
+                # the reasoner's own declaration counts for every question (general, custom, Vectara);
+                # the wording rule only where a dataset has unanswerable questions (as before)
+                if declared_abstention is not None:
+                    abstained = declared_abstention
+                elif "none_gold" in q_meta:
+                    abstained = is_abstention(pred_answer)
 
             # 3. Reference-Free Faithfulness against cited evidence
             rf_score = compute_reference_free_grounding(pred_answer, citations)

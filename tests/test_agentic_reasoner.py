@@ -206,3 +206,51 @@ def test_general_questions_v2_and_explicit_routes(monkeypatch):
     h = hr.HybridReasoner(route_by_question=True)
     h.run_multi_query(DEFAULT_UNIVERSAL_QUERIES, "m.json")
     assert h.agent.asked == [["g2_source_date", "g5_key_figure"]]
+
+
+def test_text_format_tool_call_is_executed(tools):
+    """GLM sometimes writes a tool call as text; it must be executed, not end as an empty answer."""
+    final = json.dumps({"reasoning_trajectory": "page 1", "answerable": True, "answer": "Seen on page 1 [txt_p1_b1]."})
+    r, calls = _reasoner([("<tool_call>get_page_text<arg_key>page</arg_key><arg_value>1</arg_value></tool_call>", []),
+                          (final, [])])
+    out = r.answer_question({"query_id": "q9", "question": "What is on page 1?"}, "ctx", tools)
+    assert out["tool_calls"][0]["tool"] == "get_page_text" and out["answer"].startswith("Seen on page 1")
+    assert any(m["role"] == "tool" for m in calls[1]["messages"])
+
+
+def test_empty_agent_answers_never_replace_real_ones(monkeypatch):
+    from src.stage3_reasoning import hybrid_reasoner as hr
+
+    class FakeBatch:
+        model_name = "fake/model"
+
+        def __init__(self, *a, **k):
+            pass
+
+        def run_multi_query(self, queries, manifest_path, feedback=None):
+            return {"batch_responses": [{"query_id": q["query_id"], "answerable": False,
+                                         "answer": "Not found in the document."} for q in queries], "usage": {}}
+
+    class EmptyAgent(FakeBatch):
+        def run_multi_query(self, queries, manifest_path, feedback=None):
+            return {"batch_responses": [{"query_id": q["query_id"], "answerable": None, "answer": ""} for q in queries],
+                    "usage": {}}
+
+    monkeypatch.setattr(hr, "ReasoningAgent", FakeBatch)
+    monkeypatch.setattr(hr, "AgenticReasoner", EmptyAgent)
+    h = hr.HybridReasoner(route_by_question=True)
+    out = h.run_multi_query([{"query_id": "a", "question": "What is X?"}], "m.json")
+    assert out["batch_responses"][0]["answer"] == "Not found in the document."      # escalation was empty
+    retry = h.run_multi_query([{"query_id": "a", "question": "What is X?"}], "m.json", feedback={"x": 1})
+    assert retry["batch_responses"] == []                                             # previous answer is kept
+
+
+def test_judge_fails_an_empty_answer_without_an_llm_call():
+    from src.stage4_consistency.agentic_judge import AgenticJudge
+
+    class NoCalls:
+        def __getattr__(self, name):
+            raise AssertionError("no LLM call expected")
+    judge = AgenticJudge(model_name="fake/m", client=NoCalls(), max_tool_calls=0)
+    out = judge.judge_answer("q1", "What?", "   ", tools=None)
+    assert out["status"] == "FAIL" and "empty" in out["issues"][0]
