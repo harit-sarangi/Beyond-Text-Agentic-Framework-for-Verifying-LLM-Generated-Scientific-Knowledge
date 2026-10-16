@@ -77,7 +77,8 @@ class HybridReasoner:
             return out
 
         if self.route_by_question:
-            to_agent = [q for q in queries if route_question(q.get("question", "")) == "agent"]
+            to_agent = [q for q in queries if q.get("route") == "agent"
+                        or route_question(q.get("question", "")) == "agent"]
         else:
             to_agent = []
         agent_ids = {q.get("query_id") for q in to_agent}

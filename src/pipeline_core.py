@@ -59,13 +59,42 @@ def build_auditor(audit_mode: str = "llm", model_name: str = None, tool_budget: 
     from src.stage4_consistency.consistency_agent import ConsistencyAuditor
     return ConsistencyAuditor(model_name=model_name) if model_name else ConsistencyAuditor()
 
-DEFAULT_UNIVERSAL_QUERIES = [
+# v1 (until Oct 16): written for empirical ML papers; kept so earlier runs can be re-scored
+UNIVERSAL_QUERIES_V1 = [
     {"query_id": "q1_methodology_models", "question": "What primary methodology, model architecture, or baseline systems are evaluated in the document, and what empirical advantages are claimed?"},
     {"query_id": "q2_quantitative_metrics", "question": "What key empirical metrics, numerical values, and standard deviations are reported across the tables or text? Retain exact numerical values."},
     {"query_id": "q3_visual_trends", "question": "What workflows, visual trends, or pipeline architectures are depicted across the figures?"},
     {"query_id": "q4_multimodal_crosscheck", "question": "Identify any numbers, metrics, or claims that are stated in the narrative text and also appear in the tables or figures. Do they match exactly, or are there scoping differences?"},
     {"query_id": "q5_experimental_setup", "question": "What specific datasets, sample sizes, benchmark splits, or hardware configurations are used to generate the reported results?"},
     {"query_id": "q6_limitations_ablations", "question": "What failure cases, ablation studies, or structural limitations are acknowledged regarding the presented approach or data?"},
+]
+
+# General questions for documents without benchmark questions (and with --include-universal).
+# v2 (Oct 16): domain-neutral (papers, reports, laws, news), one kind of evidence per question, "if present"
+# with "Not found in the document" otherwise, narrow answers; the answering model answers, the judge and
+# CMCI check. "route": "agent" sends a question to the tool-using agent regardless of its wording.
+DEFAULT_UNIVERSAL_QUERIES = [
+    {"query_id": "g1_main_claim", "expected_modality": "text",
+     "question": "What is the main purpose or main claim of this document? Answer in two or three sentences."},
+    {"query_id": "g2_source_date", "expected_modality": "text", "route": "agent",
+     "question": "Who wrote or issued the document, and when?"},
+    {"query_id": "g3_basis", "expected_modality": "text",
+     "question": "On what data, sources or methods does the document base its claims (for example experiments, "
+                 "datasets, surveys, interviews, legal provisions or financial statements)?"},
+    {"query_id": "g4_key_table_values", "expected_modality": "table",
+     "question": "If the document contains tables, what are the two or three most important values they report? "
+                 "Copy each value exactly, with what it refers to. Otherwise answer \"Not found in the document.\""},
+    {"query_id": "g5_key_figure", "expected_modality": "image", "route": "agent",
+     "question": "If the document contains figures or charts, what does the most important one show? Name its labels, "
+                 "values or trend as shown. Otherwise answer \"Not found in the document.\""},
+    {"query_id": "g6_crossmodal_result", "expected_modality": "multi",
+     "question": "Name at least one quantitative result that the document states both in its text and in a table or "
+                 "figure, and cite both places. Otherwise answer \"Not found in the document.\""},
+    {"query_id": "g7_limitations", "expected_modality": "text",
+     "question": "What limitations, conditions, exceptions or uncertainties does the document state about its claims?"},
+    {"query_id": "g8_comparison", "expected_modality": "text",
+     "question": "What does the document compare (for example methods, groups, years or options), and what is the result "
+                 "of the comparison? Copy any numbers exactly. Otherwise answer \"Not found in the document.\""},
 ]
 
 

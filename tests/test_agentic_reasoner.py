@@ -177,3 +177,32 @@ def test_routed_sends_document_questions_to_agent(monkeypatch):
     out = h.run_multi_query(qs, "m.json")
     assert h.batch.asked == [["a"]] and h.agent.asked == [["b"]]
     assert [r["route"] for r in out["batch_responses"]] == ["batch", "agent"]
+
+
+def test_general_questions_v2_and_explicit_routes(monkeypatch):
+    """The 8 domain-neutral general questions (Oct 16): G2 (source, date) and G5 (key figure) go to the agent
+    by their explicit route; the old v1 set stays available for re-scoring earlier runs."""
+    from src.pipeline_core import DEFAULT_UNIVERSAL_QUERIES, UNIVERSAL_QUERIES_V1
+    from src.stage3_reasoning import hybrid_reasoner as hr
+    ids = [q["query_id"] for q in DEFAULT_UNIVERSAL_QUERIES]
+    assert len(ids) == 8 == len(set(ids)) and len(UNIVERSAL_QUERIES_V1) == 6
+    assert not set(ids) & {q["query_id"] for q in UNIVERSAL_QUERIES_V1}
+    assert all("Not found in the document." in q["question"] for q in DEFAULT_UNIVERSAL_QUERIES
+               if q["query_id"] in ("g4_key_table_values", "g5_key_figure", "g6_crossmodal_result", "g8_comparison"))
+
+    class Fake:
+        model_name = "fake/model"
+
+        def __init__(self, *a, **k):
+            self.asked = []
+
+        def run_multi_query(self, queries, manifest_path, feedback=None):
+            self.asked.append(sorted(q["query_id"] for q in queries))
+            return {"batch_responses": [{"query_id": q["query_id"], "answerable": True, "answer": "x [txt_p1_b1]"}
+                                        for q in queries], "usage": {"total_tokens": 1}}
+
+    monkeypatch.setattr(hr, "ReasoningAgent", Fake)
+    monkeypatch.setattr(hr, "AgenticReasoner", Fake)
+    h = hr.HybridReasoner(route_by_question=True)
+    h.run_multi_query(DEFAULT_UNIVERSAL_QUERIES, "m.json")
+    assert h.agent.asked == [["g2_source_date", "g5_key_figure"]]

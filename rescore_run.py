@@ -17,7 +17,7 @@ import time
 from datetime import datetime
 
 from evaluate_multi_papers import load_queries
-from src.pipeline_core import DEFAULT_UNIVERSAL_QUERIES, resolve_doc_queries
+from src.pipeline_core import DEFAULT_UNIVERSAL_QUERIES, UNIVERSAL_QUERIES_V1, resolve_doc_queries
 from src.stage2_evaluation.evaluator import Stage2Evaluator
 
 
@@ -62,7 +62,9 @@ def main():
             json.dump(config, f, indent=2)
 
     query_bank = load_queries()
-    universal = query_bank.get("_universal_queries") or DEFAULT_UNIVERSAL_QUERIES
+    universal = list(query_bank.get("_universal_queries") or DEFAULT_UNIVERSAL_QUERIES)
+    # runs before Oct 16 answered the v1 general questions; only questions a run answered are used
+    universal += [q for q in UNIVERSAL_QUERIES_V1 if q["query_id"] not in {u["query_id"] for u in universal}]
     evaluator = Stage2Evaluator(base_report_dir=out_dir)
 
     t0 = time.time()

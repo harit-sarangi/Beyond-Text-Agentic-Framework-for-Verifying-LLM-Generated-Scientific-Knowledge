@@ -292,14 +292,8 @@ class BackgroundPipelineRunner:
 
             from evaluate_multi_papers import load_queries
             query_bank = load_queries()
-            universal_queries = query_bank.get("_universal_queries", [
-                {"query_id": "q1_methodology_models", "question": "What primary methodology, model architecture, or baseline systems are evaluated in the document?"},
-                {"query_id": "q2_quantitative_metrics", "question": "What key empirical metrics, numerical values, and standard deviations are reported across the tables or text?"},
-                {"query_id": "q3_visual_trends", "question": "What workflows, visual trends, or pipeline architectures are depicted across the figures?"},
-                {"query_id": "q4_multimodal_crosscheck", "question": "Identify any numbers, metrics, or claims that are stated in the narrative text and also appear in the tables or figures. Do they match exactly?"},
-                {"query_id": "q5_experimental_setup", "question": "What specific datasets, sample sizes, benchmark splits, or hardware configurations are used?"},
-                {"query_id": "q6_limitations_ablations", "question": "What failure cases, ablation studies, or structural limitations are acknowledged?"}
-            ])
+            from src.pipeline_core import DEFAULT_UNIVERSAL_QUERIES
+            universal_queries = query_bank.get("_universal_queries") or DEFAULT_UNIVERSAL_QUERIES
 
             self._append_log(f"Pipeline ready. Beginning verification of {total_files} documents...", step="Pipeline Ready")
 
