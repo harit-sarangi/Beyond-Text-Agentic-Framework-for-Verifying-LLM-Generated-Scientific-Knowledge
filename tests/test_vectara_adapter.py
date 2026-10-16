@@ -49,7 +49,7 @@ def test_vectara_adapter_mapping_and_export():
 
         # Verify individual query attributes
         q2_item = next(item for item in exported if item["question"].startswith("What are the numerical"))
-        assert q2_item["expected_modality"] == "table"
+        assert q2_item["expected_modality"] == "text-table"  # composite label kept
         assert q2_item["ground_truth"] == "Table 1 shows 92.4% accuracy."
         assert q2_item["doc_id"] == "paper_alpha"
 

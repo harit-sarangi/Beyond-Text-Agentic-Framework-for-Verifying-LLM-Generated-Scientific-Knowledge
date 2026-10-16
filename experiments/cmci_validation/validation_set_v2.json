@@ -1,0 +1,1728 @@
+{
+ "description": "CMCI validation set v2 (thesis experiment E3): one file with every case and its known label.",
+ "seed": 7,
+ "counts": {
+  "hard_negative/no_conflict": 20,
+  "paper_direction/conflict": 9,
+  "paper_numeric/conflict": 20,
+  "paper_numeric/no_conflict": 20,
+  "written/conflict": 10,
+  "written/no_conflict": 12
+ },
+ "cases": [
+  {
+   "id": "agree_num_tt_1",
+   "source": "written",
+   "category": "agree_same_wording",
+   "label": "no_conflict",
+   "answer": "Our model reaches 91.2% accuracy on SQuAD.",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "Our model achieves 91.2% accuracy on SQuAD, outperforming BERT (85.1%)."
+    },
+    {
+     "modality": "table",
+     "content": "| Model | Dataset | Accuracy |\n|---|---|---|\n| Ours | SQuAD | 91.2 |\n| BERT | SQuAD | 85.1 |"
+    }
+   ]
+  },
+  {
+   "id": "agree_num_tt_2",
+   "source": "written",
+   "category": "agree_same_wording",
+   "label": "no_conflict",
+   "answer": "The dataset contains 12,500 training images and 2,500 test images.",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "We split the corpus into 12,500 training images and 2,500 test images."
+    },
+    {
+     "modality": "table",
+     "content": "| Split | Images |\n|---|---|\n| Train | 12500 |\n| Test | 2500 |"
+    }
+   ]
+  },
+  {
+   "id": "agree_num_ti_1",
+   "source": "written",
+   "category": "agree_same_wording",
+   "label": "no_conflict",
+   "answer": "End-to-end latency for safety traffic stays below 1 ms.",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "Safety traffic is scheduled with the highest priority and its end-to-end latency stays below 1 ms."
+    },
+    {
+     "modality": "image",
+     "content": "Figure 4: End-to-end latency of safety traffic stays below 1 ms for all configurations."
+    }
+   ]
+  },
+  {
+   "id": "agree_num_tbi_1",
+   "source": "written",
+   "category": "agree_same_wording",
+   "label": "no_conflict",
+   "answer": "The proposed method reduces energy consumption by 23%.",
+   "evidence": [
+    {
+     "modality": "table",
+     "content": "| Method | Energy (J) | Reduction |\n|---|---|---|\n| Baseline | 100 | - |\n| Proposed | 77 | 23% |"
+    },
+    {
+     "modality": "image",
+     "content": "Figure 6: Energy consumption of the proposed method is 23% lower than the baseline."
+    }
+   ]
+  },
+  {
+   "id": "agree_trend_ti_1",
+   "source": "written",
+   "category": "agree_same_wording",
+   "label": "no_conflict",
+   "answer": "Validation loss decreases steadily as training progresses.",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "As training progresses, the validation loss decreases steadily without signs of overfitting."
+    },
+    {
+     "modality": "image",
+     "content": "Figure 3: Validation loss decreases steadily over training epochs."
+    }
+   ]
+  },
+  {
+   "id": "para_tt_1",
+   "source": "written",
+   "category": "agree_paraphrase",
+   "label": "no_conflict",
+   "answer": "The proposed approach is the strongest system, beating the BERT baseline on SQuAD.",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "The proposed approach is the strongest system in the comparison, beating the transformer baseline by roughly six points on the reading-comprehension benchmark."
+    },
+    {
+     "modality": "table",
+     "content": "| Model | Dataset | Accuracy |\n|---|---|---|\n| Ours | SQuAD | 91.2 |\n| BERT | SQuAD | 85.1 |"
+    }
+   ]
+  },
+  {
+   "id": "para_tt_2",
+   "source": "written",
+   "category": "agree_paraphrase",
+   "label": "no_conflict",
+   "answer": "Most participants were software developers.",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "The majority of our interviewees work as software developers, with a minority in management roles."
+    },
+    {
+     "modality": "table",
+     "content": "| Role | Participants |\n|---|---|\n| Developer | 14 |\n| Manager | 4 |\n| Tester | 2 |"
+    }
+   ]
+  },
+  {
+   "id": "para_ti_1",
+   "source": "written",
+   "category": "agree_paraphrase",
+   "label": "no_conflict",
+   "answer": "Throughput grows roughly linearly with the number of worker nodes.",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "Adding worker nodes increases throughput almost proportionally, indicating near-linear scaling."
+    },
+    {
+     "modality": "image",
+     "content": "Figure 5: Requests per second versus cluster size from 1 to 16 nodes."
+    }
+   ]
+  },
+  {
+   "id": "para_tbi_1",
+   "source": "written",
+   "category": "agree_paraphrase",
+   "label": "no_conflict",
+   "answer": "Precision improves when the confidence threshold is raised.",
+   "evidence": [
+    {
+     "modality": "table",
+     "content": "| Threshold | Precision | Recall |\n|---|---|---|\n| 0.3 | 0.71 | 0.90 |\n| 0.5 | 0.80 | 0.82 |\n| 0.7 | 0.88 | 0.69 |"
+    },
+    {
+     "modality": "image",
+     "content": "Figure 2: Precision-recall trade-off; higher thresholds yield higher precision and lower recall."
+    }
+   ]
+  },
+  {
+   "id": "unrel_tt_1",
+   "source": "written",
+   "category": "unrelated",
+   "label": "no_conflict",
+   "answer": "Our model reaches 91.2% accuracy on SQuAD and participants gave informed consent.",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "Participants were recruited via a university mailing list and gave informed consent."
+    },
+    {
+     "modality": "table",
+     "content": "| Model | Dataset | Accuracy |\n|---|---|---|\n| Ours | SQuAD | 91.2 |\n| BERT | SQuAD | 85.1 |"
+    }
+   ]
+  },
+  {
+   "id": "unrel_ti_1",
+   "source": "written",
+   "category": "unrelated",
+   "label": "no_conflict",
+   "answer": "The system architecture has three layers and the code is released under the MIT license.",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "The source code is released under the MIT license on GitHub."
+    },
+    {
+     "modality": "image",
+     "content": "Figure 1: The three-layer system architecture with ingestion, processing and presentation layers."
+    }
+   ]
+  },
+  {
+   "id": "unrel_tbi_1",
+   "source": "written",
+   "category": "unrelated",
+   "label": "no_conflict",
+   "answer": "The survey had 120 respondents and the pipeline uses a message queue.",
+   "evidence": [
+    {
+     "modality": "table",
+     "content": "| Demographic | Count |\n|---|---|\n| Respondents | 120 |\n| Industry | 85 |\n| Academia | 35 |"
+    },
+    {
+     "modality": "image",
+     "content": "Figure 2: Data pipeline with a message queue between producers and consumers."
+    }
+   ]
+  },
+  {
+   "id": "conf_num_tt_1",
+   "source": "written",
+   "category": "conflict_numeric",
+   "label": "conflict",
+   "answer": "Our model reaches 91.2% accuracy on SQuAD.",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "Our model achieves only 72.4% accuracy on SQuAD, underperforming BERT (85.1%)."
+    },
+    {
+     "modality": "table",
+     "content": "| Model | Dataset | Accuracy |\n|---|---|---|\n| Ours | SQuAD | 91.2 |\n| BERT | SQuAD | 85.1 |"
+    }
+   ]
+  },
+  {
+   "id": "conf_num_tt_2",
+   "source": "written",
+   "category": "conflict_numeric",
+   "label": "conflict",
+   "answer": "The study interviewed 24 practitioners.",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "We conducted semi-structured interviews with 24 practitioners from six companies."
+    },
+    {
+     "modality": "table",
+     "content": "| Company | Interviewees |\n|---|---|\n| A | 3 |\n| B | 2 |\n| C | 4 |\n| Total | 9 |"
+    }
+   ]
+  },
+  {
+   "id": "conf_num_ti_1",
+   "source": "written",
+   "category": "conflict_numeric",
+   "label": "conflict",
+   "answer": "Latency for safety traffic stays below 1 ms under all load conditions.",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "Latency stays below 1 ms for safety traffic under all load conditions."
+    },
+    {
+     "modality": "image",
+     "content": "Figure 7: Latency for safety traffic under high load conditions reaches 58 ms."
+    }
+   ]
+  },
+  {
+   "id": "conf_num_ti_2",
+   "source": "written",
+   "category": "conflict_numeric",
+   "label": "conflict",
+   "answer": "The model converges after 10 epochs.",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "Training converges after 10 epochs on all datasets."
+    },
+    {
+     "modality": "image",
+     "content": "Figure 3: Training loss only converges after 50 epochs; it is still decreasing at epoch 10."
+    }
+   ]
+  },
+  {
+   "id": "conf_num_tbi_1",
+   "source": "written",
+   "category": "conflict_numeric",
+   "label": "conflict",
+   "answer": "The proposed method reduces energy consumption by 23%.",
+   "evidence": [
+    {
+     "modality": "table",
+     "content": "| Method | Energy (J) | Reduction |\n|---|---|---|\n| Baseline | 100 | - |\n| Proposed | 77 | 23% |"
+    },
+    {
+     "modality": "image",
+     "content": "Figure 6: The proposed method reduces energy consumption by only 5% compared to the baseline."
+    }
+   ]
+  },
+  {
+   "id": "conf_dir_tt_1",
+   "source": "written",
+   "category": "conflict_direction",
+   "label": "conflict",
+   "answer": "The proposed method outperforms the baseline on all three datasets.",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "The proposed method outperforms the baseline on all three datasets."
+    },
+    {
+     "modality": "table",
+     "content": "The baseline outperforms the proposed method on two of the three datasets (CIFAR and SVHN)."
+    }
+   ]
+  },
+  {
+   "id": "conf_dir_ti_1",
+   "source": "written",
+   "category": "conflict_direction",
+   "label": "conflict",
+   "answer": "Error rate increases with larger batch sizes.",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "We observe that the error rate increases with larger batch sizes."
+    },
+    {
+     "modality": "image",
+     "content": "Figure 4: Error rate decreases as batch size increases from 32 to 512."
+    }
+   ]
+  },
+  {
+   "id": "conf_dir_ti_2",
+   "source": "written",
+   "category": "conflict_direction",
+   "label": "conflict",
+   "answer": "Requirements volatility was highest in the final project phase.",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "Requirements volatility peaked in the final phase of the project."
+    },
+    {
+     "modality": "image",
+     "content": "Figure 5: Requirements volatility was highest in the initial phase and declined towards the final phase."
+    }
+   ]
+  },
+  {
+   "id": "conf_dir_tbi_1",
+   "source": "written",
+   "category": "conflict_direction",
+   "label": "conflict",
+   "answer": "Recall improves when the confidence threshold is raised.",
+   "evidence": [
+    {
+     "modality": "table",
+     "content": "Recall drops from 0.90 to 0.69 when the confidence threshold is raised from 0.3 to 0.7."
+    },
+    {
+     "modality": "image",
+     "content": "Figure 2: Recall improves when the confidence threshold is raised."
+    }
+   ]
+  },
+  {
+   "id": "conf_entity_tt_1",
+   "source": "written",
+   "category": "conflict_entity",
+   "label": "conflict",
+   "answer": "The best results were obtained with a random forest classifier.",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "The best results were obtained with a random forest classifier."
+    },
+    {
+     "modality": "table",
+     "content": "The best results were obtained with a support vector machine; the random forest ranked third."
+    }
+   ]
+  },
+  {
+   "doc_id": "orkg_R280765",
+   "answer": "As the execution of Levene’s test showed a significant result (p = 0.594 > 0.05 = α), so that we can assume equality of variances the t-test resulted in p = 0.425 > 0.05 = α (see Table 14), which is a non-",
+   "text_id": "txt_p8_b102",
+   "table_id": "tbl_p9_1_table_14",
+   "id": "orkg_R280765::txt_p8_b102::orig",
+   "source": "paper_numeric",
+   "label": "no_conflict",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "As the execution of Levene’s test showed a significant result (p = 0.594 > 0.05 = α), so that we can assume equality of variances the t-test resulted in p = 0.425 > 0.05 = α (see Table 14), which is a non-"
+    },
+    {
+     "modality": "table",
+     "content": "Table 14: Results of t-test (H2)\n| Col_1   | t     | df     | Sig.   | Diff. in Means   |\n|:--------|:------|:-------|:-------|:-----------------|\n| EVA     | 0.815 | 19     | 0.425  | 0.30909          |\n| EVNA    | 0.823 | 18.825 | 0.421  | 0.30909          |"
+    }
+   ]
+  },
+  {
+   "doc_id": "orkg_R280765",
+   "answer": "As the execution of Levene’s test showed a significant result (p = 0.594 > 0.05 = α), so that we can assume equality of variances the t-test resulted in p = 0.425 > 0.05 = α (see Table 14), which is a non-",
+   "text_id": "txt_p8_b102",
+   "table_id": "tbl_p9_1_table_14",
+   "id": "orkg_R280765::txt_p8_b102::num",
+   "source": "paper_numeric",
+   "label": "conflict",
+   "change": "text: 0.425 -> 0.585",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "As the execution of Levene’s test showed a significant result (p = 0.594 > 0.05 = α), so that we can assume equality of variances the t-test resulted in p = 0.585 > 0.05 = α (see Table 14), which is a non-"
+    },
+    {
+     "modality": "table",
+     "content": "Table 14: Results of t-test (H2)\n| Col_1   | t     | df     | Sig.   | Diff. in Means   |\n|:--------|:------|:-------|:-------|:-----------------|\n| EVA     | 0.815 | 19     | 0.425  | 0.30909          |\n| EVNA    | 0.823 | 18.825 | 0.421  | 0.30909          |"
+    }
+   ]
+  },
+  {
+   "doc_id": "docbench_46_2020.findings-emnlp.139",
+   "answer": "Model Comparisons Table 5 shows that our model with MLM and RTD pre-training objectives achieves 22.36 BLEU score and improves by 2.55 points over RoBERTa, which illustrates CodeBERT",
+   "text_id": "txt_p8_b137",
+   "table_id": "tbl_p8_2_table_5",
+   "id": "docbench_46_2020.findings-emnlp.139::txt_p8_b137::orig",
+   "source": "paper_numeric",
+   "label": "no_conflict",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "Model Comparisons Table 5 shows that our model with MLM and RTD pre-training objectives achieves 22.36 BLEU score and improves by 2.55 points over RoBERTa, which illustrates CodeBERT"
+    },
+    {
+     "modality": "table",
+     "content": "Table 5: Code-to-NL generation on C# language.\n| MODEL                              | BLEU   |\n|:-----------------------------------|:-------|\n| MOSES (KOEHN ET AL., 2007)         | 11.57  |\n| IR                                 | 13.66  |\n| SUM-NN (RUSH ET AL., 2015)         | 19.31  |\n| 2-LAYER BILSTM                     | 19.78  |\n| TRANSFORMER (VASWANI ET AL., 2017) | 19.68  |\n| TREELSTM (TAI ET AL., 2015)        | 20.11  |\n| CODENN (IYER ET AL., 2016)         | 20.53  |\n| CODE2SEQ (ALON ET AL., 2019)       | 23.04  |\n| ROBERTA                            | 19.81  |\n| PRE-TRAIN W/ CODE ONLY             | 20.65  |\n| CODEBERT (RTD)                     | 22.14  |\n| CODEBERT (MLM)                     | 22.32  |\n| CODEBERT (MLM+RTD)                 | 22.36  |"
+    }
+   ]
+  },
+  {
+   "doc_id": "docbench_46_2020.findings-emnlp.139",
+   "answer": "Model Comparisons Table 5 shows that our model with MLM and RTD pre-training objectives achieves 22.36 BLEU score and improves by 2.55 points over RoBERTa, which illustrates CodeBERT",
+   "text_id": "txt_p8_b137",
+   "table_id": "tbl_p8_2_table_5",
+   "id": "docbench_46_2020.findings-emnlp.139::txt_p8_b137::num",
+   "source": "paper_numeric",
+   "label": "conflict",
+   "change": "text: 22.36 -> 30.66",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "Model Comparisons Table 5 shows that our model with MLM and RTD pre-training objectives achieves 30.66 BLEU score and improves by 2.55 points over RoBERTa, which illustrates CodeBERT"
+    },
+    {
+     "modality": "table",
+     "content": "Table 5: Code-to-NL generation on C# language.\n| MODEL                              | BLEU   |\n|:-----------------------------------|:-------|\n| MOSES (KOEHN ET AL., 2007)         | 11.57  |\n| IR                                 | 13.66  |\n| SUM-NN (RUSH ET AL., 2015)         | 19.31  |\n| 2-LAYER BILSTM                     | 19.78  |\n| TRANSFORMER (VASWANI ET AL., 2017) | 19.68  |\n| TREELSTM (TAI ET AL., 2015)        | 20.11  |\n| CODENN (IYER ET AL., 2016)         | 20.53  |\n| CODE2SEQ (ALON ET AL., 2019)       | 23.04  |\n| ROBERTA                            | 19.81  |\n| PRE-TRAIN W/ CODE ONLY             | 20.65  |\n| CODEBERT (RTD)                     | 22.14  |\n| CODEBERT (MLM)                     | 22.32  |\n| CODEBERT (MLM+RTD)                 | 22.36  |"
+    }
+   ]
+  },
+  {
+   "doc_id": "docbench_46_2020.findings-emnlp.139",
+   "answer": "Model Comparisons Table 5 shows that our model with MLM and RTD pre-training objectives achieves 22.36 BLEU score and improves by 2.55 points over RoBERTa, which illustrates CodeBERT",
+   "text_id": "txt_p8_b137",
+   "table_id": "tbl_p8_2_table_5",
+   "id": "docbench_46_2020.findings-emnlp.139::txt_p8_b137::dir",
+   "source": "paper_direction",
+   "label": "conflict",
+   "change": "text: improves -> degrades",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "Model Comparisons Table 5 shows that our model with MLM and RTD pre-training objectives achieves 22.36 BLEU score and degrades by 2.55 points over RoBERTa, which illustrates CodeBERT"
+    },
+    {
+     "modality": "table",
+     "content": "Table 5: Code-to-NL generation on C# language.\n| MODEL                              | BLEU   |\n|:-----------------------------------|:-------|\n| MOSES (KOEHN ET AL., 2007)         | 11.57  |\n| IR                                 | 13.66  |\n| SUM-NN (RUSH ET AL., 2015)         | 19.31  |\n| 2-LAYER BILSTM                     | 19.78  |\n| TRANSFORMER (VASWANI ET AL., 2017) | 19.68  |\n| TREELSTM (TAI ET AL., 2015)        | 20.11  |\n| CODENN (IYER ET AL., 2016)         | 20.53  |\n| CODE2SEQ (ALON ET AL., 2019)       | 23.04  |\n| ROBERTA                            | 19.81  |\n| PRE-TRAIN W/ CODE ONLY             | 20.65  |\n| CODEBERT (RTD)                     | 22.14  |\n| CODEBERT (MLM)                     | 22.32  |\n| CODEBERT (MLM+RTD)                 | 22.36  |"
+    }
+   ]
+  },
+  {
+   "doc_id": "docbench_33_2020.acl-main.207",
+   "answer": "SPECTER achieves a MAP score of 83.8 on the co-view task, and 84.5 on coread, improving over the best baseline (Citeomatic in this case) by 2.7 and 4.0 points, respectively.",
+   "text_id": "txt_p6_b97",
+   "table_id": "tbl_p7_1_table_1",
+   "id": "docbench_33_2020.acl-main.207::txt_p6_b97::orig",
+   "source": "paper_numeric",
+   "label": "no_conflict",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "predicting user activity is shown in the “User activity” columns of Table 1. SPECTER achieves a MAP score of 83.8 on the co-view task, and 84.5 on coread, improving over the best baseline (Citeomatic in this case) by 2.7 and 4.0 points, respectively. We observe similar trends for the “citation” and “co-citation” tasks, with our model outperforming"
+    },
+    {
+     "modality": "table",
+     "content": "Table 1: Results on the SCIDOCS evaluation suite consisting of 7 tasks.\n| Task → Subtask → Model ↓/ Metric →   | Classiﬁcation MAG F1   | MeSH F1   | User Co-View MAP   | activity nDCG   | prediction Co-Read MAP   | nDCG   | Cite MAP   | Citation nDCG   | prediction Co-Cite MAP   | nDCG (2)   | Recomm. nDCG ˆ   | P@1 ˆ   | Avg.   |\n|:-------------------------------------|:-----------------------|:----------|:-------------------|:----------------|:-------------------------|:-------|:-----------|:----------------|:-------------------------|:-----------|:-----------------|:--------|:-------|\n| Random                               | 4.8                    | 9.4       | 25.2               | 51.6            | 25.6                     | 51.9   | 25.1       | 51.5            | 24.9                     | 51.4       | 51.3             | 16.8    | 32.5   |\n| Doc2vec (2014)                       | 66.2                   | 69.2      | 67.8               | 82.9            | 64.9                     | 81.6   | 65.3       | 82.2            | 67.1                     | 83.4       | 51.7             | 16.9    | 66.6   |\n| Fasttext-sum (2017)                  | 78.1                   | 84.1      | 76.5               | 87.9            | 75.3                     | 87.4   | 74.6       | 88.1            | 77.8                     | 89.6       | 52.5             | 18.0    | 74.1   |\n| SIF (2017)                           | 78.4                   | 81.4      | 79.4               | 89.4            | 78.2                     | 88.9   | 79.4       | 90.5            | 80.8                     | 90.9       | 53.4             | 19.5    | 75.9   |\n| ELMo (2018)                          | 77.0                   | 75.7      | 70.3               | 84.3            | 67.4                     | 82.6   | 65.8       | 82.6            | 68.5                     | 83.8       | 52.5             | 18.2    | 69.0   |\n| Citeomatic (2018)                    | 67.1                   | 75.7      | 81.1               | 90.2            | 80.5                     | 90.2   | 86.3       | 94.1            | 84.4                     | 92.8       | 52.5             | 17.3    | 76.0   |\n| SGC (2019a)                          | 76.8                   | 82.7      | 77.2               | 88.0            | 75.7                     | 87.5   | 91.6       | 96.2            | 84.1                     | 92.5       | 52.7             | 18.2    | 76.9   |\n| SciBERT (2019)                       | 79.7                   | 80.7"
+    }
+   ]
+  },
+  {
+   "doc_id": "docbench_33_2020.acl-main.207",
+   "answer": "SPECTER achieves a MAP score of 83.8 on the co-view task, and 84.5 on coread, improving over the best baseline (Citeomatic in this case) by 2.7 and 4.0 points, respectively.",
+   "text_id": "txt_p6_b97",
+   "table_id": "tbl_p7_1_table_1",
+   "id": "docbench_33_2020.acl-main.207::txt_p6_b97::num",
+   "source": "paper_numeric",
+   "label": "conflict",
+   "change": "text: 84.5 -> 116.1",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "predicting user activity is shown in the “User activity” columns of Table 1. SPECTER achieves a MAP score of 83.8 on the co-view task, and 116.1 on coread, improving over the best baseline (Citeomatic in this case) by 2.7 and 4.0 points, respectively. We observe similar trends for the “citation” and “co-citation” tasks, with our model outperforming"
+    },
+    {
+     "modality": "table",
+     "content": "Table 1: Results on the SCIDOCS evaluation suite consisting of 7 tasks.\n| Task → Subtask → Model ↓/ Metric →   | Classiﬁcation MAG F1   | MeSH F1   | User Co-View MAP   | activity nDCG   | prediction Co-Read MAP   | nDCG   | Cite MAP   | Citation nDCG   | prediction Co-Cite MAP   | nDCG (2)   | Recomm. nDCG ˆ   | P@1 ˆ   | Avg.   |\n|:-------------------------------------|:-----------------------|:----------|:-------------------|:----------------|:-------------------------|:-------|:-----------|:----------------|:-------------------------|:-----------|:-----------------|:--------|:-------|\n| Random                               | 4.8                    | 9.4       | 25.2               | 51.6            | 25.6                     | 51.9   | 25.1       | 51.5            | 24.9                     | 51.4       | 51.3             | 16.8    | 32.5   |\n| Doc2vec (2014)                       | 66.2                   | 69.2      | 67.8               | 82.9            | 64.9                     | 81.6   | 65.3       | 82.2            | 67.1                     | 83.4       | 51.7             | 16.9    | 66.6   |\n| Fasttext-sum (2017)                  | 78.1                   | 84.1      | 76.5               | 87.9            | 75.3                     | 87.4   | 74.6       | 88.1            | 77.8                     | 89.6       | 52.5             | 18.0    | 74.1   |\n| SIF (2017)                           | 78.4                   | 81.4      | 79.4               | 89.4            | 78.2                     | 88.9   | 79.4       | 90.5            | 80.8                     | 90.9       | 53.4             | 19.5    | 75.9   |\n| ELMo (2018)                          | 77.0                   | 75.7      | 70.3               | 84.3            | 67.4                     | 82.6   | 65.8       | 82.6            | 68.5                     | 83.8       | 52.5             | 18.2    | 69.0   |\n| Citeomatic (2018)                    | 67.1                   | 75.7      | 81.1               | 90.2            | 80.5                     | 90.2   | 86.3       | 94.1            | 84.4                     | 92.8       | 52.5             | 17.3    | 76.0   |\n| SGC (2019a)                          | 76.8                   | 82.7      | 77.2               | 88.0            | 75.7                     | 87.5   | 91.6       | 96.2            | 84.1                     | 92.5       | 52.7             | 18.2    | 76.9   |\n| SciBERT (2019)                       | 79.7                   | 80.7"
+    }
+   ]
+  },
+  {
+   "doc_id": "docbench_33_2020.acl-main.207",
+   "answer": "SPECTER achieves a MAP score of 83.8 on the co-view task, and 84.5 on coread, improving over the best baseline (Citeomatic in this case) by 2.7 and 4.0 points, respectively.",
+   "text_id": "txt_p6_b97",
+   "table_id": "tbl_p7_1_table_1",
+   "id": "docbench_33_2020.acl-main.207::txt_p6_b97::dir",
+   "source": "paper_direction",
+   "label": "conflict",
+   "change": "text: best -> worst",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "predicting user activity is shown in the “User activity” columns of Table 1. SPECTER achieves a MAP score of 83.8 on the co-view task, and 84.5 on coread, improving over the worst baseline (Citeomatic in this case) by 2.7 and 4.0 points, respectively. We observe similar trends for the “citation” and “co-citation” tasks, with our model outperforming"
+    },
+    {
+     "modality": "table",
+     "content": "Table 1: Results on the SCIDOCS evaluation suite consisting of 7 tasks.\n| Task → Subtask → Model ↓/ Metric →   | Classiﬁcation MAG F1   | MeSH F1   | User Co-View MAP   | activity nDCG   | prediction Co-Read MAP   | nDCG   | Cite MAP   | Citation nDCG   | prediction Co-Cite MAP   | nDCG (2)   | Recomm. nDCG ˆ   | P@1 ˆ   | Avg.   |\n|:-------------------------------------|:-----------------------|:----------|:-------------------|:----------------|:-------------------------|:-------|:-----------|:----------------|:-------------------------|:-----------|:-----------------|:--------|:-------|\n| Random                               | 4.8                    | 9.4       | 25.2               | 51.6            | 25.6                     | 51.9   | 25.1       | 51.5            | 24.9                     | 51.4       | 51.3             | 16.8    | 32.5   |\n| Doc2vec (2014)                       | 66.2                   | 69.2      | 67.8               | 82.9            | 64.9                     | 81.6   | 65.3       | 82.2            | 67.1                     | 83.4       | 51.7             | 16.9    | 66.6   |\n| Fasttext-sum (2017)                  | 78.1                   | 84.1      | 76.5               | 87.9            | 75.3                     | 87.4   | 74.6       | 88.1            | 77.8                     | 89.6       | 52.5             | 18.0    | 74.1   |\n| SIF (2017)                           | 78.4                   | 81.4      | 79.4               | 89.4            | 78.2                     | 88.9   | 79.4       | 90.5            | 80.8                     | 90.9       | 53.4             | 19.5    | 75.9   |\n| ELMo (2018)                          | 77.0                   | 75.7      | 70.3               | 84.3            | 67.4                     | 82.6   | 65.8       | 82.6            | 68.5                     | 83.8       | 52.5             | 18.2    | 69.0   |\n| Citeomatic (2018)                    | 67.1                   | 75.7      | 81.1               | 90.2            | 80.5                     | 90.2   | 86.3       | 94.1            | 84.4                     | 92.8       | 52.5             | 17.3    | 76.0   |\n| SGC (2019a)                          | 76.8                   | 82.7      | 77.2               | 88.0            | 75.7                     | 87.5   | 91.6       | 96.2            | 84.1                     | 92.5       | 52.7             | 18.2    | 76.9   |\n| SciBERT (2019)                       | 79.7                   | 80.7"
+    }
+   ]
+  },
+  {
+   "doc_id": "orkg_R285781",
+   "answer": "The columns map to Cisco requirements in which the first-tier requirement SW-50.11 appears in the first R column, followed by its associated second-tier requirements, M1, M2, M3 and so on.",
+   "text_id": "txt_p6_b86",
+   "table_id": "tbl_p7_1_table_2",
+   "id": "orkg_R285781::txt_p6_b86::orig",
+   "source": "paper_numeric",
+   "label": "no_conflict",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "Table 2 presents an example from the gap analysis. The columns map to Cisco requirements in which the first-tier requirement SW-50.11 appears in the first R column, followed by its associated second-tier requirements, M1, M2, M3 and so on. The rows map to"
+    },
+    {
+     "modality": "table",
+     "content": "Table 2: Example of regulatory gap analysis\n| Section 508   | SW-50.11 R   | M1   | M2   | M3   | M4   | M5   | SW-50.21 R   | M1 (2)   | M2 (2)   |\n|:--------------|:-------------|:-----|:-----|:-----|:-----|:-----|:-------------|:---------|:---------|\n| 1194.21(b)    | C            |      |      |      |      |      |              |          |          |\n| 1194.21(d)    |              |      |      |      | N    |      |              | N        |          |\n| 1194.21(f)    | B            | N    | N    | N    | N    |      |              |          |          |\n| 1194.21(i)    |              |      |      |      |      |      | B            |          |          |\n| 1194.21(c)    |              |      |      |      |      |      | N            |          |          |\n| 1194.31(a)    | N            | N    | N    | N    | N    |      | C            |          |          |\n| 1194.31(b)    | N            | N    | N    | N    | N    |      | C            |          |          |\n| 1194.31(c)    |              |      |      |      |      |      | C            |          |          |"
+    }
+   ]
+  },
+  {
+   "doc_id": "orkg_R285781",
+   "answer": "The columns map to Cisco requirements in which the first-tier requirement SW-50.11 appears in the first R column, followed by its associated second-tier requirements, M1, M2, M3 and so on.",
+   "text_id": "txt_p6_b86",
+   "table_id": "tbl_p7_1_table_2",
+   "id": "orkg_R285781::txt_p6_b86::num",
+   "source": "paper_numeric",
+   "label": "conflict",
+   "change": "text: 50.11 -> 68.68",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "Table 2 presents an example from the gap analysis. The columns map to Cisco requirements in which the first-tier requirement SW-68.68 appears in the first R column, followed by its associated second-tier requirements, M1, M2, M3 and so on. The rows map to"
+    },
+    {
+     "modality": "table",
+     "content": "Table 2: Example of regulatory gap analysis\n| Section 508   | SW-50.11 R   | M1   | M2   | M3   | M4   | M5   | SW-50.21 R   | M1 (2)   | M2 (2)   |\n|:--------------|:-------------|:-----|:-----|:-----|:-----|:-----|:-------------|:---------|:---------|\n| 1194.21(b)    | C            |      |      |      |      |      |              |          |          |\n| 1194.21(d)    |              |      |      |      | N    |      |              | N        |          |\n| 1194.21(f)    | B            | N    | N    | N    | N    |      |              |          |          |\n| 1194.21(i)    |              |      |      |      |      |      | B            |          |          |\n| 1194.21(c)    |              |      |      |      |      |      | N            |          |          |\n| 1194.31(a)    | N            | N    | N    | N    | N    |      | C            |          |          |\n| 1194.31(b)    | N            | N    | N    | N    | N    |      | C            |          |          |\n| 1194.31(c)    |              |      |      |      |      |      | C            |          |          |"
+    }
+   ]
+  },
+  {
+   "doc_id": "docbench_23_Q18-1021",
+   "answer": "The absolute strength of these baselines before filtering shows how vital addressing this issue is: 74.6% accuracy could be reached through exploiting the cooccurrence(d, c) statistic alone.",
+   "text_id": "txt_p9_b128",
+   "table_id": "tbl_p9_1_table_4",
+   "id": "docbench_23_Q18-1021::txt_p9_b128::orig",
+   "source": "paper_numeric",
+   "label": "no_conflict",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "The Document-cue baseline can predict more than a third of the samples correctly, for both datasets, even after sub-sampling frequent document-answer pairs for WIKIHOP. The relative strength of this and other baselines proves to be an important issue when designing multi-hop datasets, which we addressed through the measures described in Section 3.2. In Table 4 we compare the two relevant baselines on WIKIHOP before and after applying filtering measures. The absolute strength of these baselines before filtering shows how vital addressing this issue is: 74.6% accuracy could be reached through exploiting the cooccurrence(d, c) statistic alone. This underlines the paramount importance of investigating and addressing dataset biases that otherwise would confound seemingly strong RC model performance. The relative drop demonstrates that"
+    },
+    {
+     "modality": "table",
+     "content": "Table 4: Accuracy comparison for simple baseline mod- els on WIKIHOP before and after ﬁltering.\n| Document-cue   | 74.6   | 36.7   |\n|:---------------|:-------|:-------|\n| Maj. candidate | 41.2   | 38.8   |\n| TF-IDF         | 43.8   | 25.6   |"
+    }
+   ]
+  },
+  {
+   "doc_id": "docbench_23_Q18-1021",
+   "answer": "The absolute strength of these baselines before filtering shows how vital addressing this issue is: 74.6% accuracy could be reached through exploiting the cooccurrence(d, c) statistic alone.",
+   "text_id": "txt_p9_b128",
+   "table_id": "tbl_p9_1_table_4",
+   "id": "docbench_23_Q18-1021::txt_p9_b128::num",
+   "source": "paper_numeric",
+   "label": "conflict",
+   "change": "text: 74.6 -> 102.5",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "The Document-cue baseline can predict more than a third of the samples correctly, for both datasets, even after sub-sampling frequent document-answer pairs for WIKIHOP. The relative strength of this and other baselines proves to be an important issue when designing multi-hop datasets, which we addressed through the measures described in Section 3.2. In Table 4 we compare the two relevant baselines on WIKIHOP before and after applying filtering measures. The absolute strength of these baselines before filtering shows how vital addressing this issue is: 102.5% accuracy could be reached through exploiting the cooccurrence(d, c) statistic alone. This underlines the paramount importance of investigating and addressing dataset biases that otherwise would confound seemingly strong RC model performance. The relative drop demonstrates that"
+    },
+    {
+     "modality": "table",
+     "content": "Table 4: Accuracy comparison for simple baseline mod- els on WIKIHOP before and after ﬁltering.\n| Document-cue   | 74.6   | 36.7   |\n|:---------------|:-------|:-------|\n| Maj. candidate | 41.2   | 38.8   |\n| TF-IDF         | 43.8   | 25.6   |"
+    }
+   ]
+  },
+  {
+   "doc_id": "docbench_13_2020.acl-main.45",
+   "answer": "As can be seen, the proposed DSC loss outperforms the best baseline results by a large margin, i.e., outperforming BERT-tagger by +1.86 in terms of F1 score on CTB5, +1.80 on CTB6 and +2.19 on UD1.4.",
+   "text_id": "txt_p5_b116",
+   "table_id": "tbl_p5_1_table_3",
+   "id": "docbench_13_2020.acl-main.45::txt_p5_b116::orig",
+   "source": "paper_numeric",
+   "label": "no_conflict",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "Results Table 3 presents the experimental results on Chinese datasets. As can be seen, the proposed DSC loss outperforms the best baseline results by a large margin, i.e., outperforming BERT-tagger by +1.86 in terms of F1 score on CTB5, +1.80 on CTB6 and +2.19 on UD1.4. As far as we know, we are achieving SOTA performances on the three datasets. Focal loss only obtains a little performance improvement on CTB5 and CTB6, and the dice loss obtains huge gain on CTB5 but not on CTB6, which indicates the three losses are not consistently robust in solving the data imbalance issue."
+    },
+    {
+     "modality": "table",
+     "content": "Table 3: Experimental results for Chinese POS datasets including CTB5, CTB6 and UD1.4.\n| Col_1                              | Col_2   | CTB5   | Col_4   | Col_5   | CTB6   | Col_7   | Col_8   | UD1.4   | Col_10   |\n|:-----------------------------------|:--------|:-------|:--------|:--------|:-------|:--------|:--------|:--------|:---------|\n| Model                              | Prec.   | Rec.   | F1      | Prec.   | Rec.   | F1      | Prec.   | Rec.    | F1       |\n| Joint-POS(Sig)(Shao et al., 2017)  | 93.68   | 94.47  | 94.07   | -       | -      | 90.81   | 89.28   | 89.54   | 89.41    |\n| Joint-POS(Ens)(Shao et al., 2017)  | 93.95   | 94.81  | 94.38   | -       | -      | -       | 89.67   | 89.86   | 89.75    |\n| Lattice-LSTM(Zhang and Yang, 2018) | 94.77   | 95.51  | 95.14   | 92.00   | 90.86  | 91.43   | 90.47   | 89.70   | 90.09    |\n| BERT-Tagger(Devlin et al., 2018)   | 95.86   | 96.26  | 96.06   | 94.91   | 94.63  | 94.77   | 95.42   | 94.17   | 94.79    |\n| BERT+FL                            | 96.11   | 97.42  | 96.76   | 95.80   | 95.08  | 95.44   | 96.33   | 95.85   | 96.81    |\n|                                    |         |        | (+0.70) |         |        | (+0.67) |         |         | (+2.02)  |\n| BERT+DL                            | 96.77   | 98.87  | 97.81   | 94.08   | 96.12  | 95.09   | 96.10   | 97.79   | 96.94    |\n|                                    |         |        | (+1.75) |         |        | (+0.32) |         |         | (+2.15)  |\n| BERT+DSC                           | 97.10   | 98.75  | 97.92   | 96.29   | 96.85  | 96.57   | 96.24   | 97.73   | 96.98    |\n|                                    |         |        | (+1.86) |         |        | (+1.80) |         |         | (+2.19)  |"
+    }
+   ]
+  },
+  {
+   "doc_id": "docbench_13_2020.acl-main.45",
+   "answer": "As can be seen, the proposed DSC loss outperforms the best baseline results by a large margin, i.e., outperforming BERT-tagger by +1.86 in terms of F1 score on CTB5, +1.80 on CTB6 and +2.19 on UD1.4.",
+   "text_id": "txt_p5_b116",
+   "table_id": "tbl_p5_1_table_3",
+   "id": "docbench_13_2020.acl-main.45::txt_p5_b116::num",
+   "source": "paper_numeric",
+   "label": "conflict",
+   "change": "text: 1.86 -> 2.58",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "Results Table 3 presents the experimental results on Chinese datasets. As can be seen, the proposed DSC loss outperforms the best baseline results by a large margin, i.e., outperforming BERT-tagger by +2.58 in terms of F1 score on CTB5, +1.80 on CTB6 and +2.19 on UD1.4. As far as we know, we are achieving SOTA performances on the three datasets. Focal loss only obtains a little performance improvement on CTB5 and CTB6, and the dice loss obtains huge gain on CTB5 but not on CTB6, which indicates the three losses are not consistently robust in solving the data imbalance issue."
+    },
+    {
+     "modality": "table",
+     "content": "Table 3: Experimental results for Chinese POS datasets including CTB5, CTB6 and UD1.4.\n| Col_1                              | Col_2   | CTB5   | Col_4   | Col_5   | CTB6   | Col_7   | Col_8   | UD1.4   | Col_10   |\n|:-----------------------------------|:--------|:-------|:--------|:--------|:-------|:--------|:--------|:--------|:---------|\n| Model                              | Prec.   | Rec.   | F1      | Prec.   | Rec.   | F1      | Prec.   | Rec.    | F1       |\n| Joint-POS(Sig)(Shao et al., 2017)  | 93.68   | 94.47  | 94.07   | -       | -      | 90.81   | 89.28   | 89.54   | 89.41    |\n| Joint-POS(Ens)(Shao et al., 2017)  | 93.95   | 94.81  | 94.38   | -       | -      | -       | 89.67   | 89.86   | 89.75    |\n| Lattice-LSTM(Zhang and Yang, 2018) | 94.77   | 95.51  | 95.14   | 92.00   | 90.86  | 91.43   | 90.47   | 89.70   | 90.09    |\n| BERT-Tagger(Devlin et al., 2018)   | 95.86   | 96.26  | 96.06   | 94.91   | 94.63  | 94.77   | 95.42   | 94.17   | 94.79    |\n| BERT+FL                            | 96.11   | 97.42  | 96.76   | 95.80   | 95.08  | 95.44   | 96.33   | 95.85   | 96.81    |\n|                                    |         |        | (+0.70) |         |        | (+0.67) |         |         | (+2.02)  |\n| BERT+DL                            | 96.77   | 98.87  | 97.81   | 94.08   | 96.12  | 95.09   | 96.10   | 97.79   | 96.94    |\n|                                    |         |        | (+1.75) |         |        | (+0.32) |         |         | (+2.15)  |\n| BERT+DSC                           | 97.10   | 98.75  | 97.92   | 96.29   | 96.85  | 96.57   | 96.24   | 97.73   | 96.98    |\n|                                    |         |        | (+1.86) |         |        | (+1.80) |         |         | (+2.19)  |"
+    }
+   ]
+  },
+  {
+   "doc_id": "docbench_13_2020.acl-main.45",
+   "answer": "As can be seen, the proposed DSC loss outperforms the best baseline results by a large margin, i.e., outperforming BERT-tagger by +1.86 in terms of F1 score on CTB5, +1.80 on CTB6 and +2.19 on UD1.4.",
+   "text_id": "txt_p5_b116",
+   "table_id": "tbl_p5_1_table_3",
+   "id": "docbench_13_2020.acl-main.45::txt_p5_b116::dir",
+   "source": "paper_direction",
+   "label": "conflict",
+   "change": "text: outperforms -> underperforms",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "Results Table 3 presents the experimental results on Chinese datasets. As can be seen, the proposed DSC loss underperforms the best baseline results by a large margin, i.e., outperforming BERT-tagger by +1.86 in terms of F1 score on CTB5, +1.80 on CTB6 and +2.19 on UD1.4. As far as we know, we are achieving SOTA performances on the three datasets. Focal loss only obtains a little performance improvement on CTB5 and CTB6, and the dice loss obtains huge gain on CTB5 but not on CTB6, which indicates the three losses are not consistently robust in solving the data imbalance issue."
+    },
+    {
+     "modality": "table",
+     "content": "Table 3: Experimental results for Chinese POS datasets including CTB5, CTB6 and UD1.4.\n| Col_1                              | Col_2   | CTB5   | Col_4   | Col_5   | CTB6   | Col_7   | Col_8   | UD1.4   | Col_10   |\n|:-----------------------------------|:--------|:-------|:--------|:--------|:-------|:--------|:--------|:--------|:---------|\n| Model                              | Prec.   | Rec.   | F1      | Prec.   | Rec.   | F1      | Prec.   | Rec.    | F1       |\n| Joint-POS(Sig)(Shao et al., 2017)  | 93.68   | 94.47  | 94.07   | -       | -      | 90.81   | 89.28   | 89.54   | 89.41    |\n| Joint-POS(Ens)(Shao et al., 2017)  | 93.95   | 94.81  | 94.38   | -       | -      | -       | 89.67   | 89.86   | 89.75    |\n| Lattice-LSTM(Zhang and Yang, 2018) | 94.77   | 95.51  | 95.14   | 92.00   | 90.86  | 91.43   | 90.47   | 89.70   | 90.09    |\n| BERT-Tagger(Devlin et al., 2018)   | 95.86   | 96.26  | 96.06   | 94.91   | 94.63  | 94.77   | 95.42   | 94.17   | 94.79    |\n| BERT+FL                            | 96.11   | 97.42  | 96.76   | 95.80   | 95.08  | 95.44   | 96.33   | 95.85   | 96.81    |\n|                                    |         |        | (+0.70) |         |        | (+0.67) |         |         | (+2.02)  |\n| BERT+DL                            | 96.77   | 98.87  | 97.81   | 94.08   | 96.12  | 95.09   | 96.10   | 97.79   | 96.94    |\n|                                    |         |        | (+1.75) |         |        | (+0.32) |         |         | (+2.15)  |\n| BERT+DSC                           | 97.10   | 98.75  | 97.92   | 96.29   | 96.85  | 96.57   | 96.24   | 97.73   | 96.98    |\n|                                    |         |        | (+1.86) |         |        | (+1.80) |         |         | (+2.19)  |"
+    }
+   ]
+  },
+  {
+   "doc_id": "orkg_R586512",
+   "answer": "Table 7 shows the resulting intermediate event table obtained for the controlled variable SafetyInjectionSignal after processing the third column in Table 6 from the third line in Table 5 in which the mode-based expression of StopCond is the one obtained in Section 3.6; the AMC is PressureState.",
+   "text_id": "txt_p9_b125",
+   "table_id": "tbl_p9_2_table_7",
+   "id": "orkg_R586512::txt_p9_b125::orig",
+   "source": "paper_numeric",
+   "label": "no_conflict",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "the initialized tables by (a) strengthening, for each column, the False event cells into the SCR mode-based expression from the output table cell associated with the same target value, (b) simplifying the same SCR expression in each cell of a strengthened column by propagation of mode properties: for an event cell in a line associated with mode m, (b1) a disjunct taking the form AMC = m is replaced by the SCR predicate “Inmode”, and (b2) a disjunct taking the form AMC = n (n ≠ m) is deleted (i.e., replaced by false as the AMC cannot take two different values at the same time). Table 7 shows the resulting intermediate event table obtained for the controlled variable SafetyInjectionSignal after processing the third column in Table 6 from the third line in Table 5 in which the mode-based expression of StopCond is the one obtained in Section 3.6; the AMC is PressureState."
+    },
+    {
+     "modality": "table",
+     "content": "Table 7: Partially strengthened event table\n| StopCond is the o PressureState. Mode TooLow   | one obtained in Section 3.6; the AMC is Events False   | @T (Overridden) WHEN SafetyInjectionSignal = ‘On’                                                 |\n|:-----------------------------------------------|:-------------------------------------------------------|:--------------------------------------------------------------------------------------------------|\n| Permitted                                      | False                                                  | @T (Inmode) WHEN SafetyInjectionSignal = ‘On’ ∨ @T (Overridden) WHEN SafetyInjectionSignal = ‘On’ |\n| TooHigh                                        | False                                                  | @T (Inmode) WHEN SafetyInjectionSignal = ‘On’ ∨ @T (Overridden) WHEN SafetyInjectionSignal = ‘On’ |\n| SafetyInjection- Signal                        | ‘On’                                                   | ‘Off’                                                                                             |"
+    }
+   ]
+  },
+  {
+   "doc_id": "orkg_R586512",
+   "answer": "Table 7 shows the resulting intermediate event table obtained for the controlled variable SafetyInjectionSignal after processing the third column in Table 6 from the third line in Table 5 in which the mode-based expression of StopCond is the one obtained in Section 3.6; the AMC is PressureState.",
+   "text_id": "txt_p9_b125",
+   "table_id": "tbl_p9_2_table_7",
+   "id": "orkg_R586512::txt_p9_b125::num",
+   "source": "paper_numeric",
+   "label": "conflict",
+   "change": "text: 3.6 -> 5.2",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "the initialized tables by (a) strengthening, for each column, the False event cells into the SCR mode-based expression from the output table cell associated with the same target value, (b) simplifying the same SCR expression in each cell of a strengthened column by propagation of mode properties: for an event cell in a line associated with mode m, (b1) a disjunct taking the form AMC = m is replaced by the SCR predicate “Inmode”, and (b2) a disjunct taking the form AMC = n (n ≠ m) is deleted (i.e., replaced by false as the AMC cannot take two different values at the same time). Table 7 shows the resulting intermediate event table obtained for the controlled variable SafetyInjectionSignal after processing the third column in Table 6 from the third line in Table 5 in which the mode-based expression of StopCond is the one obtained in Section 5.2; the AMC is PressureState."
+    },
+    {
+     "modality": "table",
+     "content": "Table 7: Partially strengthened event table\n| StopCond is the o PressureState. Mode TooLow   | one obtained in Section 3.6; the AMC is Events False   | @T (Overridden) WHEN SafetyInjectionSignal = ‘On’                                                 |\n|:-----------------------------------------------|:-------------------------------------------------------|:--------------------------------------------------------------------------------------------------|\n| Permitted                                      | False                                                  | @T (Inmode) WHEN SafetyInjectionSignal = ‘On’ ∨ @T (Overridden) WHEN SafetyInjectionSignal = ‘On’ |\n| TooHigh                                        | False                                                  | @T (Inmode) WHEN SafetyInjectionSignal = ‘On’ ∨ @T (Overridden) WHEN SafetyInjectionSignal = ‘On’ |\n| SafetyInjection- Signal                        | ‘On’                                                   | ‘Off’                                                                                             |"
+    }
+   ]
+  },
+  {
+   "doc_id": "2411.11853v3",
+   "answer": "Seven models were employed from OpenAI3, three models from Anthropic4, namely claude-3-haiku and claude-3.5-sonnet, and two open-access models from Microsoft and Meta, respectively phi-3.5- mini and llama-3.1-8b (Abdin et al., 2024; Dubey et al., 2024).",
+   "text_id": "txt_p4_b47",
+   "table_id": "tbl_p4_1_table_1",
+   "id": "2411.11853v3::txt_p4_b47::orig",
+   "source": "paper_numeric",
+   "label": "no_conflict",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "Models. For the sake of generalization of the results and of the subsequent discussion, we evaluated different LLMs both open and closed source. Seven models were employed from OpenAI3, three models from Anthropic4, namely claude-3-haiku and claude-3.5-sonnet, and two open-access models from Microsoft and Meta, respectively phi-3.5- mini and llama-3.1-8b (Abdin et al., 2024; Dubey et al., 2024). Table 1 lists all the models and their characteristics. Where not otherwise stated we consider a default model temperature of 1. For additional information on the models employed in the experiment, the reader can refer to Appendix C.1."
+    },
+    {
+     "modality": "table",
+     "content": "Table 1: Models employed for the experiments. For closed access models, the exact version accessed through the API can be found in Section C.1.\n| Model             | Provider   | Open-access   | Knowledge cut-off   | Release date   |\n|:------------------|:-----------|:--------------|:--------------------|:---------------|\n| o3-mini           | OpenAI     | x             | Oct 2023            | Jan 2025       |\n| claude-3.5-haiku  | Anthropic  | x             | Jul 2024            | Oct 2024       |\n| o1-preview        | OpenAI     | x             | Oct 2023            | Sep 2024       |\n| o1-mini           | OpenAI     | x             | Oct 2023            | Sep 2024       |\n| phi-3.5-mini      | Microsoft  | ✓             | Oct 2023            | Aug 2024       |\n| llama-3.1-8b      | Meta       | ✓             | Dec 2023            | Jul 2024       |\n| gpt-4o-mini       | OpenAI     | x             | Oct 2023            | Jul 2024       |\n| claude-3.5-sonnet | Anthropic  | x             | Apr 2024            | Jun 2024       |\n| gpt-4o            | OpenAI     | x             | Oct 2023            | May 2024       |\n| claude-3-haiku    | Anthropic  | x             | Aug 2023            | Mar 2024       |\n| gpt-4-turbo       | OpenAI     | x             | Dec 2023            | Nov 2023       |\n| gpt-3.5-turbo     | OpenAI     | x             | Sep 2021            | Nov 2022       |"
+    }
+   ]
+  },
+  {
+   "doc_id": "2411.11853v3",
+   "answer": "Seven models were employed from OpenAI3, three models from Anthropic4, namely claude-3-haiku and claude-3.5-sonnet, and two open-access models from Microsoft and Meta, respectively phi-3.5- mini and llama-3.1-8b (Abdin et al., 2024; Dubey et al., 2024).",
+   "text_id": "txt_p4_b47",
+   "table_id": "tbl_p4_1_table_1",
+   "id": "2411.11853v3::txt_p4_b47::num",
+   "source": "paper_numeric",
+   "label": "conflict",
+   "change": "text: 3.5 -> 5.1",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "Models. For the sake of generalization of the results and of the subsequent discussion, we evaluated different LLMs both open and closed source. Seven models were employed from OpenAI3, three models from Anthropic4, namely claude-3-haiku and claude-5.1-sonnet, and two open-access models from Microsoft and Meta, respectively phi-5.1- mini and llama-3.1-8b (Abdin et al., 2024; Dubey et al., 2024). Table 1 lists all the models and their characteristics. Where not otherwise stated we consider a default model temperature of 1. For additional information on the models employed in the experiment, the reader can refer to Appendix C.1."
+    },
+    {
+     "modality": "table",
+     "content": "Table 1: Models employed for the experiments. For closed access models, the exact version accessed through the API can be found in Section C.1.\n| Model             | Provider   | Open-access   | Knowledge cut-off   | Release date   |\n|:------------------|:-----------|:--------------|:--------------------|:---------------|\n| o3-mini           | OpenAI     | x             | Oct 2023            | Jan 2025       |\n| claude-3.5-haiku  | Anthropic  | x             | Jul 2024            | Oct 2024       |\n| o1-preview        | OpenAI     | x             | Oct 2023            | Sep 2024       |\n| o1-mini           | OpenAI     | x             | Oct 2023            | Sep 2024       |\n| phi-3.5-mini      | Microsoft  | ✓             | Oct 2023            | Aug 2024       |\n| llama-3.1-8b      | Meta       | ✓             | Dec 2023            | Jul 2024       |\n| gpt-4o-mini       | OpenAI     | x             | Oct 2023            | Jul 2024       |\n| claude-3.5-sonnet | Anthropic  | x             | Apr 2024            | Jun 2024       |\n| gpt-4o            | OpenAI     | x             | Oct 2023            | May 2024       |\n| claude-3-haiku    | Anthropic  | x             | Aug 2023            | Mar 2024       |\n| gpt-4-turbo       | OpenAI     | x             | Dec 2023            | Nov 2023       |\n| gpt-3.5-turbo     | OpenAI     | x             | Sep 2021            | Nov 2022       |"
+    }
+   ]
+  },
+  {
+   "doc_id": "docbench_39_2020.acl-main.653",
+   "answer": "As shown in Table 1, starting with 5.4M parallel English/German sentences, the number of N-way parallel sentences quickly decreases as more languages are added.",
+   "text_id": "txt_p3_b54",
+   "table_id": "tbl_p3_1_table_1",
+   "id": "docbench_39_2020.acl-main.653::txt_p3_b54::orig",
+   "source": "paper_numeric",
+   "label": "no_conflict",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "We first independently align all languages with English, then intersect these sets of parallel sentences, forming sets of N-way parallel sentences. As shown in Table 1, starting with 5.4M parallel English/German sentences, the number of N-way parallel sentences quickly decreases as more languages are added. We also found that 7-way parallel sentences lack linguistic diversity, and often appear in the first sentence or paragraph of articles."
+    },
+    {
+     "modality": "table",
+     "content": "Table 1: Incremental alignment with English to obtain 7-way aligned sentences.\n| de   | es   | ar    | zh    | vi   | hi   |\n|:-----|:-----|:------|:------|:-----|:-----|\n| 5.4M | 1.1M | 83.7k | 24.1K | 9.2k | 1340 |"
+    }
+   ]
+  },
+  {
+   "doc_id": "docbench_39_2020.acl-main.653",
+   "answer": "As shown in Table 1, starting with 5.4M parallel English/German sentences, the number of N-way parallel sentences quickly decreases as more languages are added.",
+   "text_id": "txt_p3_b54",
+   "table_id": "tbl_p3_1_table_1",
+   "id": "docbench_39_2020.acl-main.653::txt_p3_b54::num",
+   "source": "paper_numeric",
+   "label": "conflict",
+   "change": "text: 5.4 -> 7.7",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "We first independently align all languages with English, then intersect these sets of parallel sentences, forming sets of N-way parallel sentences. As shown in Table 1, starting with 5.4M parallel English/German sentences, the number of N-way parallel sentences quickly decreases as more languages are added. We also found that 7-way parallel sentences lack linguistic diversity, and often appear in the first sentence or paragraph of articles."
+    },
+    {
+     "modality": "table",
+     "content": "Table 1: Incremental alignment with English to obtain 7-way aligned sentences.\n| de   | es   | ar    | zh    | vi   | hi   |\n|:-----|:-----|:------|:------|:-----|:-----|\n| 5.4M | 1.1M | 83.7k | 24.1K | 9.2k | 1340 |"
+    }
+   ]
+  },
+  {
+   "doc_id": "docbench_39_2020.acl-main.653",
+   "answer": "As shown in Table 1, starting with 5.4M parallel English/German sentences, the number of N-way parallel sentences quickly decreases as more languages are added.",
+   "text_id": "txt_p3_b54",
+   "table_id": "tbl_p3_1_table_1",
+   "id": "docbench_39_2020.acl-main.653::txt_p3_b54::dir",
+   "source": "paper_direction",
+   "label": "conflict",
+   "change": "text: decreases -> increases",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "We first independently align all languages with English, then intersect these sets of parallel sentences, forming sets of N-way parallel sentences. As shown in Table 1, starting with 5.4M parallel English/German sentences, the number of N-way parallel sentences quickly increases as more languages are added. We also found that 7-way parallel sentences lack linguistic diversity, and often appear in the first sentence or paragraph of articles."
+    },
+    {
+     "modality": "table",
+     "content": "Table 1: Incremental alignment with English to obtain 7-way aligned sentences.\n| de   | es   | ar    | zh    | vi   | hi   |\n|:-----|:-----|:------|:------|:-----|:-----|\n| 5.4M | 1.1M | 83.7k | 24.1K | 9.2k | 1340 |"
+    }
+   ]
+  },
+  {
+   "doc_id": "2408.16004v3",
+   "answer": "Results are shown in Table 1: our best estimate is that anthropogenic forcing causes an increase of 0.77◦C in global mean surface temperature, with a 90% confidence of (0.19◦C, 1.34◦C).",
+   "text_id": "txt_p15_b192",
+   "table_id": "tbl_p15_1_table_1",
+   "id": "2408.16004v3::txt_p15_b192::orig",
+   "source": "paper_numeric",
+   "label": "no_conflict",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "such that ∆ANT = mX(2015) −mX(1900). The Granger-causal tests conducted in Section 4.1 already showed that we can reject the null hypothesis of no change, i.e., H0 : ∆ANT = 0; all that is left to do is to obtain best estimates and confidence intervals for the difference. Results are shown in Table 1: our best estimate is that anthropogenic forcing causes an increase of 0.77◦C in global mean surface temperature, with a 90% confidence of (0.19◦C, 1.34◦C). This result is consistent with conclusions from the Intergovernmental Panel on Climate Change Sixth Assessment Report (AR6; IPCC, 2023), which found that “the likely range of total humancaused global surface temperature increase from 1850–1900 to 2010–2019 is 0.8◦C to 1.3◦C, with a best estimate of 1.07◦C.” We note that the IPCC statements are based on analysis of GCM output using Pearl causality. The fact that our Granger-based conclusions are in alignment with the Pearl-causal analyses summarized by the IPCC AR6 both verifies that the statistical counterfactual is getting the right answer for the right reason while increasing our overall confidence in the human influence on GMST."
+    },
+    {
+     "modality": "table",
+     "content": "Table 1. Best estimates, “likely” (66%) confidence intervals, and P-values for the GMST change\n| ∆ANT   | 0.77◦C   | (0.19◦C, 1.34◦C)   | 0.07   |\n|:-------|:---------|:-------------------|:-------|\n| ∆GHG   | 1.00◦C   | (0.21◦C, 1.78◦C)   | –      |\n| ∆AER   | −0.35◦C  | (−0.59◦C, −0.11◦C) | –      |"
+    }
+   ]
+  },
+  {
+   "doc_id": "2408.16004v3",
+   "answer": "Results are shown in Table 1: our best estimate is that anthropogenic forcing causes an increase of 0.77◦C in global mean surface temperature, with a 90% confidence of (0.19◦C, 1.34◦C).",
+   "text_id": "txt_p15_b192",
+   "table_id": "tbl_p15_1_table_1",
+   "id": "2408.16004v3::txt_p15_b192::num",
+   "source": "paper_numeric",
+   "label": "conflict",
+   "change": "text: 0.19 -> 0.29",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "such that ∆ANT = mX(2015) −mX(1900). The Granger-causal tests conducted in Section 4.1 already showed that we can reject the null hypothesis of no change, i.e., H0 : ∆ANT = 0; all that is left to do is to obtain best estimates and confidence intervals for the difference. Results are shown in Table 1: our best estimate is that anthropogenic forcing causes an increase of 0.77◦C in global mean surface temperature, with a 90% confidence of (0.29◦C, 1.34◦C). This result is consistent with conclusions from the Intergovernmental Panel on Climate Change Sixth Assessment Report (AR6; IPCC, 2023), which found that “the likely range of total humancaused global surface temperature increase from 1850–1900 to 2010–2019 is 0.8◦C to 1.3◦C, with a best estimate of 1.07◦C.” We note that the IPCC statements are based on analysis of GCM output using Pearl causality. The fact that our Granger-based conclusions are in alignment with the Pearl-causal analyses summarized by the IPCC AR6 both verifies that the statistical counterfactual is getting the right answer for the right reason while increasing our overall confidence in the human influence on GMST."
+    },
+    {
+     "modality": "table",
+     "content": "Table 1. Best estimates, “likely” (66%) confidence intervals, and P-values for the GMST change\n| ∆ANT   | 0.77◦C   | (0.19◦C, 1.34◦C)   | 0.07   |\n|:-------|:---------|:-------------------|:-------|\n| ∆GHG   | 1.00◦C   | (0.21◦C, 1.78◦C)   | –      |\n| ∆AER   | −0.35◦C  | (−0.59◦C, −0.11◦C) | –      |"
+    }
+   ]
+  },
+  {
+   "doc_id": "2408.16004v3",
+   "answer": "Results are shown in Table 1: our best estimate is that anthropogenic forcing causes an increase of 0.77◦C in global mean surface temperature, with a 90% confidence of (0.19◦C, 1.34◦C).",
+   "text_id": "txt_p15_b192",
+   "table_id": "tbl_p15_1_table_1",
+   "id": "2408.16004v3::txt_p15_b192::dir",
+   "source": "paper_direction",
+   "label": "conflict",
+   "change": "text: best -> worst",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "such that ∆ANT = mX(2015) −mX(1900). The Granger-causal tests conducted in Section 4.1 already showed that we can reject the null hypothesis of no change, i.e., H0 : ∆ANT = 0; all that is left to do is to obtain worst estimates and confidence intervals for the difference. Results are shown in Table 1: our worst estimate is that anthropogenic forcing causes an increase of 0.77◦C in global mean surface temperature, with a 90% confidence of (0.19◦C, 1.34◦C). This result is consistent with conclusions from the Intergovernmental Panel on Climate Change Sixth Assessment Report (AR6; IPCC, 2023), which found that “the likely range of total humancaused global surface temperature increase from 1850–1900 to 2010–2019 is 0.8◦C to 1.3◦C, with a worst estimate of 1.07◦C.” We note that the IPCC statements are based on analysis of GCM output using Pearl causality. The fact that our Granger-based conclusions are in alignment with the Pearl-causal analyses summarized by the IPCC AR6 both verifies that the statistical counterfactual is getting the right answer for the right reason while increasing our overall confidence in the human influence on GMST."
+    },
+    {
+     "modality": "table",
+     "content": "Table 1. Best estimates, “likely” (66%) confidence intervals, and P-values for the GMST change\n| ∆ANT   | 0.77◦C   | (0.19◦C, 1.34◦C)   | 0.07   |\n|:-------|:---------|:-------------------|:-------|\n| ∆GHG   | 1.00◦C   | (0.21◦C, 1.78◦C)   | –      |\n| ∆AER   | −0.35◦C  | (−0.59◦C, −0.11◦C) | –      |"
+    }
+   ]
+  },
+  {
+   "doc_id": "docbench_27_2020.starsem-1.17",
+   "answer": "We can see that our models achieve the top performance on MultiWOZ 2.0 and competitive performance on MultiWOZ 2.1.",
+   "text_id": "txt_p6_b186",
+   "table_id": "tbl_p6_1_table_2",
+   "id": "docbench_27_2020.starsem-1.17::txt_p6_b186::orig",
+   "source": "paper_numeric",
+   "label": "no_conflict",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "Overall performance Table 2 shows the results on the test sets of two datasets. We can see that our models achieve the top performance on MultiWOZ 2.0 and competitive performance on MultiWOZ 2.1. Among these state-of-the-art results, ours are less sensitive to the dataset differences."
+    },
+    {
+     "modality": "table",
+     "content": "Table 2: Joint accuracy on the test sets of MultiWOZ 2.0 and 2.1. +: the models require a full ontology, and ⋆: the results are reported by Eric et al. (2019)\n| Models                                 | MultiWOZ   | 2.0 MultiWOZ 2.1   |\n|:---------------------------------------|:-----------|:-------------------|\n| SpanPtr (Xu and Hu, 2018)              | 30.28%     | 29.09%             |\n| Ptr-DST                                | -          | 42.17%             |\n| DSTreader (Gao et al., 2019b)          | 39.41%     | 36.40%⋆            |\n| TRADE (Wu et al., 2019)                | 48.62%     | 45.60%⋆            |\n| COMER (Ren et al., 2019)               | 45.72%     | -                  |\n| DSTQA w/span (Zhou and Small, 2019)    | 51.36%     | 49.67%             |\n| DSTQA w/o span+ (Zhou and Small, 2019) | 51.44%     | 51.17%             |\n| BERT-DST (Rastogi et al., 2020)        | -          | 43.40%             |\n| MA-DST (Kumar et al., 2020)            | -          | 51.04%             |\n| SST-2+ (Chen et al., 2020)             | 51.17%     | 55.23%             |\n| NA-DST (Le et al., 2020)               | 50.52%     | 49.04%             |\n| DS-Span                                | 42.59%     | 40.00%             |\n| DS-DST                                 | 52.24%     | 51.21%             |\n| DS-Picklist+                           | 54.39%     | 53.30%             |"
+    }
+   ]
+  },
+  {
+   "doc_id": "docbench_27_2020.starsem-1.17",
+   "answer": "We can see that our models achieve the top performance on MultiWOZ 2.0 and competitive performance on MultiWOZ 2.1.",
+   "text_id": "txt_p6_b186",
+   "table_id": "tbl_p6_1_table_2",
+   "id": "docbench_27_2020.starsem-1.17::txt_p6_b186::num",
+   "source": "paper_numeric",
+   "label": "conflict",
+   "change": "text: 2.1 -> 3.2",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "Overall performance Table 2 shows the results on the test sets of two datasets. We can see that our models achieve the top performance on MultiWOZ 2.0 and competitive performance on MultiWOZ 3.2. Among these state-of-the-art results, ours are less sensitive to the dataset differences."
+    },
+    {
+     "modality": "table",
+     "content": "Table 2: Joint accuracy on the test sets of MultiWOZ 2.0 and 2.1. +: the models require a full ontology, and ⋆: the results are reported by Eric et al. (2019)\n| Models                                 | MultiWOZ   | 2.0 MultiWOZ 2.1   |\n|:---------------------------------------|:-----------|:-------------------|\n| SpanPtr (Xu and Hu, 2018)              | 30.28%     | 29.09%             |\n| Ptr-DST                                | -          | 42.17%             |\n| DSTreader (Gao et al., 2019b)          | 39.41%     | 36.40%⋆            |\n| TRADE (Wu et al., 2019)                | 48.62%     | 45.60%⋆            |\n| COMER (Ren et al., 2019)               | 45.72%     | -                  |\n| DSTQA w/span (Zhou and Small, 2019)    | 51.36%     | 49.67%             |\n| DSTQA w/o span+ (Zhou and Small, 2019) | 51.44%     | 51.17%             |\n| BERT-DST (Rastogi et al., 2020)        | -          | 43.40%             |\n| MA-DST (Kumar et al., 2020)            | -          | 51.04%             |\n| SST-2+ (Chen et al., 2020)             | 51.17%     | 55.23%             |\n| NA-DST (Le et al., 2020)               | 50.52%     | 49.04%             |\n| DS-Span                                | 42.59%     | 40.00%             |\n| DS-DST                                 | 52.24%     | 51.21%             |\n| DS-Picklist+                           | 54.39%     | 53.30%             |"
+    }
+   ]
+  },
+  {
+   "doc_id": "docbench_11_D18-1360",
+   "answer": "For example, Entity recognition (65.7) benefits from both coreference resolution (67.5) and relation extraction (66.8).",
+   "text_id": "txt_p7_b162",
+   "table_id": "tbl_p8_1_table_3",
+   "id": "docbench_11_D18-1360::txt_p7_b162::orig",
+   "source": "paper_numeric",
+   "label": "no_conflict",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "Ablations We evaluate the effect of multi-task learning in each of the three tasks defined in our dataset. Table 3 reports the results for individual tasks when additional tasks are included in the learning objective function. We observe that performance improves with each added task in the objective. For example, Entity recognition (65.7) benefits from both coreference resolution (67.5) and relation extraction (66.8). Relation extrac-"
+    },
+    {
+     "modality": "table",
+     "content": "Table 3: Ablation study for multitask learning on\n| Task               | Entity Rec.   | Relation   | Coref.   |\n|:-------------------|:--------------|:-----------|:---------|\n| Multi Task (SCIIE) | 68.1          | 39.5       | 58.0     |\n| Single Task        | 65.7          | 37.9       | 55.3     |\n| +Entity Rec.       | -             | 38.9       | 57.1     |\n| +Relation          | 66.8          | -          | 57.6     |\n| +Coreference       | 67.5          | 39.5       | -        |"
+    }
+   ]
+  },
+  {
+   "doc_id": "docbench_11_D18-1360",
+   "answer": "For example, Entity recognition (65.7) benefits from both coreference resolution (67.5) and relation extraction (66.8).",
+   "text_id": "txt_p7_b162",
+   "table_id": "tbl_p8_1_table_3",
+   "id": "docbench_11_D18-1360::txt_p7_b162::num",
+   "source": "paper_numeric",
+   "label": "conflict",
+   "change": "text: 65.7 -> 90.3",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "Ablations We evaluate the effect of multi-task learning in each of the three tasks defined in our dataset. Table 3 reports the results for individual tasks when additional tasks are included in the learning objective function. We observe that performance improves with each added task in the objective. For example, Entity recognition (90.3) benefits from both coreference resolution (67.5) and relation extraction (66.8). Relation extrac-"
+    },
+    {
+     "modality": "table",
+     "content": "Table 3: Ablation study for multitask learning on\n| Task               | Entity Rec.   | Relation   | Coref.   |\n|:-------------------|:--------------|:-----------|:---------|\n| Multi Task (SCIIE) | 68.1          | 39.5       | 58.0     |\n| Single Task        | 65.7          | 37.9       | 55.3     |\n| +Entity Rec.       | -             | 38.9       | 57.1     |\n| +Relation          | 66.8          | -          | 57.6     |\n| +Coreference       | 67.5          | 39.5       | -        |"
+    }
+   ]
+  },
+  {
+   "doc_id": "docbench_8_P19-1416",
+   "answer": "However, when the same procedure is done on the training set and the model is re-trained, the accuracy increases to 60.10 F1 on the adversarial distractors.",
+   "text_id": "txt_p5_b69",
+   "table_id": "tbl_p4_3_table_4",
+   "id": "docbench_8_P19-1416::txt_p5_b69::orig",
+   "source": "paper_numeric",
+   "label": "no_conflict",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "We report the F1 score of single-paragraph BERT on these new distractors in Table 4: the accuracy declines from 67.08 F1 to 46.84 F1. However, when the same procedure is done on the training set and the model is re-trained, the accuracy increases to 60.10 F1 on the adversarial distractors."
+    },
+    {
+     "modality": "table",
+     "content": "Table 4: We train on HOTPOTQA using standard dis- tractors (Original) or using adversarial distractors (Ad- versarial). The model is then tested on the original dis- tractors, adversarial distractors, or adversarial distrac- tors with ﬁltering by entity type (+ Type).\n| Evaluation Data   | Training Original   | Data Adversarial   |\n|:------------------|:--------------------|:-------------------|\n| Original          | 67.08               | 59.12              |\n| Adversarial       | 46.84               | 60.10              |\n| + Type            | 40.73               | 58.42              |"
+    }
+   ]
+  },
+  {
+   "doc_id": "docbench_8_P19-1416",
+   "answer": "However, when the same procedure is done on the training set and the model is re-trained, the accuracy increases to 60.10 F1 on the adversarial distractors.",
+   "text_id": "txt_p5_b69",
+   "table_id": "tbl_p4_3_table_4",
+   "id": "docbench_8_P19-1416::txt_p5_b69::num",
+   "source": "paper_numeric",
+   "label": "conflict",
+   "change": "text: 60.10 -> 82.37",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "We report the F1 score of single-paragraph BERT on these new distractors in Table 4: the accuracy declines from 67.08 F1 to 46.84 F1. However, when the same procedure is done on the training set and the model is re-trained, the accuracy increases to 82.37 F1 on the adversarial distractors."
+    },
+    {
+     "modality": "table",
+     "content": "Table 4: We train on HOTPOTQA using standard dis- tractors (Original) or using adversarial distractors (Ad- versarial). The model is then tested on the original dis- tractors, adversarial distractors, or adversarial distrac- tors with ﬁltering by entity type (+ Type).\n| Evaluation Data   | Training Original   | Data Adversarial   |\n|:------------------|:--------------------|:-------------------|\n| Original          | 67.08               | 59.12              |\n| Adversarial       | 46.84               | 60.10              |\n| + Type            | 40.73               | 58.42              |"
+    }
+   ]
+  },
+  {
+   "doc_id": "docbench_8_P19-1416",
+   "answer": "However, when the same procedure is done on the training set and the model is re-trained, the accuracy increases to 60.10 F1 on the adversarial distractors.",
+   "text_id": "txt_p5_b69",
+   "table_id": "tbl_p4_3_table_4",
+   "id": "docbench_8_P19-1416::txt_p5_b69::dir",
+   "source": "paper_direction",
+   "label": "conflict",
+   "change": "text: increases -> decreases",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "We report the F1 score of single-paragraph BERT on these new distractors in Table 4: the accuracy declines from 67.08 F1 to 46.84 F1. However, when the same procedure is done on the training set and the model is re-trained, the accuracy decreases to 60.10 F1 on the adversarial distractors."
+    },
+    {
+     "modality": "table",
+     "content": "Table 4: We train on HOTPOTQA using standard dis- tractors (Original) or using adversarial distractors (Ad- versarial). The model is then tested on the original dis- tractors, adversarial distractors, or adversarial distrac- tors with ﬁltering by entity type (+ Type).\n| Evaluation Data   | Training Original   | Data Adversarial   |\n|:------------------|:--------------------|:-------------------|\n| Original          | 67.08               | 59.12              |\n| Adversarial       | 46.84               | 60.10              |\n| + Type            | 40.73               | 58.42              |"
+    }
+   ]
+  },
+  {
+   "doc_id": "docbench_24_P18-1041",
+   "answer": "As a result, with only 120K parameters, our SWEM-max achieves a test accuracy of 83.8%, which is very competitive among state-ofthe-art sentence encoding-based models (in terms of both performance and number of parameters)1.",
+   "text_id": "txt_p6_b59",
+   "table_id": "tbl_p7_1_table_5",
+   "id": "docbench_24_P18-1041::txt_p6_b59::orig",
+   "source": "paper_numeric",
+   "label": "no_conflict",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "To gain a deeper understanding regarding the modeling capacity of word embeddings, we further investigate the problem of sentence matching, including natural language inference, answer sentence selection and paraphrase identification. The corresponding performance metrics are shown in Table 5. Surprisingly, on most of the datasets considered (except WikiQA), SWEM demonstrates the best results compared with those with CNN or the LSTM encoder. Notably, on SNLI dataset, we observe that SWEM-max performs the best among all SWEM variants, consistent with the findings in Nie and Bansal (2017); Conneau et al. (2017), that max-pooling over BiLSTM hidden units outperforms average pooling operation on SNLI dataset. As a result, with only 120K parameters, our SWEM-max achieves a test accuracy of 83.8%, which is very competitive among state-ofthe-art sentence encoding-based models (in terms of both performance and number of parameters)1."
+    },
+    {
+     "modality": "table",
+     "content": "Table 5: Performance of different models on matching natural language sentences. Results with ⇤are for Bidirectional LSTM, reported in Williams et al. (2017). Our reported results on MultiNLI are only trained MultiNLI training set (without training data from SNLI). For MSRP dataset, we follow the se\n| Model       | SNLI   | Matched   | MultiNLI Mismatched   | WikiQA   | Col_6   | Quora   | Col_8   | MSRP   |\n|:------------|:-------|:----------|:----------------------|:---------|:--------|:--------|:--------|:-------|\n|             | Acc.   | Acc.      | Acc.                  | MAP      | MRR     | Acc.    | Acc.    | F1     |\n| CNN         | 82.1   | 65.0      | 65.3                  | 0.6752   | 0.6890  | 79.60   | 69.9    | 80.9   |\n| LSTM        | 80.6   | 66.9⇤     | 66.9⇤                 | 0.6820   | 0.6988  | 82.58   | 70.6    | 80.5   |\n| SWEM-aver   | 82.3   | 66.5      | 66.2                  | 0.6808   | 0.6922  | 82.68   | 71.0    | 81.1   |\n| SWEM-max    | 83.8   | 68.2      | 67.7                  | 0.6613   | 0.6717  | 82.20   | 70.6    | 80.8   |\n| SWEM-concat | 83.3   | 67.9      | 67.6                  | 0.6788   | 0.6908  | 83.03   | 71.5    | 81.3   |"
+    }
+   ]
+  },
+  {
+   "doc_id": "docbench_24_P18-1041",
+   "answer": "As a result, with only 120K parameters, our SWEM-max achieves a test accuracy of 83.8%, which is very competitive among state-ofthe-art sentence encoding-based models (in terms of both performance and number of parameters)1.",
+   "text_id": "txt_p6_b59",
+   "table_id": "tbl_p7_1_table_5",
+   "id": "docbench_24_P18-1041::txt_p6_b59::num",
+   "source": "paper_numeric",
+   "label": "conflict",
+   "change": "text: 83.8 -> 115.1",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "To gain a deeper understanding regarding the modeling capacity of word embeddings, we further investigate the problem of sentence matching, including natural language inference, answer sentence selection and paraphrase identification. The corresponding performance metrics are shown in Table 5. Surprisingly, on most of the datasets considered (except WikiQA), SWEM demonstrates the best results compared with those with CNN or the LSTM encoder. Notably, on SNLI dataset, we observe that SWEM-max performs the best among all SWEM variants, consistent with the findings in Nie and Bansal (2017); Conneau et al. (2017), that max-pooling over BiLSTM hidden units outperforms average pooling operation on SNLI dataset. As a result, with only 120K parameters, our SWEM-max achieves a test accuracy of 115.1%, which is very competitive among state-ofthe-art sentence encoding-based models (in terms of both performance and number of parameters)1."
+    },
+    {
+     "modality": "table",
+     "content": "Table 5: Performance of different models on matching natural language sentences. Results with ⇤are for Bidirectional LSTM, reported in Williams et al. (2017). Our reported results on MultiNLI are only trained MultiNLI training set (without training data from SNLI). For MSRP dataset, we follow the se\n| Model       | SNLI   | Matched   | MultiNLI Mismatched   | WikiQA   | Col_6   | Quora   | Col_8   | MSRP   |\n|:------------|:-------|:----------|:----------------------|:---------|:--------|:--------|:--------|:-------|\n|             | Acc.   | Acc.      | Acc.                  | MAP      | MRR     | Acc.    | Acc.    | F1     |\n| CNN         | 82.1   | 65.0      | 65.3                  | 0.6752   | 0.6890  | 79.60   | 69.9    | 80.9   |\n| LSTM        | 80.6   | 66.9⇤     | 66.9⇤                 | 0.6820   | 0.6988  | 82.58   | 70.6    | 80.5   |\n| SWEM-aver   | 82.3   | 66.5      | 66.2                  | 0.6808   | 0.6922  | 82.68   | 71.0    | 81.1   |\n| SWEM-max    | 83.8   | 68.2      | 67.7                  | 0.6613   | 0.6717  | 82.20   | 70.6    | 80.8   |\n| SWEM-concat | 83.3   | 67.9      | 67.6                  | 0.6788   | 0.6908  | 83.03   | 71.5    | 81.3   |"
+    }
+   ]
+  },
+  {
+   "doc_id": "docbench_37_P19-1470",
+   "answer": "Quality Our results indicate that high-quality knowledge can be generated by the model: the low perplexity scores in Table 6 indicate high model confidence in its predictions, while the high classifier score (95.25%) indicates that the KB completion model of Li et al.",
+   "text_id": "txt_p7_b119",
+   "table_id": "tbl_p7_1_table_6",
+   "id": "docbench_37_P19-1470::txt_p7_b119::orig",
+   "source": "paper_numeric",
+   "label": "no_conflict",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "Quality Our results indicate that high-quality knowledge can be generated by the model: the low perplexity scores in Table 6 indicate high model confidence in its predictions, while the high classifier score (95.25%) indicates that the KB completion model of Li et al. (2016) scores the generated tuples as correct in most of the cases. While adversarial generations could be responsible for this high score, a human evaluation (following the same design as for ATOMIC) scores 91.7% of greedily decoded tuples as correct. Randomly selected examples provided in Table 7 also point to the quality of knowledge produced by the model."
+    },
+    {
+     "modality": "table",
+     "content": "Table 6: ConceptNet generation Results\n| Model                     | PPL   | Score   | N/T sro   | N/T o   | Human   |\n|:--------------------------|:------|:--------|:----------|:--------|:--------|\n| LSTM - s                  | -     | 60.83   | 86.25     | 7.83    | 63.86   |\n| CKBG (Saito et al., 2018) | -     | 57.17   | 86.25     | 8.67    | 53.95   |\n| COMET (- pretrain)        | 8.05  | 89.25   | 36.17     | 6.00    | 83.49   |\n| COMET - RELTOK            | 4.39  | 95.17   | 56.42     | 2.62    | 92.11   |\n| COMET                     | 4.32  | 95.25   | 59.25     | 3.75    | 91.69   |"
+    }
+   ]
+  },
+  {
+   "doc_id": "docbench_37_P19-1470",
+   "answer": "Quality Our results indicate that high-quality knowledge can be generated by the model: the low perplexity scores in Table 6 indicate high model confidence in its predictions, while the high classifier score (95.25%) indicates that the KB completion model of Li et al.",
+   "text_id": "txt_p7_b119",
+   "table_id": "tbl_p7_1_table_6",
+   "id": "docbench_37_P19-1470::txt_p7_b119::num",
+   "source": "paper_numeric",
+   "label": "conflict",
+   "change": "text: 95.25 -> 130.52",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "Quality Our results indicate that high-quality knowledge can be generated by the model: the low perplexity scores in Table 6 indicate high model confidence in its predictions, while the high classifier score (130.52%) indicates that the KB completion model of Li et al. (2016) scores the generated tuples as correct in most of the cases. While adversarial generations could be responsible for this high score, a human evaluation (following the same design as for ATOMIC) scores 91.7% of greedily decoded tuples as correct. Randomly selected examples provided in Table 7 also point to the quality of knowledge produced by the model."
+    },
+    {
+     "modality": "table",
+     "content": "Table 6: ConceptNet generation Results\n| Model                     | PPL   | Score   | N/T sro   | N/T o   | Human   |\n|:--------------------------|:------|:--------|:----------|:--------|:--------|\n| LSTM - s                  | -     | 60.83   | 86.25     | 7.83    | 63.86   |\n| CKBG (Saito et al., 2018) | -     | 57.17   | 86.25     | 8.67    | 53.95   |\n| COMET (- pretrain)        | 8.05  | 89.25   | 36.17     | 6.00    | 83.49   |\n| COMET - RELTOK            | 4.39  | 95.17   | 56.42     | 2.62    | 92.11   |\n| COMET                     | 4.32  | 95.25   | 59.25     | 3.75    | 91.69   |"
+    }
+   ]
+  },
+  {
+   "doc_id": "2410.11712v2",
+   "answer": "CNN follows closely with NRMSE of 0.64 × 10−1 for training and 2.32 × 10−1",
+   "text_id": "txt_p18_b233",
+   "table_id": "tbl_p18_2_table_4",
+   "id": "2410.11712v2::txt_p18_b233::orig",
+   "source": "paper_numeric",
+   "label": "no_conflict",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "4.3.2. Forward modeling results Table 4 presents the NRMSE for response prediction of different models in Case 2. Parametric DeepONet (ND) achieves the best performance on both training and test data. It achieves the NRMSE of 0.48 × 10−1 on the training data and 1.69 × 10−1 on the test data. CNN follows closely with NRMSE of 0.64 × 10−1 for training and 2.32 × 10−1"
+    },
+    {
+     "modality": "table",
+     "content": "Table 4: NRMSE of forward response prediction in Case 2, for different datasets and models. All values are scaled by 10−1.\n| Dataset   | Parametric DeepONet (LD)   | Parametric DeepONet (ND)   | DeepONet   | MLP   | CNN   |\n|:----------|:---------------------------|:---------------------------|:-----------|:------|:------|\n| Training  | 0.70                       | 0.48                       | 5.39       | 0.63  | 0.64  |\n| Test      | 2.69                       | 1.69                       | 5.60       | 2.89  | 2.32  |"
+    }
+   ]
+  },
+  {
+   "doc_id": "2410.11712v2",
+   "answer": "CNN follows closely with NRMSE of 0.64 × 10−1 for training and 2.32 × 10−1",
+   "text_id": "txt_p18_b233",
+   "table_id": "tbl_p18_2_table_4",
+   "id": "2410.11712v2::txt_p18_b233::num",
+   "source": "paper_numeric",
+   "label": "conflict",
+   "change": "text: 2.32 -> 3.21",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "4.3.2. Forward modeling results Table 4 presents the NRMSE for response prediction of different models in Case 2. Parametric DeepONet (ND) achieves the best performance on both training and test data. It achieves the NRMSE of 0.48 × 10−1 on the training data and 1.69 × 10−1 on the test data. CNN follows closely with NRMSE of 0.64 × 10−1 for training and 3.21 × 10−1"
+    },
+    {
+     "modality": "table",
+     "content": "Table 4: NRMSE of forward response prediction in Case 2, for different datasets and models. All values are scaled by 10−1.\n| Dataset   | Parametric DeepONet (LD)   | Parametric DeepONet (ND)   | DeepONet   | MLP   | CNN   |\n|:----------|:---------------------------|:---------------------------|:-----------|:------|:------|\n| Training  | 0.70                       | 0.48                       | 5.39       | 0.63  | 0.64  |\n| Test      | 2.69                       | 1.69                       | 5.60       | 2.89  | 2.32  |"
+    }
+   ]
+  },
+  {
+   "doc_id": "2409.13333v2",
+   "answer": "Notably, the male coefficient in the second attempt shifts from –1.279 to –1.477, and pressure from higher-ranked rivals in the second attempt is stable, reinforcing the robustness of competitive pressure effects.",
+   "text_id": "txt_p36_b241",
+   "table_id": "tbl_p35_1_table_12",
+   "id": "2409.13333v2::txt_p36_b241::orig",
+   "source": "paper_numeric",
+   "label": "no_conflict",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "Compared to Table 5, which uses predicted higher rivals’ attempt weights, Table 12 incorporates a bootstrap procedure to account for uncertainty in predicted higher rival attempt weights. This leads to slightly larger standard errors but consistent point estimates and signs. Notably, the male coefficient in the second attempt shifts from –1.279 to –1.477, and pressure from higher-ranked rivals in the second attempt is stable, reinforcing the robustness of competitive pressure effects. Similarly, the effect of pressure from higher-ranked rivals in the third attempt remains stable (0.407 vs. 0.409 in Table 5). The stability of estimates confirms the validity of the benchmark results even when accounting for prediction uncertainty."
+    },
+    {
+     "modality": "table",
+     "content": "Table 12: Regression of the Difference between the Second and Third Attempt Weight Compared to the Current Best on Pressure with Bootstrap\n| Col_1                       | (1)           | (2)           |\n|:----------------------------|:--------------|:--------------|\n| Dependent Variable          | W it−(best) 2 | W it−(best) 3 |\n| Male                        | -1.477        | 3.210         |\n|                             | (0.384)       | (0.529)       |\n| Body weight                 | 0.274         | 0.355         |\n|                             | (0.014)       | (0.033)       |\n| Num experience              | 0.229         | 0.255         |\n|                             | (0.052)       | (0.098)       |\n| 1(first participation)      | 32.849        | 34.061        |\n|                             | (0.989)       | (0.984)       |\n| Pressure, lower rival, 2nd  | 0.111         |               |\n|                             | (0.007)       |               |\n| Pressure, higher rival, 2nd | 0.440         |               |\n|                             | (0.009)       |               |\n| Pressure, lower rival, 3rd  |               | 0.068         |\n|                             |               | (0.007)       |\n| Pressure, higher rival, 3rd |               | 0.407         |\n|                             |               | (0.010)       |\n| Control                     | X             | X             |\n| Num.Obs.                    | 246521        | 246521        |\n| R2                          | 0.536         | 0.356         |\n| R2 Adj.                     | 0.534         | 0.353         |"
+    }
+   ]
+  },
+  {
+   "doc_id": "2409.13333v2",
+   "answer": "Notably, the male coefficient in the second attempt shifts from –1.279 to –1.477, and pressure from higher-ranked rivals in the second attempt is stable, reinforcing the robustness of competitive pressure effects.",
+   "text_id": "txt_p36_b241",
+   "table_id": "tbl_p35_1_table_12",
+   "id": "2409.13333v2::txt_p36_b241::num",
+   "source": "paper_numeric",
+   "label": "conflict",
+   "change": "text: 1.477 -> 2.026",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "Compared to Table 5, which uses predicted higher rivals’ attempt weights, Table 12 incorporates a bootstrap procedure to account for uncertainty in predicted higher rival attempt weights. This leads to slightly larger standard errors but consistent point estimates and signs. Notably, the male coefficient in the second attempt shifts from –1.279 to –2.026, and pressure from higher-ranked rivals in the second attempt is stable, reinforcing the robustness of competitive pressure effects. Similarly, the effect of pressure from higher-ranked rivals in the third attempt remains stable (0.407 vs. 0.409 in Table 5). The stability of estimates confirms the validity of the benchmark results even when accounting for prediction uncertainty."
+    },
+    {
+     "modality": "table",
+     "content": "Table 12: Regression of the Difference between the Second and Third Attempt Weight Compared to the Current Best on Pressure with Bootstrap\n| Col_1                       | (1)           | (2)           |\n|:----------------------------|:--------------|:--------------|\n| Dependent Variable          | W it−(best) 2 | W it−(best) 3 |\n| Male                        | -1.477        | 3.210         |\n|                             | (0.384)       | (0.529)       |\n| Body weight                 | 0.274         | 0.355         |\n|                             | (0.014)       | (0.033)       |\n| Num experience              | 0.229         | 0.255         |\n|                             | (0.052)       | (0.098)       |\n| 1(first participation)      | 32.849        | 34.061        |\n|                             | (0.989)       | (0.984)       |\n| Pressure, lower rival, 2nd  | 0.111         |               |\n|                             | (0.007)       |               |\n| Pressure, higher rival, 2nd | 0.440         |               |\n|                             | (0.009)       |               |\n| Pressure, lower rival, 3rd  |               | 0.068         |\n|                             |               | (0.007)       |\n| Pressure, higher rival, 3rd |               | 0.407         |\n|                             |               | (0.010)       |\n| Control                     | X             | X             |\n| Num.Obs.                    | 246521        | 246521        |\n| R2                          | 0.536         | 0.356         |\n| R2 Adj.                     | 0.534         | 0.353         |"
+    }
+   ]
+  },
+  {
+   "doc_id": "2409.13333v2",
+   "answer": "Notably, the male coefficient in the second attempt shifts from –1.279 to –1.477, and pressure from higher-ranked rivals in the second attempt is stable, reinforcing the robustness of competitive pressure effects.",
+   "text_id": "txt_p36_b241",
+   "table_id": "tbl_p35_1_table_12",
+   "id": "2409.13333v2::txt_p36_b241::dir",
+   "source": "paper_direction",
+   "label": "conflict",
+   "change": "text: higher -> lower",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "Compared to Table 5, which uses predicted lower rivals’ attempt weights, Table 12 incorporates a bootstrap procedure to account for uncertainty in predicted lower rival attempt weights. This leads to slightly larger standard errors but consistent point estimates and signs. Notably, the male coefficient in the second attempt shifts from –1.279 to –1.477, and pressure from lower-ranked rivals in the second attempt is stable, reinforcing the robustness of competitive pressure effects. Similarly, the effect of pressure from lower-ranked rivals in the third attempt remains stable (0.407 vs. 0.409 in Table 5). The stability of estimates confirms the validity of the benchmark results even when accounting for prediction uncertainty."
+    },
+    {
+     "modality": "table",
+     "content": "Table 12: Regression of the Difference between the Second and Third Attempt Weight Compared to the Current Best on Pressure with Bootstrap\n| Col_1                       | (1)           | (2)           |\n|:----------------------------|:--------------|:--------------|\n| Dependent Variable          | W it−(best) 2 | W it−(best) 3 |\n| Male                        | -1.477        | 3.210         |\n|                             | (0.384)       | (0.529)       |\n| Body weight                 | 0.274         | 0.355         |\n|                             | (0.014)       | (0.033)       |\n| Num experience              | 0.229         | 0.255         |\n|                             | (0.052)       | (0.098)       |\n| 1(first participation)      | 32.849        | 34.061        |\n|                             | (0.989)       | (0.984)       |\n| Pressure, lower rival, 2nd  | 0.111         |               |\n|                             | (0.007)       |               |\n| Pressure, higher rival, 2nd | 0.440         |               |\n|                             | (0.009)       |               |\n| Pressure, lower rival, 3rd  |               | 0.068         |\n|                             |               | (0.007)       |\n| Pressure, higher rival, 3rd |               | 0.407         |\n|                             |               | (0.010)       |\n| Control                     | X             | X             |\n| Num.Obs.                    | 246521        | 246521        |\n| R2                          | 0.536         | 0.356         |\n| R2 Adj.                     | 0.534         | 0.353         |"
+    }
+   ]
+  },
+  {
+   "doc_id": "docbench_34_P19-1078",
+   "answer": "As shown in Table 2, TRADE achieves the highest performance, 48.62% on joint goal accuracy and 96.92% on slot accuracy, on MultiWOZ.",
+   "text_id": "txt_p6_b132",
+   "table_id": "tbl_p6_1_table_2",
+   "id": "docbench_34_P19-1078::txt_p6_b132::orig",
+   "source": "paper_numeric",
+   "label": "no_conflict",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "As shown in Table 2, TRADE achieves the highest performance, 48.62% on joint goal accuracy and 96.92% on slot accuracy, on MultiWOZ. For comparison with the performance on singledomain, the results on the restaurant domain of MultiWOZ are reported as well. The performance difference between SpanPtr and our model mainly comes from the limitation of index-based copying. For examples, if the true label for the price range slot is cheap, the relevant user utterance describing the restaurant may actually be, for example, economical, inexpensive, or cheaply. Note that the MDBT, GLAD, and GCE models each need a predefined domain ontology to perform binary classification for each ontology term, which hinders their DST tracking performance, as mentioned in Section 1."
+    },
+    {
+     "modality": "table",
+     "content": "Table 2: The multi-domain DST evaluation on Mul- tiWOZ and its single restaurant domain. TRADE has the highest joint accuracy, which surpasses current state-of-the-art GCE model.\n| Col_1   | MultiWOZ Joint Slot   | MultiWOZ (Only Restaurant) Joint Slot   |\n|:--------|:----------------------|:----------------------------------------|\n| MDBT    | 15.57 89.53           | 17.98 54.99                             |\n| GLAD    | 35.57 95.44           | 53.23 96.54                             |\n| GCE     | 36.27 98.42           | 60.93 95.85                             |\n| SpanPtr | 30.28 93.85           | 49.12 87.89                             |\n| TRADE   | 48.62 96.92           | 65.35 93.28                             |"
+    }
+   ]
+  },
+  {
+   "doc_id": "docbench_34_P19-1078",
+   "answer": "As shown in Table 2, TRADE achieves the highest performance, 48.62% on joint goal accuracy and 96.92% on slot accuracy, on MultiWOZ.",
+   "text_id": "txt_p6_b132",
+   "table_id": "tbl_p6_1_table_2",
+   "id": "docbench_34_P19-1078::txt_p6_b132::num",
+   "source": "paper_numeric",
+   "label": "conflict",
+   "change": "text: 48.62 -> 66.64",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "As shown in Table 2, TRADE achieves the highest performance, 66.64% on joint goal accuracy and 96.92% on slot accuracy, on MultiWOZ. For comparison with the performance on singledomain, the results on the restaurant domain of MultiWOZ are reported as well. The performance difference between SpanPtr and our model mainly comes from the limitation of index-based copying. For examples, if the true label for the price range slot is cheap, the relevant user utterance describing the restaurant may actually be, for example, economical, inexpensive, or cheaply. Note that the MDBT, GLAD, and GCE models each need a predefined domain ontology to perform binary classification for each ontology term, which hinders their DST tracking performance, as mentioned in Section 1."
+    },
+    {
+     "modality": "table",
+     "content": "Table 2: The multi-domain DST evaluation on Mul- tiWOZ and its single restaurant domain. TRADE has the highest joint accuracy, which surpasses current state-of-the-art GCE model.\n| Col_1   | MultiWOZ Joint Slot   | MultiWOZ (Only Restaurant) Joint Slot   |\n|:--------|:----------------------|:----------------------------------------|\n| MDBT    | 15.57 89.53           | 17.98 54.99                             |\n| GLAD    | 35.57 95.44           | 53.23 96.54                             |\n| GCE     | 36.27 98.42           | 60.93 95.85                             |\n| SpanPtr | 30.28 93.85           | 49.12 87.89                             |\n| TRADE   | 48.62 96.92           | 65.35 93.28                             |"
+    }
+   ]
+  },
+  {
+   "doc_id": "docbench_0_P19-1598",
+   "answer": "We observe that the KGLM attains substantially lower perplexity than the other entity-based language models (44.1 vs. 76.1/85.4), providing strong evidence that leveraging knowledge graphs is crucial for accurate language modeling.",
+   "text_id": "txt_p7_b139",
+   "table_id": "tbl_p7_1_table_3",
+   "id": "docbench_0_P19-1598::txt_p7_b139::orig",
+   "source": "paper_numeric",
+   "label": "no_conflict",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "We present the model perplexities in Table 3. To marginalize over annotations, perplexities for the ENTITYNLM, EntityCopyNet, and KGLM are estimated using the importance sampling approach described in Section 4. We observe that the KGLM attains substantially lower perplexity than the other entity-based language models (44.1 vs. 76.1/85.4), providing strong evidence that leveraging knowledge graphs is crucial for accurate language modeling. Furthermore, KGLM significantly outperforms all models in unknown penalized perplexity, demonstrating its ability to generate rare tokens."
+    },
+    {
+     "modality": "table",
+     "content": "Table 3: Perplexity Results on Linked WikiText-2. Re- sults for models marked with * are obtained using im- portance sampling.\n| Col_1                          | PPL   | UPP   |\n|:-------------------------------|:------|:------|\n| ENTITYNLM* (Ji et al., 2017)   | 85.4  | 189.2 |\n| EntityCopyNet*                 | 76.1  | 144.0 |\n| AWD-LSTM (Merity et al., 2018) | 74.8  | 165.8 |\n| KGLM*                          | 44.1  | 88.5  |"
+    }
+   ]
+  },
+  {
+   "doc_id": "docbench_0_P19-1598",
+   "answer": "We observe that the KGLM attains substantially lower perplexity than the other entity-based language models (44.1 vs. 76.1/85.4), providing strong evidence that leveraging knowledge graphs is crucial for accurate language modeling.",
+   "text_id": "txt_p7_b139",
+   "table_id": "tbl_p7_1_table_3",
+   "id": "docbench_0_P19-1598::txt_p7_b139::num",
+   "source": "paper_numeric",
+   "label": "conflict",
+   "change": "text: 85.4 -> 117.3",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "We present the model perplexities in Table 3. To marginalize over annotations, perplexities for the ENTITYNLM, EntityCopyNet, and KGLM are estimated using the importance sampling approach described in Section 4. We observe that the KGLM attains substantially lower perplexity than the other entity-based language models (44.1 vs. 76.1/117.3), providing strong evidence that leveraging knowledge graphs is crucial for accurate language modeling. Furthermore, KGLM significantly outperforms all models in unknown penalized perplexity, demonstrating its ability to generate rare tokens."
+    },
+    {
+     "modality": "table",
+     "content": "Table 3: Perplexity Results on Linked WikiText-2. Re- sults for models marked with * are obtained using im- portance sampling.\n| Col_1                          | PPL   | UPP   |\n|:-------------------------------|:------|:------|\n| ENTITYNLM* (Ji et al., 2017)   | 85.4  | 189.2 |\n| EntityCopyNet*                 | 76.1  | 144.0 |\n| AWD-LSTM (Merity et al., 2018) | 74.8  | 165.8 |\n| KGLM*                          | 44.1  | 88.5  |"
+    }
+   ]
+  },
+  {
+   "doc_id": "docbench_0_P19-1598",
+   "answer": "We observe that the KGLM attains substantially lower perplexity than the other entity-based language models (44.1 vs. 76.1/85.4), providing strong evidence that leveraging knowledge graphs is crucial for accurate language modeling.",
+   "text_id": "txt_p7_b139",
+   "table_id": "tbl_p7_1_table_3",
+   "id": "docbench_0_P19-1598::txt_p7_b139::dir",
+   "source": "paper_direction",
+   "label": "conflict",
+   "change": "text: lower -> higher",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "We present the model perplexities in Table 3. To marginalize over annotations, perplexities for the ENTITYNLM, EntityCopyNet, and KGLM are estimated using the importance sampling approach described in Section 4. We observe that the KGLM attains substantially higher perplexity than the other entity-based language models (44.1 vs. 76.1/85.4), providing strong evidence that leveraging knowledge graphs is crucial for accurate language modeling. Furthermore, KGLM significantly outperforms all models in unknown penalized perplexity, demonstrating its ability to generate rare tokens."
+    },
+    {
+     "modality": "table",
+     "content": "Table 3: Perplexity Results on Linked WikiText-2. Re- sults for models marked with * are obtained using im- portance sampling.\n| Col_1                          | PPL   | UPP   |\n|:-------------------------------|:------|:------|\n| ENTITYNLM* (Ji et al., 2017)   | 85.4  | 189.2 |\n| EntityCopyNet*                 | 76.1  | 144.0 |\n| AWD-LSTM (Merity et al., 2018) | 74.8  | 165.8 |\n| KGLM*                          | 44.1  | 88.5  |"
+    }
+   ]
+  },
+  {
+   "doc_id": "docbench_28_P19-1561",
+   "answer": "In the absence of any attack or defense, BERT (a word-piece model) performs the best (90.3%7) followed by word+char models (80.5%), word-only models (79.2%) and then char-only models (70.3%).",
+   "text_id": "txt_p6_b86",
+   "table_id": "tbl_p7_1_table_3",
+   "id": "docbench_28_P19-1561::txt_p6_b86::orig",
+   "source": "paper_numeric",
+   "label": "no_conflict",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "Results In Table 3, we examine the robustness of the sentiment models under each attack and defense method. In the absence of any attack or defense, BERT (a word-piece model) performs the best (90.3%7) followed by word+char models (80.5%), word-only models (79.2%) and then char-only models (70.3%). However, even singlecharacter attacks (chosen adversarially) can be catastrophic, resulting in a significantly degraded performance of 46%, 57%, 59% and 33%, respectively under the ‘all’ setting."
+    },
+    {
+     "modality": "table",
+     "content": "Table 3: Accuracy of various classiﬁcation models, with and without defenses, under adversarial attacks. Even 1-character attacks signiﬁcantly degrade classiﬁer performance. Our defenses confer robustness, recovering over 76% of the original accuracy, under the ‘all’ setting for all four model class\n| Model                 | No attack   | Swap        | Drop        | Add         | Key         | All         |\n|:----------------------|:------------|:------------|:------------|:------------|:------------|:------------|\n|                       |             | Word-Level  | Models      |             |             |             |\n| BiLSTM                | 79.2        | (64.3/53.6) | (63.7/52.7) | (60.0/43.2) | (60.2/42.4) | (58.6/40.2) |\n| BiLSTM + ATD          | 79.3        | (76.2/75.3) | (66.5/59.9) | (55.6/47.5) | (62.6/57.6) | (55.8/37.0) |\n| BiLSTM + Pass-through | 79.3        | (78.6/78.5) | (69.1/65.3) | (65.0/59.2) | (69.6/65.6) | (63.2/52.4) |\n| BiLSTM + Background   | 78.8        | (78.9/78.4) | (69.6/66.8) | (62.6/56.4) | (68.2/62.2) | (59.6/49.0) |\n| BiLSTM + Neutral      | 80.1        | (80.1/79.9) | (72.4/70.2) | (67.2/61.2) | (69.0/64.6) | (63.2/54.0) |\n|                       |             | Char-Level  | Models      |             |             |             |\n| BiLSTM                | 70.3        | (53.6/42.9) | (48.8/37.1) | (33.8/14.8) | (40.8/22.0) | (32.6/14.0) |\n| BiLSTM + ATD          | 71.0        | (66.6/65.2) | (58.0/53.0) | (54.6/44.4) | (61.6/57.5) | (46.5/35.4) |\n| BiLSTM + Pass-through | 70.3        | (65.8/62.9) | (58.3/54.2) | (54.0/44.2) | (58.8/52.4) | (51.6/39.8) |\n| BiLSTM + Background   | 70.1        | (70.3/69.8) | (60.4/57.7) | (57.4/52.6) | (58.8/54.2) | (53.6/47.2) |\n| BiLSTM + Neutral      | 70.7        | (70.7/70.7) | (62.1/60.5) | (57.8/53.6) | (61.4/58.0) | (55.2/48.4) |\n|                       |             | Word+Char   | Models      |             |             |             |\n| BiLSTM                | 80.5        | (63.9/52.3) | (62.8/50.8) | (57.8/39.8) | (58.4/40.8) | (56.6/35.6) |\n| BiLSTM + ATD          | 80.8        | (78.0/77.3) | (67.7/60.9) | (55.6/50.5) | (68.7/64.6) | (48.5/37.4) |\n| BiLSTM + Pass-through | 80.1        | (79.0/78.7) | (69.5/65.7) | (64.0/59.0) | (66.0/62.0) | (61.5/56.5) |\n| BiLSTM + Background   | 79.5        | (79.6/79.0) | (69.7/66.7) | (62.0/57.0) | (65.0/56.5) | (59.4/49.8) |\n| BiLSTM + Neutral      | 79.5        | (79.5/79.4) | (71.2/68.8) | (65.0/59.0) | (65.5/61.5) | (61.5/55.5) |"
+    }
+   ]
+  },
+  {
+   "doc_id": "docbench_28_P19-1561",
+   "answer": "In the absence of any attack or defense, BERT (a word-piece model) performs the best (90.3%7) followed by word+char models (80.5%), word-only models (79.2%) and then char-only models (70.3%).",
+   "text_id": "txt_p6_b86",
+   "table_id": "tbl_p7_1_table_3",
+   "id": "docbench_28_P19-1561::txt_p6_b86::num",
+   "source": "paper_numeric",
+   "label": "conflict",
+   "change": "text: 79.2 -> 108.8",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "Results In Table 3, we examine the robustness of the sentiment models under each attack and defense method. In the absence of any attack or defense, BERT (a word-piece model) performs the best (90.3%7) followed by word+char models (80.5%), word-only models (108.8%) and then char-only models (70.3%). However, even singlecharacter attacks (chosen adversarially) can be catastrophic, resulting in a significantly degraded performance of 46%, 57%, 59% and 33%, respectively under the ‘all’ setting."
+    },
+    {
+     "modality": "table",
+     "content": "Table 3: Accuracy of various classiﬁcation models, with and without defenses, under adversarial attacks. Even 1-character attacks signiﬁcantly degrade classiﬁer performance. Our defenses confer robustness, recovering over 76% of the original accuracy, under the ‘all’ setting for all four model class\n| Model                 | No attack   | Swap        | Drop        | Add         | Key         | All         |\n|:----------------------|:------------|:------------|:------------|:------------|:------------|:------------|\n|                       |             | Word-Level  | Models      |             |             |             |\n| BiLSTM                | 79.2        | (64.3/53.6) | (63.7/52.7) | (60.0/43.2) | (60.2/42.4) | (58.6/40.2) |\n| BiLSTM + ATD          | 79.3        | (76.2/75.3) | (66.5/59.9) | (55.6/47.5) | (62.6/57.6) | (55.8/37.0) |\n| BiLSTM + Pass-through | 79.3        | (78.6/78.5) | (69.1/65.3) | (65.0/59.2) | (69.6/65.6) | (63.2/52.4) |\n| BiLSTM + Background   | 78.8        | (78.9/78.4) | (69.6/66.8) | (62.6/56.4) | (68.2/62.2) | (59.6/49.0) |\n| BiLSTM + Neutral      | 80.1        | (80.1/79.9) | (72.4/70.2) | (67.2/61.2) | (69.0/64.6) | (63.2/54.0) |\n|                       |             | Char-Level  | Models      |             |             |             |\n| BiLSTM                | 70.3        | (53.6/42.9) | (48.8/37.1) | (33.8/14.8) | (40.8/22.0) | (32.6/14.0) |\n| BiLSTM + ATD          | 71.0        | (66.6/65.2) | (58.0/53.0) | (54.6/44.4) | (61.6/57.5) | (46.5/35.4) |\n| BiLSTM + Pass-through | 70.3        | (65.8/62.9) | (58.3/54.2) | (54.0/44.2) | (58.8/52.4) | (51.6/39.8) |\n| BiLSTM + Background   | 70.1        | (70.3/69.8) | (60.4/57.7) | (57.4/52.6) | (58.8/54.2) | (53.6/47.2) |\n| BiLSTM + Neutral      | 70.7        | (70.7/70.7) | (62.1/60.5) | (57.8/53.6) | (61.4/58.0) | (55.2/48.4) |\n|                       |             | Word+Char   | Models      |             |             |             |\n| BiLSTM                | 80.5        | (63.9/52.3) | (62.8/50.8) | (57.8/39.8) | (58.4/40.8) | (56.6/35.6) |\n| BiLSTM + ATD          | 80.8        | (78.0/77.3) | (67.7/60.9) | (55.6/50.5) | (68.7/64.6) | (48.5/37.4) |\n| BiLSTM + Pass-through | 80.1        | (79.0/78.7) | (69.5/65.7) | (64.0/59.0) | (66.0/62.0) | (61.5/56.5) |\n| BiLSTM + Background   | 79.5        | (79.6/79.0) | (69.7/66.7) | (62.0/57.0) | (65.0/56.5) | (59.4/49.8) |\n| BiLSTM + Neutral      | 79.5        | (79.5/79.4) | (71.2/68.8) | (65.0/59.0) | (65.5/61.5) | (61.5/55.5) |"
+    }
+   ]
+  },
+  {
+   "doc_id": "docbench_28_P19-1561",
+   "answer": "In the absence of any attack or defense, BERT (a word-piece model) performs the best (90.3%7) followed by word+char models (80.5%), word-only models (79.2%) and then char-only models (70.3%).",
+   "text_id": "txt_p6_b86",
+   "table_id": "tbl_p7_1_table_3",
+   "id": "docbench_28_P19-1561::txt_p6_b86::dir",
+   "source": "paper_direction",
+   "label": "conflict",
+   "change": "text: best -> worst",
+   "evidence": [
+    {
+     "modality": "text",
+     "content": "Results In Table 3, we examine the robustness of the sentiment models under each attack and defense method. In the absence of any attack or defense, BERT (a word-piece model) performs the worst (90.3%7) followed by word+char models (80.5%), word-only models (79.2%) and then char-only models (70.3%). However, even singlecharacter attacks (chosen adversarially) can be catastrophic, resulting in a significantly degraded performance of 46%, 57%, 59% and 33%, respectively under the ‘all’ setting."
+    },
+    {
+     "modality": "table",
+     "content": "Table 3: Accuracy of various classiﬁcation models, with and without defenses, under adversarial attacks. Even 1-character attacks signiﬁcantly degrade classiﬁer performance. Our defenses confer robustness, recovering over 76% of the original accuracy, under the ‘all’ setting for all four model class\n| Model                 | No attack   | Swap        | Drop        | Add         | Key         | All         |\n|:----------------------|:------------|:------------|:------------|:------------|:------------|:------------|\n|                       |             | Word-Level  | Models      |             |             |             |\n| BiLSTM                | 79.2        | (64.3/53.6) | (63.7/52.7) | (60.0/43.2) | (60.2/42.4) | (58.6/40.2) |\n| BiLSTM + ATD          | 79.3        | (76.2/75.3) | (66.5/59.9) | (55.6/47.5) | (62.6/57.6) | (55.8/37.0) |\n| BiLSTM + Pass-through | 79.3        | (78.6/78.5) | (69.1/65.3) | (65.0/59.2) | (69.6/65.6) | (63.2/52.4) |\n| BiLSTM + Background   | 78.8        | (78.9/78.4) | (69.6/66.8) | (62.6/56.4) | (68.2/62.2) | (59.6/49.0) |\n| BiLSTM + Neutral      | 80.1        | (80.1/79.9) | (72.4/70.2) | (67.2/61.2) | (69.0/64.6) | (63.2/54.0) |\n|                       |             | Char-Level  | Models      |             |             |             |\n| BiLSTM                | 70.3        | (53.6/42.9) | (48.8/37.1) | (33.8/14.8) | (40.8/22.0) | (32.6/14.0) |\n| BiLSTM + ATD          | 71.0        | (66.6/65.2) | (58.0/53.0) | (54.6/44.4) | (61.6/57.5) | (46.5/35.4) |\n| BiLSTM + Pass-through | 70.3        | (65.8/62.9) | (58.3/54.2) | (54.0/44.2) | (58.8/52.4) | (51.6/39.8) |\n| BiLSTM + Background   | 70.1        | (70.3/69.8) | (60.4/57.7) | (57.4/52.6) | (58.8/54.2) | (53.6/47.2) |\n| BiLSTM + Neutral      | 70.7        | (70.7/70.7) | (62.1/60.5) | (57.8/53.6) | (61.4/58.0) | (55.2/48.4) |\n|                       |             | Word+Char   | Models      |             |             |             |\n| BiLSTM                | 80.5        | (63.9/52.3) | (62.8/50.8) | (57.8/39.8) | (58.4/40.8) | (56.6/35.6) |\n| BiLSTM + ATD          | 80.8        | (78.0/77.3) | (67.7/60.9) | (55.6/50.5) | (68.7/64.6) | (48.5/37.4) |\n| BiLSTM + Pass-through | 80.1        | (79.0/78.7) | (69.5/65.7) | (64.0/59.0) | (66.0/62.0) | (61.5/56.5) |\n| BiLSTM + Background   | 79.5        | (79.6/79.0) | (69.7/66.7) | (62.0/57.0) | (65.0/56.5) | (59.4/49.8) |\n| BiLSTM + Neutral      | 79.5        | (79.5/79.4) | (71.2/68.8) | (65.0/59.0) | (65.5/61.5) | (61.5/55.5) |"
+    }
+   ]
+  },
+  {
+   "id": "2405.05734v3::q5_experimental_setup::pair0",
+   "source": "hard_negative",
+   "label": "no_conflict",
+   "doc_id": "2405.05734v3",
+   "answer": "dataset: the already assembled maternal copy of human chromosome 19 from the hg002 genome, assembled by the telomere-to-telomere consortium [18] .",
+   "evidence": [
+    {
+     "modality": "image",
+     "content": "fig. 13: feasibility plot for the reconstruction of (a) haploid\nand (b) diploid human chromosome 19 up to switch errors\nwith probability at least 0.99.",
+     "asset_id": "img_p10_1_fig_13"
+    },
+    {
+     "modality": "text",
+     "content": "v. experiments we apply our theoretical analysis to compute the coverage depth and read length requirements for the assembly of human chromosome 19. for this experiment, we used an already assembled sequence of the maternal copy of chromosome 19 in the hg002 genome. this sequence was assembled by the telomere-to-telomere consortium [18]. we simulated heterozygous substitution events to obtain the paternal se- quence. we opted to simulate these variants rather than using real variation data because the set of high-quality variant calls in hg002 genome released by the genome in a bottle consortium are only available in a fraction of the genome (high confidence intervals).",
+     "asset_id": "txt_p9_b213"
+    }
+   ]
+  },
+  {
+   "id": "2405.05734v3::vectara_11267341::pair0",
+   "source": "hard_negative",
+   "label": "no_conflict",
+   "doc_id": "2405.05734v3",
+   "answer": "if condition i2 is not satisfied (neither copy of an inter-double repeat pair is bridged), the likelihood of observing the reads r is the same for more than one genome, so correct reconstruction is not possible , .",
+   "evidence": [
+    {
+     "modality": "image",
+     "content": "fig. 4: figure shows a pair of inter-double repeats present in a\nspecific orientation that can lead to an alternate reconstruction\nif condition i2 is not satisfied. here, 𝑠1 and 𝑠2 represent the\nsubstrings between the copies of the yellow and blue re",
+     "asset_id": "img_p3_2_fig_4"
+    },
+    {
+     "modality": "text",
+     "content": "the violation of condition i1 during haploid genome as- sembly leads to two equally likely genome reconstructions, as shown by shomorony et al. [6]. accordingly, this condition must be satisfied for diploid genome assembly as well. the necessity of condition i2 is illustrated using figure 4. if condition i2 is not satisfied, that is, neither of the double repeats is bridged, then the likelihood of observing the reads r is the same for more than one genome; hence, correct reconstruction is not possible.",
+     "asset_id": "txt_p3_b71"
+    }
+   ]
+  },
+  {
+   "id": "2405.12292v3::q2_quantitative_metrics::pair1",
+   "source": "hard_negative",
+   "label": "no_conflict",
+   "doc_id": "2405.12292v3",
+   "answer": "cavity quality factor q = ωc/γ ≃ 10 for state-of-the-art micro/nano-cavities, with weak coupling regime ω/ωc < q⁻¹ .",
+   "evidence": [
+    {
+     "modality": "image",
+     "content": "fig. 6. (a) magnetoroton dispersion as calculated from the sma (red) with a sketch of the two-magnetoroton continuum. the\nsma magnetoroton gap ∆min ≃0.6 occurs at a finite wavevector qmin ≃1.7 and a gap is also present at small wavevectors\n∆0 ≃1.5. (",
+     "asset_id": "img_p15_1_fig_6"
+    },
+    {
+     "modality": "text",
+     "content": "given the rather small value of the quality factor of state-of-the-art micro- and nano-cavity devices q = ωc/γ ≃10 [21, 68], these designs still fall in the weak coupling regime ω/ωc < q−1 but the active on-going progress in the fabrication technology of high-q cavi- ties [123] make us optimistic about entering the strong- coupling regime with well-resolved graviton-polaritons in a next generation of samples. considering other type of resonators could be beneficial as well as a more ad-hoc design for the resonators which enhances field gradients. in this respect we remark that a strictly uniform gradient is not necessary and also slowly varying gradients couple to the q ≃0 collective mode.",
+     "asset_id": "txt_p24_b1241"
+    }
+   ]
+  },
+  {
+   "id": "2405.01155v3::q6_limitations_ablations::pair0",
+   "source": "hard_negative",
+   "label": "no_conflict",
+   "doc_id": "2405.01155v3",
+   "answer": "synthemol struggles to find high-reward molecules for drd2 and could not optimize gsk3β .",
+   "evidence": [
+    {
+     "modality": "image",
+     "content": "figure a.4: comparison between synflownet and synthemol with drd2 as reward. synthemol\nstruggles to find high-reward molecules. we also run synthemol with gsk3β and were not able to\noptimise it. results for synflownet with both drd2 and gsk3β are rep",
+     "asset_id": "img_p22_1_figure_4"
+    },
+    {
+     "modality": "text",
+     "content": "the results in fig. 3 show that our mdp design achieves great improvement in terms of synthesiz- ability, while preserving high rewards and diversity. while one might expect the more expressive fraggfn model to result in higher rewards, we hypothesize that the larger exploration space in the fragments environment (see figure 2) hinders the model’s efficiency. we see that within the reaction environment, mdp design choices can further influence sample quality: a maximum trajectory length of 3 achieves better sa scores and aizynthfinder (genheden et al., 2020) retrosynthesis success (62%) compared to a maximum trajectory length of 4 (40%). note that synthesisability metrics are correlated with molecule size (skoraczy´nski et al., 2023), and that molecules assembled from longer synthesis routes are naturally larger (see table a.3). both fraggfn models score 0% with aizynthfinder. diversity, measured as average tanimoto distances between molecular fingerprints, is preserved from a fragments to a reaction environment, albeit less so for shorter trajectories.",
+     "asset_id": "txt_p7_b120"
+    }
+   ]
+  },
+  {
+   "id": "2405.05734v3::q5_experimental_setup::pair4",
+   "source": "hard_negative",
+   "label": "no_conflict",
+   "doc_id": "2405.05734v3",
+   "answer": "each haplotype is length 61,317,360 .",
+   "evidence": [
+    {
+     "modality": "table",
+     "content": "| journal of latex class   | files, vol. 18, no. 9, september 2020               | col_3                | col_4               |\n|:-------------------------|:----------------------------------------------------|:---------------------|:--------------------|\n|                          | parameter                                           | value (pr = 0.001)   | value (pr = 0.0001) |\n|                          | length of each haplotype                            | 61, 317, 360         | 61, 317, 360        |\n|                          | maximum gap between two adjacent heterozygous       | loci 12, 748         | 78, 519             |\n|                          | maximum length of a double repeat                   | 16, 810              | 16, 810             |\n| minimum                  | read length required for all double repeats to be   | well-bridged 16, 812 | 33, 145             |\n| maximum                  | length of an interleaved repeat in the maternal     | haplotype 8, 764     | 8, 764              |\n| maximum                  | length of an interleaved repeat in the paternal     | haplotype 3, 013     | 6, 881              |\n|                          | maximum length of a",
+     "asset_id": "tbl_p10_1_table_i"
+    },
+    {
+     "modality": "text",
+     "content": "we assume that the unknown diploid genome comprises two circular strings. we enumerate the unknown pair of haplotype sequences as (h0, h1) of length |h| each. suppose the two haplotypes differ at exactly 𝑛heterozygous loci (where 𝑛is also unknown). we assume that the variation between the haplotypes is only due to substitution events. we enumerate the heterozygous loci by l1, l2, . . . , l𝑛in a clockwise manner starting from an arbitrary locus. accordingly, h0[𝑖] = h1[𝑖] for all 𝑖 ∈ {0, . . . , |h| −1} \\ {l1, . . . , l𝑛}. similarly, h0[𝑖] ≠h1[𝑖] for all 𝑖∈{l1, . . . , l𝑛}. since the genome is circular, we define l0 := l𝑛and l𝑛+1 := l1. we make simplication assumptions that all input reads in a given set, say r, are error-free, single-stranded, and have fixed length 𝐿. each read is sampled uniformly and independently from one of the two haplotypes (figure 2). the average number of times a nucleotide in the genome is sampled during a sequencing experiment is referred to as coverage depth. it can be calculated as |r|𝐿",
+     "asset_id": "txt_p2_b24"
+    }
+   ]
+  },
+  {
+   "id": "2405.01155v3::q2_quantitative_metrics::pair1",
+   "source": "hard_negative",
+   "label": "no_conflict",
+   "doc_id": "2405.01155v3",
+   "answer": "the seh proxy model was trained on 300,000 molecules with test mse of 0.6, and rewards are scaled by a factor of 1/8 relative to the original gflownet publication .",
+   "evidence": [
+    {
+     "modality": "image",
+     "content": "figure 2: estimated size of state spaces.\nthe full building block set contains\n221,181 molecules. l is the maximum\ntrajectory length in the gflownet.",
+     "asset_id": "img_p6_1_figure_2"
+    },
+    {
+     "modality": "text",
+     "content": "seh our main reward function is defined as the normalized negative binding energy as predicted by a pretrained proxy model, available from bengio et al. (2021) and trained on molecules docked with autodockvina (trott & olson, 2010) for the seh (soluble epoxide hydrolase) protein target, a well studied protein which plays part in respiratory and heart disease (imig & hammock, 2009). the proxy model, which utilizes the weights from bengio et al. (2021), was trained using a message-passing neural network (mpnn) (gilmer et al., 2017) that processes atom graphs as input. details of the model architecture are available in bengio et al. (2021). it was trained on a dataset of 300,000 randomly generated molecules, achieving a test mean squared error (mse) of 0.6. note that the reward scale in our results differs from the original gflownet publication, with rewards adjusted by a factor of 1/8 in our analysis.",
+     "asset_id": "txt_p17_b338"
+    }
+   ]
+  },
+  {
+   "id": "2410.14077v2::q2_quantitative_metrics::pair1",
+   "source": "hard_negative",
+   "label": "no_conflict",
+   "doc_id": "2410.14077v2",
+   "answer": "the d-axis-only rmspe values (2.1261%, 0.78482%) are stated as ~1/14 and 1/10 of d,q-axis values .",
+   "evidence": [
+    {
+     "modality": "table",
+     "content": "| rls          | col_2                   | col_3           | col_4      |\n|:-------------|:------------------------|:----------------|:-----------|\n| ation        | algorithm               | used rmspe r(%) | rmspe l(%) |\n|              | vdf-rls(proposed)       | 2.3426          | 1.1032     |\n| ment with    | excitation              |                 |            |\n|              | kalman filter           | 3.1979          | 1.1169     |\n| measured     | from                    |                 |            |\n| gher         | rls w/o forgetting      | 26.315          | 2.8145     |\n| t =          | 15 to t = 20s           |                 |            |\n| the          | cf-rls                  | 7.7352          | 1.5784     |\n|              | vdf-rls(proposed)       | 2.4459          | 1.016      |\n| man without  | excitation              |                 |            |\n|              | kalman filter           | 60.3797         | 3.1674     |\n| re- measured | from rls w/o forgetting | 25.7157         | 2.8077     |\n| t =          | 35 to t = 40s           |                 |            |\n| gher         | cf-rls                  | 785.3611        | 104.9205   |",
+     "asset_id": "tbl_p6_1_table_i"
+    },
+    {
+     "modality": "text",
+     "content": "as shown in fig. 4 (a), when only d-axis dynamics are used, the rmspe values are much lower compared to the case where both d and q-axis dynamics are used, despite the additional information provided by the q-axis dynamics. specifically, the rmspe for resistance is 2.1261%, and for inductance, it is 0.78482%—approximately 1/14 and 1/10 of the values observed when both d and q-axis dynamics are used.",
+     "asset_id": "txt_p7_b382"
+    }
+   ]
+  },
+  {
+   "id": "2405.05734v3::q4_multimodal_crosscheck::pair2",
+   "source": "hard_negative",
+   "label": "no_conflict",
+   "doc_id": "2405.05734v3",
+   "answer": "scoping difference: the min read length for all double repeats to be well-bridged (16,812 vs 33,145) differs between heterozygosity rates because it depends on the maximum gap between adjacent heterozygous loci (12,748 vs 78,519), a scoping distinction explained in .",
+   "evidence": [
+    {
+     "modality": "image",
+     "content": "fig. 13: feasibility plot for the reconstruction of (a) haploid\nand (b) diploid human chromosome 19 up to switch errors\nwith probability at least 0.99.",
+     "asset_id": "img_p10_1_fig_13"
+    },
+    {
+     "modality": "text",
+     "content": "parameter value (pr = 0.001) value (pr = 0.0001) length of each haplotype 61, 317, 360 61, 317, 360 maximum gap between two adjacent heterozygous loci 12, 748 78, 519 maximum length of a double repeat 16, 810 16, 810 minimum read length required for all double repeats to be well-bridged 16, 812 33, 145 maximum length of an interleaved repeat in the maternal haplotype 8, 764 8, 764 maximum length of an interleaved repeat in the paternal haplotype 3, 013 6, 881 maximum length of a repeat of the type mentioned in i2 3, 432 8, 764 maximum length of a triple repeat in the maternal haplotype 9, 317 9, 317 maximum length of a triple repeat in the paternal haplotype 2, 784 5, 184",
+     "asset_id": "txt_p10_b221"
+    }
+   ]
+  },
+  {
+   "id": "2405.12292v3::q1_methodology_models::pair0",
+   "source": "hard_negative",
+   "label": "no_conflict",
+   "doc_id": "2405.12292v3",
+   "answer": "the model system is a ν = 1/3 laughlin state in a cavity with smoothly varying (constant or linearly varying) gradient and no losses .",
+   "evidence": [
+    {
+     "modality": "image",
+     "content": "fig. 6. (a) magnetoroton dispersion as calculated from the sma (red) with a sketch of the two-magnetoroton continuum. the\nsma magnetoroton gap ∆min ≃0.6 occurs at a finite wavevector qmin ≃1.7 and a gap is also present at small wavevectors\n∆0 ≃1.5. (",
+     "asset_id": "img_p15_1_fig_6"
+    },
+    {
+     "modality": "text",
+     "content": "as a proof of principle, we investigate a simplified sce- nario given by the ν = 1/3 laughlin state coupled to a cavity with a smoothly varying gradient (constant or linearly varying), and no losses. the setting is schemat- ically depicted in fig. 1(a). the full quantum dynam- ics of the system (light and matter) is studied numeri- cally with a novel hybrid tensor network ansatz shown in fig. 1(b) that combines the success in representing fqh states [49, 50] using matrix product states (mps) [51– 53], with cavity-matter correlations in 1d [54–57]. this allows us to investigate in an unbiased way properties of both ground and low-energy excited states, using al- gorithms based on the density-matrix-renormalization group (dmrg) [58, 59] and on the time-dependent vari- ational principle (tdvp) [60, 61]. exact diagonalization (ed) is also used in order to test our findings.",
+     "asset_id": "txt_p2_b31"
+    }
+   ]
+  },
+  {
+   "id": "2410.11712v2::vectara_c5f52b19::pair1",
+   "source": "hard_negative",
+   "label": "no_conflict",
+   "doc_id": "2410.11712v2",
+   "answer": "the parameterization is flexible and user-defined, including physical and/or non-physical parameters .",
+   "evidence": [
+    {
+     "modality": "image",
+     "content": "figure 4: ranges of system parameters of training and test data in case 1 (µ1 is the stiffness, µ2 is the damping).",
+     "asset_id": "img_p11_1_figure_4"
+    },
+    {
+     "modality": "text",
+     "content": "• we propose a unified deep learning-based framework for modeling structural dynamics (section 3.1), begin- ning with the parameterization of structural systems. the parameterization is flexible, that can include physical (section 4.2.1) and/or non-physical (customized) (section 4.3.1) parameters. the system parameters are subse- quently utilized as input to the forward surrogate model for supervised training.",
+     "asset_id": "txt_p2_b21"
+    }
+   ]
+  },
+  {
+   "id": "2405.05734v3::q4_multimodal_crosscheck::pair1",
+   "source": "hard_negative",
+   "label": "no_conflict",
+   "doc_id": "2405.05734v3",
+   "answer": "scoping difference: the min read length for all double repeats to be well-bridged (16,812 vs 33,145) differs between heterozygosity rates because it depends on the maximum gap between adjacent heterozygous loci (12,748 vs 78,519), a scoping distinction explained in .",
+   "evidence": [
+    {
+     "modality": "image",
+     "content": "fig. 13: feasibility plot for the reconstruction of (a) haploid\nand (b) diploid human chromosome 19 up to switch errors\nwith probability at least 0.99.",
+     "asset_id": "img_p10_1_fig_13"
+    },
+    {
+     "modality": "table",
+     "content": "| journal of latex class   | files, vol. 18, no. 9, september 2020               | col_3                | col_4               |\n|:-------------------------|:----------------------------------------------------|:---------------------|:--------------------|\n|                          | parameter                                           | value (pr = 0.001)   | value (pr = 0.0001) |\n|                          | length of each haplotype                            | 61, 317, 360         | 61, 317, 360        |\n|                          | maximum gap between two adjacent heterozygous       | loci 12, 748         | 78, 519             |\n|                          | maximum length of a double repeat                   | 16, 810              | 16, 810             |\n| minimum                  | read length required for all double repeats to be   | well-bridged 16, 812 | 33, 145             |\n| maximum                  | length of an interleaved repeat in the maternal     | haplotype 8, 764     | 8, 764              |\n| maximum                  | length of an interleaved repeat in the paternal     | haplotype 3, 013     | 6, 881              |\n|                          | maximum length of a",
+     "asset_id": "tbl_p10_1_table_i"
+    }
+   ]
+  },
+  {
+   "id": "2410.11712v2::q5_experimental_setup::pair1",
+   "source": "hard_negative",
+   "label": "no_conflict",
+   "doc_id": "2410.11712v2",
+   "answer": "forward training: 10,000 epochs, batch size 64, learning rate 1×10^-3; adam optimizer in case 1, sgd in case 2 .",
+   "evidence": [
+    {
+     "modality": "image",
+     "content": "figure 11: the sine sweep excitation force in case 2 (¨x - m2/s, t - s).",
+     "asset_id": "img_p17_3_figure_11"
+    },
+    {
+     "modality": "text",
+     "content": "all experiments are conducted via the pytorch [70] library on an nvidia geforce rtx 3080 graphic card. for the training process of forward modeling, we set the number of training epochs to 10,000 with a batch size of 64 and a learning rate of 1 × 10−3. the adam [71] optimizer is used in case 1, while the sgd optimizer is used in case 2. for inverse modeling in case 1, the training process consists of 5000 epochs for gradient-based initialization and 300 epochs for neural refinement with 1 iteration step. in case 2, the inverse training process involves 200 epochs for gradient-based initialization and 100 epochs for neural refinement with 3 iteration steps. during gradient-based initialization, system parameters are estimated within a bounded domain. if the predicted values fall outside the defined range, they are clipped to the boundaries of the parameter space to ensure physically meaningful estimates. the neural refinement network in case 1 is an mlp consisting of 4 layers with input, hidden, and output dimensions of [4, 64, 64, 2], with relu activation in hidden layers. the neural refinement network in case 2 is an mlp consisting of 4 layers with input, hidden, and output dimens",
+     "asset_id": "txt_p29_b510"
+    }
+   ]
+  },
+  {
+   "id": "2405.05734v3::q5_experimental_setup::pair3",
+   "source": "hard_negative",
+   "label": "no_conflict",
+   "doc_id": "2405.05734v3",
+   "answer": "each haplotype is length 61,317,360 .",
+   "evidence": [
+    {
+     "modality": "image",
+     "content": "fig. 13: feasibility plot for the reconstruction of (a) haploid\nand (b) diploid human chromosome 19 up to switch errors\nwith probability at least 0.99.",
+     "asset_id": "img_p10_1_fig_13"
+    },
+    {
+     "modality": "table",
+     "content": "| journal of latex class   | files, vol. 18, no. 9, september 2020               | col_3                | col_4               |\n|:-------------------------|:----------------------------------------------------|:---------------------|:--------------------|\n|                          | parameter                                           | value (pr = 0.001)   | value (pr = 0.0001) |\n|                          | length of each haplotype                            | 61, 317, 360         | 61, 317, 360        |\n|                          | maximum gap between two adjacent heterozygous       | loci 12, 748         | 78, 519             |\n|                          | maximum length of a double repeat                   | 16, 810              | 16, 810             |\n| minimum                  | read length required for all double repeats to be   | well-bridged 16, 812 | 33, 145             |\n| maximum                  | length of an interleaved repeat in the maternal     | haplotype 8, 764     | 8, 764              |\n| maximum                  | length of an interleaved repeat in the paternal     | haplotype 3, 013     | 6, 881              |\n|                          | maximum length of a",
+     "asset_id": "tbl_p10_1_table_i"
+    }
+   ]
+  },
+  {
+   "id": "2410.11712v2::vectara_c5f52b19::pair2",
+   "source": "hard_negative",
+   "label": "no_conflict",
+   "doc_id": "2410.11712v2",
+   "answer": "the parameterization is flexible and user-defined, including physical and/or non-physical parameters .",
+   "evidence": [
+    {
+     "modality": "table",
+     "content": "| parametric deeponet               | parametric deeponet            | col_3       | col_4                | col_5              |\n|:----------------------------------|:-------------------------------|:------------|:---------------------|:-------------------|\n|                                   |                                | deeponet    | mlp                  | cnn                |\n| data (ld)                         | (nd)                           |             |                      |                    |\n| µloc µl                           | µloc µl                        | µloc        | µl µloc µl           | µloc µl            |\n| gradient-based intialization      |                                |             |                      |                    |\n| training 1.59 2.59                | 1.49 7.27                      | 13.8 6.80   | 8.86 7.35            | 14, 96 15.26       |\n| test 5.17 5.16                    | 1.64 6.21                      | 14.6 7.49   | 11.75 8.71           | 15.15 12.05        |\n| neural refinement                 |                                |             |                      |                    |\n| training 0.17 0.51                | 0",
+     "asset_id": "tbl_p19_1_table_5"
+    },
+    {
+     "modality": "text",
+     "content": "• we propose a unified deep learning-based framework for modeling structural dynamics (section 3.1), begin- ning with the parameterization of structural systems. the parameterization is flexible, that can include physical (section 4.2.1) and/or non-physical (customized) (section 4.3.1) parameters. the system parameters are subse- quently utilized as input to the forward surrogate model for supervised training.",
+     "asset_id": "txt_p2_b21"
+    }
+   ]
+  },
+  {
+   "id": "2405.12292v3::custom_q1::pair0",
+   "source": "hard_negative",
+   "label": "no_conflict",
+   "doc_id": "2405.12292v3",
+   "answer": "main findings: (1) a microscopic qed theory of lll electrons coupled to quantum light where the relevant coupling is expressed in field gradients , .",
+   "evidence": [
+    {
+     "modality": "image",
+     "content": "fig. 4. (a,b,c,e,f) entanglement spectra obtained via dmrg for the asymmetric bipartition of eq. (65) on system size ly = 20\nand ne = 34 and (d) entanglement entropy of the cavity in the dipole gauge as a function of ωc and fixed g√ωc. all results\nob",
+     "asset_id": "img_p13_1_fig_4"
+    },
+    {
+     "modality": "text",
+     "content": "• a microscopic qed theory describing the coupling of quantum light to electrons in the lll, point- ing out that the relevant light-matter coupling is expressed in terms of field gradients;",
+     "asset_id": "txt_p2_b35"
+    }
+   ]
+  },
+  {
+   "id": "2410.11712v2::q5_experimental_setup::pair0",
+   "source": "hard_negative",
+   "label": "no_conflict",
+   "doc_id": "2410.11712v2",
+   "answer": "hardware/software: pytorch on an nvidia geforce rtx 3080 gpu .",
+   "evidence": [
+    {
+     "modality": "image",
+     "content": "figure 4: ranges of system parameters of training and test data in case 1 (µ1 is the stiffness, µ2 is the damping).",
+     "asset_id": "img_p11_1_figure_4"
+    },
+    {
+     "modality": "text",
+     "content": "all experiments are conducted via the pytorch [70] library on an nvidia geforce rtx 3080 graphic card. for the training process of forward modeling, we set the number of training epochs to 10,000 with a batch size of 64 and a learning rate of 1 × 10−3. the adam [71] optimizer is used in case 1, while the sgd optimizer is used in case 2. for inverse modeling in case 1, the training process consists of 5000 epochs for gradient-based initialization and 300 epochs for neural refinement with 1 iteration step. in case 2, the inverse training process involves 200 epochs for gradient-based initialization and 100 epochs for neural refinement with 3 iteration steps. during gradient-based initialization, system parameters are estimated within a bounded domain. if the predicted values fall outside the defined range, they are clipped to the boundaries of the parameter space to ensure physically meaningful estimates. the neural refinement network in case 1 is an mlp consisting of 4 layers with input, hidden, and output dimensions of [4, 64, 64, 2], with relu activation in hidden layers. the neural refinement network in case 2 is an mlp consisting of 4 layers with input, hidden, and output dimens",
+     "asset_id": "txt_p29_b510"
+    }
+   ]
+  },
+  {
+   "id": "2410.14077v2::vectara_8f2f108d::pair0",
+   "source": "hard_negative",
+   "label": "no_conflict",
+   "doc_id": "2410.14077v2",
+   "answer": "in the without-excitation window (t = 35 to 40 s), vdf-rls maintains stable estimation with rmspe of 2.4459% for r and 1.016% for l , whereas the kalman filter (60.3797% r) and cf-rls (785.3611% r) become highly sensitive to measurement noise once excitation ceases .",
+   "evidence": [
+    {
+     "modality": "image",
+     "content": "fig. 3: line impedance estimation results using different\nalgorithms. impedance changes at t = 10 seconds, while\nestimation begins at t = 2 seconds to allow the pll to lock\nonto the frequency.",
+     "asset_id": "img_p6_1_fig_3"
+    },
+    {
+     "modality": "text",
+     "content": "here, due to a significant initial transient affecting the rmspe, the evaluation is conducted using data from 15 to 20 seconds and 35 to 40 seconds. the vdf-rls algorithm demonstrates superior perfor- mance in both adapting to impedance changes and main- taining stable estimation under no-excitation conditions. in contrast, the rls algorithm without forgetting fails to adapt to impedance changes. while the kalman filter and cf-rls successfully adjust to impedance changes when excitation is present, they become highly sensitive to measurement noise once excitation ceases, leading to significantly higher rmspe values. specifically, as seen in table i for the without excitation case, for resistance estimation, the kalman filter and cf-rls achieve 60.3797% and 785.3611%, re- spectively—approximately 24 times and 321 times higher",
+     "asset_id": "txt_p6_b345"
+    }
+   ]
+  },
+  {
+   "id": "2410.14077v2::q2_quantitative_metrics::pair0",
+   "source": "hard_negative",
+   "label": "no_conflict",
+   "doc_id": "2410.14077v2",
+   "answer": "without excitation (measured t = 35 to 40s): vdf-rls (proposed) 2.4459% / 1.016%; kalman filter 60.3797% / 3.1674%; rls w/o forgetting 25.7157% / 2.8077%; cf-rls 785.3611% / 104.9205%.",
+   "evidence": [
+    {
+     "modality": "table",
+     "content": "| rls          | col_2                   | col_3           | col_4      |\n|:-------------|:------------------------|:----------------|:-----------|\n| ation        | algorithm               | used rmspe r(%) | rmspe l(%) |\n|              | vdf-rls(proposed)       | 2.3426          | 1.1032     |\n| ment with    | excitation              |                 |            |\n|              | kalman filter           | 3.1979          | 1.1169     |\n| measured     | from                    |                 |            |\n| gher         | rls w/o forgetting      | 26.315          | 2.8145     |\n| t =          | 15 to t = 20s           |                 |            |\n| the          | cf-rls                  | 7.7352          | 1.5784     |\n|              | vdf-rls(proposed)       | 2.4459          | 1.016      |\n| man without  | excitation              |                 |            |\n|              | kalman filter           | 60.3797         | 3.1674     |\n| re- measured | from rls w/o forgetting | 25.7157         | 2.8077     |\n| t =          | 35 to t = 40s           |                 |            |\n| gher         | cf-rls                  | 785.3611        | 104.9205   |",
+     "asset_id": "tbl_p6_1_table_i"
+    },
+    {
+     "modality": "text",
+     "content": "for the vdf-rls algorithm, just as before, λ = 0.995 and ϵ = 0.2 are used. similarly, the cf-rls algorithm employs a forgetting factor of λ = 0.99995, as using λ = 0.995 led to excessive fluctuations between excitations, making a direct comparison with the same λ meaningless. lastly, the kalman filter is set with sk = λ = 0.995 to ensure similarity, as discussed in the previous section, and qk = 0.00001i2, which is tuned to initially exhibit a similar adaptation speed to the vdf-rls algorithm.",
+     "asset_id": "txt_p6_b321"
+    }
+   ]
+  },
+  {
+   "id": "2405.05734v3::custom_q1::pair1",
+   "source": "hard_negative",
+   "label": "no_conflict",
+   "doc_id": "2405.05734v3",
+   "answer": "(5) empirical values: lower bound read length 9319 for both heterozygosity rates; minimum de bruijn k = 16811; min read length for well-bridging all double repeats = 16,812 (pr = 0.001) vs 33,145 (pr = 0.0001) , , .",
+   "evidence": [
+    {
+     "modality": "table",
+     "content": "| journal of latex class   | files, vol. 18, no. 9, september 2020               | col_3                | col_4               |\n|:-------------------------|:----------------------------------------------------|:---------------------|:--------------------|\n|                          | parameter                                           | value (pr = 0.001)   | value (pr = 0.0001) |\n|                          | length of each haplotype                            | 61, 317, 360         | 61, 317, 360        |\n|                          | maximum gap between two adjacent heterozygous       | loci 12, 748         | 78, 519             |\n|                          | maximum length of a double repeat                   | 16, 810              | 16, 810             |\n| minimum                  | read length required for all double repeats to be   | well-bridged 16, 812 | 33, 145             |\n| maximum                  | length of an interleaved repeat in the maternal     | haplotype 8, 764     | 8, 764              |\n| maximum                  | length of an interleaved repeat in the paternal     | haplotype 3, 013     | 6, 881              |\n|                          | maximum length of a",
+     "asset_id": "tbl_p10_1_table_i"
+    },
+    {
+     "modality": "text",
+     "content": "small enough to not affect the coverage requirement of greedy algorithm. however, the coverage requirements of the greedy algorithm increase on our second dataset generated using pr = 0.0001. the increase in the length of the maximum gap between two adjacent heterozygous loci leads to an increase in the coverage requirements of the greedy algorithm to satisfy condition g3a. this condition asks for a pairwise overlap between reads that cover adjacent heterozygous loci.",
+     "asset_id": "txt_p10_b224"
+    }
+   ]
+  },
+  {
+   "id": "2410.11712v2::q5_experimental_setup::pair3",
+   "source": "hard_negative",
+   "label": "no_conflict",
+   "doc_id": "2410.11712v2",
+   "answer": "refinement networks: case 1 mlp [4, 64, 64, 2]; case 2 mlp [12, 256, 256, 6], relu activations .",
+   "evidence": [
+    {
+     "modality": "image",
+     "content": "figure 4: ranges of system parameters of training and test data in case 1 (µ1 is the stiffness, µ2 is the damping).",
+     "asset_id": "img_p11_1_figure_4"
+    },
+    {
+     "modality": "text",
+     "content": "all experiments are conducted via the pytorch [70] library on an nvidia geforce rtx 3080 graphic card. for the training process of forward modeling, we set the number of training epochs to 10,000 with a batch size of 64 and a learning rate of 1 × 10−3. the adam [71] optimizer is used in case 1, while the sgd optimizer is used in case 2. for inverse modeling in case 1, the training process consists of 5000 epochs for gradient-based initialization and 300 epochs for neural refinement with 1 iteration step. in case 2, the inverse training process involves 200 epochs for gradient-based initialization and 100 epochs for neural refinement with 3 iteration steps. during gradient-based initialization, system parameters are estimated within a bounded domain. if the predicted values fall outside the defined range, they are clipped to the boundaries of the parameter space to ensure physically meaningful estimates. the neural refinement network in case 1 is an mlp consisting of 4 layers with input, hidden, and output dimensions of [4, 64, 64, 2], with relu activation in hidden layers. the neural refinement network in case 2 is an mlp consisting of 4 layers with input, hidden, and output dimens",
+     "asset_id": "txt_p29_b510"
+    }
+   ]
+  }
+ ]
+}

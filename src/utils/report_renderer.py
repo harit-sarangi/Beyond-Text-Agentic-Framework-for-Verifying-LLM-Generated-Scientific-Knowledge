@@ -315,6 +315,11 @@ class ReportRenderer:
             # 6. Per-Query Metrics Pills
             metric_pills = []
             for k, v in q.metrics.items():
+                if isinstance(v, list):   # visual_support: one record per image check
+                    if not v:
+                        continue
+                    v = "; ".join(f"{r.get('evidence_id')}: {r.get('verdict')}" for r in v if isinstance(r, dict))
+                v = html.escape(str(v))
                 clean_k = k.replace("_", " ").title()
                 metric_pills.append(f"<div class='metric-pill-item'><span class='metric-k'>{clean_k}</span><span class='metric-v'>{v}</span></div>")
             metrics_display = "".join(metric_pills) if metric_pills else "<span style='color:#64748b;'>No metrics available</span>"
@@ -911,7 +916,7 @@ class ReportRenderer:
             <div class="kpi-val" style="color:#38bdf8;">{total_queries}</div>
         </div>
         <div class="kpi-card">
-            <div class="kpi-title">Spatial Precision</div>
+            <div class="kpi-title">Citation Validity</div>
             <div class="kpi-val" style="color:#10b981;">{precision:.1f}%</div>
         </div>
         <div class="kpi-card">

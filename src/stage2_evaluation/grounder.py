@@ -2,6 +2,22 @@ import os
 import re
 import json
 
+def _verbalize_figure(parsed: dict) -> str:
+    """Turns a vision-model figure description into evidence text."""
+    if not isinstance(parsed, dict):
+        return str(parsed)
+    parts = []
+    if parsed.get("figure_type"):
+        parts.append(f"Figure type: {parsed['figure_type']}.")
+    if parsed.get("key_trend"):
+        parts.append(str(parsed["key_trend"]))
+    if parsed.get("chart_labels"):
+        parts.append("Labels: " + ", ".join(map(str, parsed["chart_labels"])) + ".")
+    if parsed.get("numerical_data"):
+        parts.append("Values shown: " + "; ".join(map(str, parsed["numerical_data"])) + ".")
+    return " ".join(parts)
+
+
 class SpatialGrounder:
     """Resolves provenance tags to physical coordinates stored in extracted_manifest.json."""
 
@@ -46,21 +62,32 @@ class SpatialGrounder:
         manifest_dir = os.path.dirname(manifest_path)
         self.asset_index = {}
 
+        section_to_modality = {"text": "text", "tables": "table", "images": "image"}
         for mod_type, assets in self.manifest.get("modalities", {}).items():
             for a in assets:
-                bbox = a.get("bbox", [0, 0, 0, 0])
-                if not bbox or len(bbox) != 4:
+                bbox = a.get("bbox")
+                has_location = bool(bbox) and len(bbox) == 4 and (bbox[2] - bbox[0]) > 0 and (bbox[3] - bbox[1]) > 0
+                if not has_location:
                     bbox = [0.0, 0.0, 0.0, 0.0]
 
                 raw_path = a.get("path") or a.get("image_path") or a.get("csv_path")
                 full_asset_path = self._resolve_asset_path(raw_path, manifest_dir)
 
+                modality = section_to_modality.get(mod_type) or (
+                    "table" if "tbl" in a["id"] else ("image" if "img" in a["id"] else "text")
+                )
+                # Figures are evidence through their caption plus, if available, a vision-model description
+                raw_content = a.get("markdown") or a.get("content") or a.get("caption", "")
+                if modality == "image" and a.get("parsed_vision"):
+                    raw_content = (a.get("caption", "") + "\n" + _verbalize_figure(a["parsed_vision"])).strip()
+
                 self.asset_index[a["id"]] = {
-                    "modality": "table" if "tbl" in a["id"] else ("image" if "img" in a["id"] else "text"),
+                    "modality": modality,
                     "page": a.get("page", 1),
                     "bbox": bbox,
+                    "has_location": has_location,
                     "file_path": full_asset_path,
-                    "raw_content": a.get("markdown") or a.get("content") or a.get("caption", ""),
+                    "raw_content": raw_content,
                     "caption": a.get("caption", "")
                 }
 
@@ -128,6 +155,7 @@ class SpatialGrounder:
                         "page": info["page"],
                         "bbox": b,
                         "bbox_area": round(area, 2),
+                        "has_location": info["has_location"],
                         "file_path": info["file_path"],
                         "raw_content": info["raw_content"],
                         "status": "GROUNDED"
@@ -139,6 +167,7 @@ class SpatialGrounder:
                         "page": None,
                         "bbox": [0, 0, 0, 0],
                         "bbox_area": 0.0,
+                        "has_location": False,
                         "file_path": None,
                         "raw_content": "",
                         "status": "UNGROUNDED_HALLUCINATION"
@@ -151,6 +180,7 @@ class SpatialGrounder:
                 "total_citations": 0,
                 "grounded_citations": 0,
                 "retrieval_precision": 0.0,
+                "located_citations": 0,
                 "modality_breakdown": {"table": 0, "image": 0, "text": 0}
             }
 
@@ -167,6 +197,8 @@ class SpatialGrounder:
             "total_citations": len(resolved_citations),
             "grounded_citations": len(grounded),
             "retrieval_precision": round(precision, 2),
+            # Grounded citations that also resolve to a page region (bbox); text, tables and figures
+            "located_citations": sum(1 for g in grounded if g.get("has_location")),
             "modality_breakdown": breakdown
         }
 
@@ -180,9 +212,6 @@ class SpatialGrounder:
         cited_modalities = sorted(list({c["modality"] for c in resolved_tags if c["status"] == "GROUNDED"}))
         cited_assets = [c["asset_id"] for c in resolved_tags if c["status"] == "GROUNDED"]
 
-        if not cited_modalities:
-            cited_modalities = ["text"]
-
         expected = (expected_source or "text").lower().strip()
         
         # Normalize composite labels like 'text-table' into atomic set {'text', 'table'}
@@ -195,11 +224,15 @@ class SpatialGrounder:
         expected_atoms = _split_modality_labels([expected])
         cited_atoms = _split_modality_labels(cited_modalities)
         
-        # Check if any cited modality matches expected source
+        # Lenient match: at least one expected modality cited.
+        # Strict coverage: every expected modality cited (e.g. both text and table for 'text-table').
+        # An answer without grounded citations matches nothing.
         if expected in ("multi", "multimodal", "any"):
             modality_match = len(cited_modalities) >= 1
+            modality_coverage = modality_match
         else:
             modality_match = bool(expected_atoms & cited_atoms)  # set intersection
+            modality_coverage = bool(cited_atoms) and expected_atoms <= cited_atoms
 
         # Asset-level matching if real physical assets are specified
         expected_assets = expected_assets or []
@@ -216,7 +249,10 @@ class SpatialGrounder:
                 for ea in physical_expected
             )
 
-        status = "CORRECT" if (modality_match and asset_match) else "MISMATCH"
+        if not cited_modalities:
+            status = "NO_CITATIONS"
+        else:
+            status = "CORRECT" if (modality_match and asset_match) else "MISMATCH"
         explanation = (
             f"Ground truth source: '{expected}'. LLM cited modalities: {cited_modalities} "
             f"({status}) | Cited Assets: {cited_assets}"
@@ -229,6 +265,7 @@ class SpatialGrounder:
             "expected_assets": expected_assets,
             "cited_assets": cited_assets,
             "modality_match": modality_match,
+            "modality_coverage": modality_coverage,
             "asset_match": asset_match,
             "status": status,
             "explanation": explanation

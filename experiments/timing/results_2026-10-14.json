@@ -1,0 +1,418 @@
+{
+ "config": {
+  "experiment": "timing_test",
+  "papers_per_dataset": 5,
+  "reasoner_mode": "routed",
+  "audit_mode": "agentic",
+  "judge_tool_budget": 0,
+  "see_evidence": true
+ },
+ "summary": {
+  "orkg": {
+   "per_paper": {
+    "questions": 6.0,
+    "seconds": 33.24,
+    "extraction_seconds": 5.76,
+    "system_usd": 0.0192,
+    "evaluation_usd": 0.0007
+   },
+   "projection": {
+    "66": {
+     "hours": 0.61,
+     "usd": 1.31
+    },
+    "150": {
+     "hours": 1.38,
+     "usd": 2.99
+    },
+    "300": {
+     "hours": 2.77,
+     "usd": 5.97
+    },
+    "768": {
+     "hours": 7.09,
+     "usd": 15.29
+    }
+   }
+  },
+  "docbench": {
+   "per_paper": {
+    "questions": 6.8,
+    "seconds": 61.6,
+    "extraction_seconds": 0.0,
+    "system_usd": 0.0255,
+    "evaluation_usd": 0.0144
+   },
+   "projection": {
+    "12": {
+     "hours": 0.21,
+     "usd": 0.48
+    },
+    "49": {
+     "hours": 0.84,
+     "usd": 1.95
+    }
+   }
+  },
+  "vectara": {
+   "per_paper": {
+    "questions": 9.8,
+    "seconds": 59.1,
+    "extraction_seconds": 0.0,
+    "system_usd": 0.0392,
+    "evaluation_usd": 0.0207
+   },
+   "projection": {
+    "20": {
+     "hours": 0.33,
+     "usd": 1.2
+    },
+    "50": {
+     "hours": 0.82,
+     "usd": 2.99
+    },
+    "100": {
+     "hours": 1.64,
+     "usd": 5.99
+    }
+   }
+  }
+ },
+ "papers": {
+  "orkg": [
+   {
+    "doc_id": "orkg_R583153",
+    "questions": 6,
+    "seconds": {
+     "extraction": 0.5,
+     "figure_descriptions": 8.0,
+     "pipeline_and_evaluation": 41.5,
+     "total": 50.0
+    },
+    "cost_nominal": {
+     "system": 0.027277,
+     "evaluation": 0
+    },
+    "cost_billed": 0.026371,
+    "by_stage": {
+     "Stage 1 Figure Verbalization": 0.013526,
+     "Stage 3 Batch Reasoning": 0.001966,
+     "Stage 3 Agentic Reasoning": 0.002481,
+     "Stage 4 Agentic Judge": 0.009304
+    }
+   },
+   {
+    "doc_id": "orkg_R598614",
+    "questions": 6,
+    "seconds": {
+     "extraction": 0.7,
+     "figure_descriptions": 3.5,
+     "pipeline_and_evaluation": 42.0,
+     "total": 46.1
+    },
+    "cost_nominal": {
+     "system": 0.014966,
+     "evaluation": 0.003461
+    },
+    "cost_billed": 0.016773,
+    "by_stage": {
+     "Stage 1 Figure Verbalization": 0.004131,
+     "Stage 3 Batch Reasoning": 0.001451,
+     "Stage 3 Agentic Reasoning": 0.001126,
+     "Stage 4 Agentic Judge": 0.008258,
+     "Stage 2 Visual Support": 0.002755,
+     "Stage 2 CMCI Adjudication": 0.000706
+    }
+   },
+   {
+    "doc_id": "orkg_R583912",
+    "questions": 6,
+    "seconds": {
+     "extraction": 0.2,
+     "figure_descriptions": 3.5,
+     "pipeline_and_evaluation": 18.6,
+     "total": 22.3
+    },
+    "cost_nominal": {
+     "system": 0.015769,
+     "evaluation": 0
+    },
+    "cost_billed": 0.015022,
+    "by_stage": {
+     "Stage 1 Figure Verbalization": 0.00546,
+     "Stage 3 Batch Reasoning": 0.001474,
+     "Stage 3 Agentic Reasoning": 0.001297,
+     "Stage 4 Agentic Judge": 0.007538
+    }
+   },
+   {
+    "doc_id": "orkg_R583147",
+    "questions": 6,
+    "seconds": {
+     "extraction": 0.5,
+     "figure_descriptions": 7.3,
+     "pipeline_and_evaluation": 20.6,
+     "total": 28.3
+    },
+    "cost_nominal": {
+     "system": 0.022015,
+     "evaluation": 0
+    },
+    "cost_billed": 0.019809,
+    "by_stage": {
+     "Stage 1 Figure Verbalization": 0.011833,
+     "Stage 3 Batch Reasoning": 0.001653,
+     "Stage 3 Agentic Reasoning": 0.002147,
+     "Stage 4 Agentic Judge": 0.006382
+    }
+   },
+   {
+    "doc_id": "orkg_R588508",
+    "questions": 6,
+    "seconds": {
+     "extraction": 0.5,
+     "figure_descriptions": 4.1,
+     "pipeline_and_evaluation": 14.9,
+     "total": 19.5
+    },
+    "cost_nominal": {
+     "system": 0.016085,
+     "evaluation": 0
+    },
+    "cost_billed": 0.013903,
+    "by_stage": {
+     "Stage 1 Figure Verbalization": 0.006312,
+     "Stage 3 Batch Reasoning": 0.001504,
+     "Stage 3 Agentic Reasoning": 0.002242,
+     "Stage 4 Agentic Judge": 0.006027
+    }
+   }
+  ],
+  "docbench": [
+   {
+    "doc_id": "docbench_45_N19-1308",
+    "questions": 9,
+    "seconds": {
+     "extraction": 0.0,
+     "figure_descriptions": 0.0,
+     "pipeline_and_evaluation": 75.7,
+     "total": 75.7
+    },
+    "cost_nominal": {
+     "system": 0.038923,
+     "evaluation": 0.024405
+    },
+    "cost_billed": 0.050976,
+    "by_stage": {
+     "Stage 3 Batch Reasoning": 0.001503,
+     "Stage 3 Agentic Reasoning": 0.005735,
+     "Stage 3 Visual Look": 0.00188,
+     "Stage 4 Agentic Judge": 0.029805,
+     "Stage 2 Visual Support": 0.007788,
+     "Stage 2 CMCI Adjudication": 0.003019,
+     "Stage 2 Answer Judge": 0.013598
+    }
+   },
+   {
+    "doc_id": "docbench_8_P19-1416",
+    "questions": 6,
+    "seconds": {
+     "extraction": 0.0,
+     "figure_descriptions": 0.0,
+     "pipeline_and_evaluation": 23.1,
+     "total": 23.1
+    },
+    "cost_nominal": {
+     "system": 0.011953,
+     "evaluation": 0.011276
+    },
+    "cost_billed": 0.020456,
+    "by_stage": {
+     "Stage 3 Batch Reasoning": 0.001208,
+     "Stage 3 Agentic Reasoning": 0.00059,
+     "Stage 4 Agentic Judge": 0.010155,
+     "Stage 2 Visual Support": 0.001508,
+     "Stage 2 Answer Judge": 0.008858,
+     "Stage 2 CMCI Adjudication": 0.00091
+    }
+   },
+   {
+    "doc_id": "docbench_46_2020.findings-emnlp.139",
+    "questions": 7,
+    "seconds": {
+     "extraction": 0.0,
+     "figure_descriptions": 0.0,
+     "pipeline_and_evaluation": 47.8,
+     "total": 47.9
+    },
+    "cost_nominal": {
+     "system": 0.029462,
+     "evaluation": 0.015413
+    },
+    "cost_billed": 0.031762,
+    "by_stage": {
+     "Stage 3 Batch Reasoning": 0.001425,
+     "Stage 3 Agentic Reasoning": 0.00144,
+     "Stage 4 Agentic Judge": 0.026597,
+     "Stage 2 Answer Judge": 0.01001,
+     "Stage 2 Visual Support": 0.00302,
+     "Stage 2 CMCI Adjudication": 0.002383
+    }
+   },
+   {
+    "doc_id": "docbench_4_W18-5713",
+    "questions": 8,
+    "seconds": {
+     "extraction": 0.0,
+     "figure_descriptions": 0.0,
+     "pipeline_and_evaluation": 133.5,
+     "total": 133.5
+    },
+    "cost_nominal": {
+     "system": 0.032356,
+     "evaluation": 0.013743
+    },
+    "cost_billed": 0.030741,
+    "by_stage": {
+     "Stage 3 Batch Reasoning": 0.001277,
+     "Stage 3 Agentic Reasoning": 0.00171,
+     "Stage 4 Agentic Judge": 0.029369,
+     "Stage 2 Answer Judge": 0.011713,
+     "Stage 2 Visual Support": 0.00203
+    }
+   },
+   {
+    "doc_id": "docbench_28_P19-1561",
+    "questions": 4,
+    "seconds": {
+     "extraction": 0.0,
+     "figure_descriptions": 0.0,
+     "pipeline_and_evaluation": 27.8,
+     "total": 27.8
+    },
+    "cost_nominal": {
+     "system": 0.014604,
+     "evaluation": 0.007249
+    },
+    "cost_billed": 0.018124,
+    "by_stage": {
+     "Stage 3 Batch Reasoning": 0.001638,
+     "Stage 3 Agentic Reasoning": 0.002047,
+     "Stage 4 Agentic Judge": 0.010919,
+     "Stage 2 CMCI Adjudication": 0.001371,
+     "Stage 2 Answer Judge": 0.005878
+    }
+   }
+  ],
+  "vectara": [
+   {
+    "doc_id": "2409.13333v2",
+    "questions": 10,
+    "seconds": {
+     "extraction": 0.0,
+     "figure_descriptions": 0.0,
+     "pipeline_and_evaluation": 68.8,
+     "total": 68.8
+    },
+    "cost_nominal": {
+     "system": 0.047007,
+     "evaluation": 0.013816
+    },
+    "cost_billed": 0.044061,
+    "by_stage": {
+     "Stage 3 Batch Reasoning": 0.003411,
+     "Stage 4 Agentic Judge": 0.040964,
+     "Stage 3 Agentic Reasoning": 0.002632,
+     "Stage 2 Visual Support": 0.002535,
+     "Stage 2 CMCI Adjudication": 0.011281
+    }
+   },
+   {
+    "doc_id": "2412.10243v3",
+    "questions": 10,
+    "seconds": {
+     "extraction": 0.0,
+     "figure_descriptions": 0.0,
+     "pipeline_and_evaluation": 66.9,
+     "total": 66.9
+    },
+    "cost_nominal": {
+     "system": 0.029822,
+     "evaluation": 0.024579
+    },
+    "cost_billed": 0.054402,
+    "by_stage": {
+     "Stage 3 Batch Reasoning": 0.002184,
+     "Stage 4 Agentic Judge": 0.027638,
+     "Stage 2 Visual Support": 0.016082,
+     "Stage 2 CMCI Adjudication": 0.008497
+    }
+   },
+   {
+    "doc_id": "2410.11712v2",
+    "questions": 10,
+    "seconds": {
+     "extraction": 0.0,
+     "figure_descriptions": 0.0,
+     "pipeline_and_evaluation": 72.6,
+     "total": 72.6
+    },
+    "cost_nominal": {
+     "system": 0.068848,
+     "evaluation": 0.03426
+    },
+    "cost_billed": 0.078654,
+    "by_stage": {
+     "Stage 3 Batch Reasoning": 0.003401,
+     "Stage 4 Agentic Judge": 0.063569,
+     "Stage 3 Agentic Reasoning": 0.001878,
+     "Stage 2 Visual Support": 0.03426
+    }
+   },
+   {
+    "doc_id": "2412.20245v4",
+    "questions": 10,
+    "seconds": {
+     "extraction": 0.0,
+     "figure_descriptions": 0.0,
+     "pipeline_and_evaluation": 49.6,
+     "total": 49.6
+    },
+    "cost_nominal": {
+     "system": 0.026201,
+     "evaluation": 0.021775
+    },
+    "cost_billed": 0.047976,
+    "by_stage": {
+     "Stage 3 Batch Reasoning": 0.002045,
+     "Stage 3 Agentic Reasoning": 0.00052,
+     "Stage 4 Agentic Judge": 0.023636,
+     "Stage 2 Visual Support": 0.017588,
+     "Stage 2 CMCI Adjudication": 0.004187
+    }
+   },
+   {
+    "doc_id": "2411.11853v3",
+    "questions": 9,
+    "seconds": {
+     "extraction": 0.0,
+     "figure_descriptions": 0.0,
+     "pipeline_and_evaluation": 37.5,
+     "total": 37.6
+    },
+    "cost_nominal": {
+     "system": 0.024145,
+     "evaluation": 0.008953
+    },
+    "cost_billed": 0.033097,
+    "by_stage": {
+     "Stage 3 Batch Reasoning": 0.004713,
+     "Stage 3 Agentic Reasoning": 0.001516,
+     "Stage 3 Visual Look": 0.000303,
+     "Stage 4 Agentic Judge": 0.017613,
+     "Stage 2 Visual Support": 0.008953
+    }
+   }
+  ]
+ }
+}

@@ -222,15 +222,17 @@ avg_mod = sum(s.get("modality_verification", {}).get("accuracy_rate", 0) for s i
 avg_align = sum(s.get("reference_free_evaluation", {}).get("avg_evidence_alignment", 0) for s in all_summaries) / total
 avg_faith = sum(s.get("reference_free_evaluation", {}).get("avg_faithfulness", 0) for s in all_summaries) / total
 avg_cit_f1 = sum(s.get("reference_free_evaluation", {}).get("avg_citation_f1", 0) for s in all_summaries) / total
-avg_cmci = sum(s.get("reference_free_evaluation", {}).get("avg_cmci", 0) for s in all_summaries) / total
+_cmci_vals = [s.get("reference_free_evaluation", {}).get("avg_cmci") for s in all_summaries]
+_cmci_vals = [v for v in _cmci_vals if v is not None]
+avg_cmci = sum(_cmci_vals) / len(_cmci_vals) if _cmci_vals else None
 
 k1, k2, k3, k4, k5, k6 = st.columns(6)
-k1.metric("Avg Retrieval Precision", f"{avg_prec:.1f}%")
+k1.metric("Avg Citation Validity", f"{avg_prec:.1f}%")
 k2.metric("Avg Modality Accuracy", f"{avg_mod:.1f}%")
 k3.metric("Evidence Alignment", f"{avg_align:.1f}%")
 k4.metric("NLI Faithfulness", f"{avg_faith:.1f}%")
 k5.metric("Citation F1", f"{avg_cit_f1:.1f}%")
-k6.metric("CMCI (Conflict)", f"{avg_cmci:.1f}%", help="Cross-Modal Conflict Index (lower is better)")
+k6.metric("CMCI (Conflict)", "N/A" if avg_cmci is None else f"{avg_cmci:.1f}%", help="Cross-Modal Conflict Index v2 (lower is better). Averaged only over queries citing two or more comparable modalities.")
 
 st.markdown("---")
 
@@ -258,12 +260,12 @@ for s in filtered:
     rows.append({
         "Document ID": s.get("doc_id", "Unknown"),
         "Mode": s.get("mode", "N/A"),
-        "Retrieval Precision": f"{sp.get('retrieval_precision', 0):.1f}%",
+        "Citation Validity": f"{sp.get('retrieval_precision', 0):.1f}%",
         "Modality Accuracy": f"{mv.get('accuracy_rate', 0):.1f}%",
         "Evidence Alignment": f"{rf.get('avg_evidence_alignment', 0):.1f}%",
         "Faithfulness": f"{rf.get('avg_faithfulness', 0):.1f}%",
         "Citation F1": f"{rf.get('avg_citation_f1', 0):.1f}%",
-        "CMCI": f"{rf.get('avg_cmci', 0):.1f}%",
+        "CMCI": "N/A" if rf.get("avg_cmci") is None else f"{rf['avg_cmci']:.1f}%",
         "Grounded Citations": f"{sp.get('grounded_citations', 0)} / {sp.get('total_citations', 0)}"
     })
 

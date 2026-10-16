@@ -1,3 +1,4 @@
+import argparse
 import os
 import glob
 import json
@@ -11,6 +12,7 @@ from src.utils.cost_tracker import tracker
 from src.utils.logging_config import setup_logging
 
 from src.datasets.vectara_adapter import VectaraAdapter
+from src.pipeline_core import ensure_manifest, resolve_doc_queries, run_document, DEFAULT_UNIVERSAL_QUERIES
 
 logger = setup_logging()
 
@@ -45,6 +47,15 @@ def load_queries(
                     queries.update(v_data)
         except Exception as e:
             print(f"⚠️ Error reading {vectara_query_file}: {e}")
+
+    # 2b. Dataset question banks produced by adapters (e.g. ORKG EMPIRE), {doc_id: [query, ...]}
+    for bank_file in ("data/benchmark_queries_orkg.json", "data/benchmark_queries_docbench.json"):
+        if os.path.exists(bank_file):
+            try:
+                with open(bank_file, "r", encoding="utf-8") as f:
+                    queries.update(json.load(f))
+            except Exception as e:
+                print(f"Error reading {bank_file}: {e}")
 
     # 3. Load user-specified custom queries file if provided
     if custom_query_file and os.path.exists(custom_query_file):
@@ -103,9 +114,24 @@ def load_queries(
         if "_universal_queries" not in queries:
             queries["_universal_queries"] = []
         queries["_universal_queries"].extend(c_queries)
+        # also kept apart, so they can be asked on papers that have benchmark questions (--custom-mode)
+        queries.setdefault("_custom_queries", []).extend(c_queries)
         print(f"✅ Injected {len(c_queries)} ad-hoc CLI queries")
 
     return queries
+
+from src.pipeline_core import (DEFAULT_AUDIT_MODE, DEFAULT_JUDGE_TOOL_BUDGET,  # noqa: E402
+                                DEFAULT_REASONER_MODE, DEFAULT_SEE_EVIDENCE, DEFAULT_VERBALIZE_FIGURES)
+
+
+def _pct(v, width):
+    """'93.5%' padded, or 'n/a' when the value is undefined."""
+    return f"{v:<{width}.1f}%" if v is not None else f"{'n/a':<{width + 1}}"
+
+
+def _rc_name(shard_tag):
+    return f"run_config_{shard_tag}.json" if shard_tag else "run_config.json"
+
 
 def run_benchmark(
     corpus_dir: str = "data/raw_inputs",
@@ -113,7 +139,17 @@ def run_benchmark(
     vectara_sample: int = 0,
     target_docs: list = None,
     custom_query_file: str = None,
-    custom_queries_list: list = None
+    custom_queries_list: list = None,
+    audit_mode: str = DEFAULT_AUDIT_MODE,
+    verbalize_figures: bool = False,
+    include_universal: bool = False,
+    reasoner_mode: str = DEFAULT_REASONER_MODE,
+    reasoner_tool_budget: int = 4,
+    judge_tool_budget: int = DEFAULT_JUDGE_TOOL_BUDGET,
+    see_evidence: bool = DEFAULT_SEE_EVIDENCE,
+    run_id: str = None,
+    shard: str = None,
+    custom_mode: str = "only",
 ):
     # If dynamic Vectara count requested, download papers and export queries automatically
     if vectara_sample > 0:
@@ -158,12 +194,23 @@ def run_benchmark(
         print(f"❌ No test files found in '{corpus_dir}'. Place your benchmark files there.")
         return
 
-    reasoning_agent = ReasoningAgent()
-    auditor = ConsistencyAuditor()
+    from src.pipeline_core import build_auditor, build_reasoner
+    reasoning_agent = build_reasoner(reasoner_mode, tool_budget=reasoner_tool_budget, see_evidence=see_evidence)
+    # the one-shot auditor also serves as a placeholder for audit_mode='none' (its model name is logged)
+    auditor = build_auditor(audit_mode if audit_mode != "none" else "llm", tool_budget=judge_tool_budget,
+                            see_evidence=see_evidence)
     extractor = ModalityExtractorEngine()
 
+    # Parallel runs (run_parallel.py): each process takes every K-th paper ("I/K") and all
+    # processes write into the same run folder (shared --run-id)
+    shard_tag = None
+    if shard:
+        i, k = (int(x) for x in shard.split("/"))
+        files_to_test = sorted(files_to_test)[i - 1::k]
+        shard_tag = f"shard{i}of{k}"
+
     # Create timestamped run folder structure with explicit prefixes
-    run_timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+    run_timestamp = run_id or datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
     run_start_time = time.time()
     run_start_iso = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     run_exceptions = []
@@ -179,24 +226,26 @@ def run_benchmark(
         "reasoning_model": reasoning_agent.model_name,
         "auditor_model": auditor.model_name,
         "max_retries": max_retries,
+        "audit_mode": audit_mode,
+        "reasoner_mode": reasoner_mode,
+        "reasoner_tool_budget": reasoner_tool_budget if reasoner_mode in ("agentic", "hybrid", "routed") else None,
+        "judge_tool_budget": judge_tool_budget if audit_mode == "agentic" else None,
+        "shard": shard,
+        "verbalize_figures": verbalize_figures,
+        "see_evidence": see_evidence,
+        "repeat": int(os.getenv("RUN_SEED", "0") or 0),
+        "include_universal_with_benchmark": include_universal,
         "total_files": len(files_to_test),
         "query_source": "CLI Benchmark Execution",
         "exceptions": run_exceptions
     }
-    with open(os.path.join(stage2_eval_dir, "run_config.json"), "w", encoding="utf-8") as f_rc:
+    with open(os.path.join(stage2_eval_dir, _rc_name(shard_tag)), "w", encoding="utf-8") as f_rc:
         json.dump(run_config_data, f_rc, indent=2)
 
     stage2_evaluator = Stage2Evaluator(base_report_dir=stage2_eval_dir)
 
     query_bank = load_queries(custom_query_file=custom_query_file, custom_queries_list=custom_queries_list)
-    universal_queries = query_bank.get("_universal_queries", [
-        {"query_id": "q1_methodology_models", "question": "What primary methodology, model architecture, or baseline systems are evaluated in the document, and what empirical advantages are claimed?"},
-        {"query_id": "q2_quantitative_metrics", "question": "What key empirical metrics, numerical values, and standard deviations are reported across the tables or text? Retain exact numerical values."},
-        {"query_id": "q3_visual_trends", "question": "What workflows, visual trends, or pipeline architectures are depicted across the figures?"},
-        {"query_id": "q4_multimodal_crosscheck", "question": "Identify any numbers, metrics, or claims that are stated in the narrative text and also appear in the tables or figures. Do they match exactly, or are there scoping differences?"},
-        {"query_id": "q5_experimental_setup", "question": "What specific datasets, sample sizes, benchmark splits, or hardware configurations are used to generate the reported results?"},
-        {"query_id": "q6_limitations_ablations", "question": "What failure cases, ablation studies, or structural limitations are acknowledged regarding the presented approach or data?"}
-    ])
+    universal_queries = query_bank.get("_universal_queries") or DEFAULT_UNIVERSAL_QUERIES
 
     print("\n" + "=" * 135)
     print(f"       STARTING BATCH MULTI-QUERY BENCHMARK EVALUATION ({len(files_to_test)} DOCUMENTS FOUND)")
@@ -207,129 +256,81 @@ def run_benchmark(
 
     corpus_results = []
     benchmark_start_time = time.time()
+    from src.utils import cost_ledger
+    openrouter_before = cost_ledger.openrouter_usage() if not shard else None
 
     for idx, file_path in enumerate(files_to_test, 1):
         filename = os.path.basename(file_path)
-        base_doc_id = filename.replace('.pdf', '').replace('.PDF', '').replace('.docx', '').replace('.DOCX', '')
         print(f"[{idx}/{len(files_to_test)}] Processing: {filename}")
-        
         doc_start_time = time.time()
         tracker.reset()
 
-        manifest_path = os.path.join("data/extracted_modalities", base_doc_id, "extracted_manifest.json")
-        
-        if os.path.exists(manifest_path):
-            print(f"  ⚡ Manifest already exists at {manifest_path}. Reusing cached extraction.")
-            try:
-                with open(manifest_path, "r", encoding="utf-8") as f:
-                    manifest = json.load(f)
-                doc_id = manifest.get("doc_id", base_doc_id)
-            except Exception as e:
-                print(f"  ⚠️ Error loading cached manifest: {e}. Re-running extraction...")
-                manifest = None
-        else:
-            manifest = None
-
-        if manifest is None:
-            try:
-                print(f"  ⚙️ Running Stage 1 Modality Extraction for {filename}...")
-                manifest = extractor.process_file(file_path)
-                manifest["doc_id"] = base_doc_id
-                doc_id = base_doc_id
-                
-                os.makedirs(os.path.join("data/extracted_modalities", doc_id), exist_ok=True)
-                manifest_path = os.path.join("data/extracted_modalities", doc_id, "extracted_manifest.json")
-                with open(manifest_path, "w", encoding="utf-8") as f:
-                    json.dump(manifest, f, indent=2)
-            except Exception as e:
-                print(f"  ❌ Stage 1 Extraction Failed for {filename}: {e}\n")
-                corpus_results.append({
-                    "doc_id": filename,
-                    "queries": 0,
-                    "text_blocks": 0,
-                    "tables": 0,
-                    "images": 0,
-                    "status": "STAGE_1_FAIL",
-                    "attempts": 0,
-                    "tokens": 0,
-                    "cost_usd": 0.0,
-                    "precision": 0.0,
-                    "modality_acc": 0.0,
-                    "time_sec": round(time.time() - doc_start_time, 2)
-                })
-                continue
+        try:
+            doc_id, manifest_path = ensure_manifest(file_path, extractor=extractor, verbalize_figures=verbalize_figures)
+            with open(manifest_path, "r", encoding="utf-8") as f:
+                manifest = json.load(f)
+        except Exception as e:
+            print(f"  ❌ Stage 1 Extraction Failed for {filename}: {e}\n")
+            run_exceptions.append({"doc_id": filename, "stage": "Stage 1 Extraction", "error": str(e)})
+            corpus_results.append({
+                "doc_id": filename, "queries": 0, "text_blocks": 0, "tables": 0, "images": 0,
+                "status": "STAGE_1_FAIL", "attempts": 0, "tokens": 0, "cost_usd": 0.0,
+                "precision": 0.0, "modality_acc": 0.0, "time_sec": round(time.time() - doc_start_time, 2)
+            })
+            continue
 
         n_txt = len(manifest["modalities"].get("text", []))
         n_tbl = len(manifest["modalities"].get("tables", []))
         n_img = len(manifest["modalities"].get("images", []))
 
-        doc_queries = query_bank.get(doc_id, universal_queries)
-        print(f"  🔍 Evaluating {len(doc_queries)} queries in consolidated batch mode...")
+        doc_queries = resolve_doc_queries(doc_id, query_bank, universal_queries, include_universal_with_benchmark=include_universal)
+        # Your own questions (--custom-queries) on every selected paper, as in the UI:
+        # 'only' = instead of the paper's benchmark questions, 'add' = in addition to them
+        custom = query_bank.get("_custom_queries") or []
+        if custom and custom_mode == "only":
+            doc_queries = list(custom)
+        elif custom and custom_mode == "add":
+            have = {q.get("query_id") for q in doc_queries}
+            doc_queries = list(doc_queries) + [q for q in custom if q.get("query_id") not in have]
+        print(f"  🔍 Evaluating {len(doc_queries)} queries in consolidated batch mode (audit={audit_mode})...")
 
-        feedback = None
-        final_status = "FAIL"
-        attempts_used = 0
-        stage2_summary = None
-
-        for attempt in range(1, max_retries + 1):
-            attempts_used = attempt
-            try:
-                print(f"  └─ Attempt {attempt}: Running Batch Reasoning (Stage 3)...")
-                candidate = reasoning_agent.run_multi_query(doc_queries, manifest_path, feedback=feedback)
-
-                print(f"  └─ Attempt {attempt}: Running Consistency Audit (Stage 4)...")
-                audit = auditor.audit_batch(candidate, manifest_path)
-                
-                status = audit.get("overall_status", "FAIL")
-                if status == "PASS":
-                    final_status = "PASS"
-                    print(f"  └─ Attempt {attempt}: Batch Audit PASSED ✅")
-
-                    print(f"  └─ Running Stage 2 Grounding & Evaluation...")
-                    stage2_summary = stage2_evaluator.evaluate_document(
-                        doc_id=doc_id,
-                        batch_responses=candidate.get("batch_responses", []),
-                        query_metadata=doc_queries,
-                        manifest_path=manifest_path,
-                        audit_results=audit,
-                        models_used={"reasoning_model": reasoning_agent.model_name, "auditor_model": auditor.model_name}
-                    )
-                    prec = stage2_summary['spatial_localization']['retrieval_precision']
-                    mod_acc = stage2_summary['modality_verification']['accuracy_rate']
-                    align = stage2_summary['reference_free_evaluation']['avg_evidence_alignment']
-                    print(f"  └─ Stage 2 Complete | Precision: {prec}% | Modality Acc: {mod_acc}% | Evidence Align: {align}% ✅")
-                    break
-                else:
-                    contradictions = audit.get("contradictions_found", [])
-                    feedback_msg = str(audit.get("feedback_for_agent", "Check evidence."))[:75]
-                    print(f"  └─ Attempt {attempt}: Batch Audit FAILED ⚠️ | Contradictions: {len(contradictions)} | Feedback: {feedback_msg}...")
-                    feedback = audit
-
-            except Exception as e:
-                print(f"  └─ Attempt {attempt} Error: {e}")
-                final_status = "ERROR"
-                break
-
-        # If audit did not pass within max_retries, still run Stage 2 evaluation to generate trace
-        if stage2_summary is None and 'candidate' in locals() and candidate and candidate.get("batch_responses"):
-            print("  └─ Generating Stage 2 Diagnostic Trace for unverified candidate...")
-            try:
-                stage2_summary = stage2_evaluator.evaluate_document(
-                    doc_id=doc_id,
-                    batch_responses=candidate.get("batch_responses", []),
-                    query_metadata=doc_queries,
-                    manifest_path=manifest_path,
-                    audit_results=locals().get("audit"),
-                    models_used={"reasoning_model": reasoning_agent.model_name, "auditor_model": auditor.model_name}
-                )
-            except Exception as e:
-                print(f"  ⚠️ Stage 2 Diagnostic Trace generation failed: {e}")
+        from src.utils.llm_client import FatalAPIError
+        try:
+            run = run_document(
+                doc_id=doc_id,
+                manifest_path=manifest_path,
+                queries=doc_queries,
+                reasoning_agent=reasoning_agent,
+                evaluator=stage2_evaluator,
+                auditor=auditor,
+                audit_mode=audit_mode,
+                max_retries=max_retries,
+                models_used={"reasoning_model": reasoning_agent.model_name,
+                             "auditor_model": auditor.model_name if audit_mode != "none" else None},
+            )
+        except FatalAPIError as e:
+            # No further API call can succeed: stop instead of writing a misleading report (F60)
+            print(f"\n  STOPPED at {doc_id}: {e}\n  Fix the API key / spending limit and re-run; finished papers are cached.")
+            run_config_data.update({"stopped": str(e)[:300], "stopped_at_doc": doc_id})
+            if not shard:
+                cost_ledger.record_run(stage2_eval_dir, "pipeline_cli", run_config_data, time.time() - benchmark_start_time,
+                                       openrouter_before, status="stopped", note=str(e)[:200])
+            with open(os.path.join(stage2_eval_dir, _rc_name(shard_tag)), "w", encoding="utf-8") as f_rc:
+                json.dump(run_config_data, f_rc, indent=2)
+            raise SystemExit(2)
+        stage2_summary = run.summary
+        final_status = run.status
+        if run.error:
+            run_exceptions.append({"doc_id": doc_id, "stage": "Pipeline", "error": run.error})
 
         summary = tracker.get_summary()
         doc_duration = round(time.time() - doc_start_time, 2)
 
         retrieval_prec = stage2_summary['spatial_localization']['retrieval_precision'] if stage2_summary else 0.0
         modality_acc = stage2_summary['modality_verification']['accuracy_rate'] if stage2_summary else 0.0
+        if stage2_summary and not stage2_summary['spatial_localization'].get('total_citations'):
+            # Nothing cited (e.g. every answer "not found"): precision is undefined, not 0 (F56)
+            retrieval_prec = modality_acc = None
 
         corpus_results.append({
             "doc_id": doc_id,
@@ -338,31 +339,33 @@ def run_benchmark(
             "tables": n_tbl,
             "images": n_img,
             "status": final_status,
-            "attempts": attempts_used,
+            "attempts": run.attempts,
             "tokens": summary["total_tokens"],
             "cost_usd": summary["total_cost_usd"],
             "precision": retrieval_prec,
             "modality_acc": modality_acc,
             "time_sec": doc_duration
         })
-        print(f"  Completed in {doc_duration}s | Tokens: {summary['total_tokens']:,} | Cost: ${summary['total_cost_usd']:.5f}\n")
+        print(f"  Completed in {doc_duration}s | Status: {final_status} | Tokens: {summary['total_tokens']:,} | Cost: ${summary['total_cost_usd']:.5f}\n")
 
         # Record into run_history.jsonl for trend tracking
         try:
             os.makedirs("reports", exist_ok=True)
+            rf = stage2_summary.get("reference_free_evaluation", {}) if stage2_summary else {}
             history_record = {
                 "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
                 "run_id": run_timestamp,
                 "doc_id": doc_id,
                 "reasoner_model": reasoning_agent.model_name,
-                "auditor_model": auditor.model_name,
+                "auditor_model": auditor.model_name if audit_mode != "none" else None,
+                "audit_mode": audit_mode,
                 "queries_count": len(doc_queries),
                 "spatial_precision": retrieval_prec,
                 "modality_acc": modality_acc,
-                "evidence_alignment": stage2_summary.get("reference_free_evaluation", {}).get("avg_evidence_alignment", 0.0) if stage2_summary else 0.0,
-                "nli_faithfulness": stage2_summary.get("reference_free_evaluation", {}).get("avg_faithfulness", 0.0) if stage2_summary else 0.0,
-                "citation_f1": stage2_summary.get("reference_free_evaluation", {}).get("avg_citation_f1", 0.0) if stage2_summary else 0.0,
-                "cmci": stage2_summary.get("reference_free_evaluation", {}).get("avg_cmci", 0.0) if stage2_summary else 0.0,
+                "evidence_alignment": rf.get("avg_evidence_alignment", 0.0),
+                "nli_faithfulness": rf.get("avg_faithfulness", 0.0),
+                "citation_f1": rf.get("avg_citation_f1", 0.0),
+                "cmci": rf.get("avg_cmci"),
                 "status": final_status,
                 "tokens": summary["total_tokens"],
                 "cost_usd": summary["total_cost_usd"]
@@ -387,11 +390,13 @@ def run_benchmark(
     total_cost_all = 0.0
     passed_count = 0
     avg_prec_sum = 0.0
+    n_prec = 0
 
     for res in corpus_results:
         total_tokens_all += res["tokens"]
         total_cost_all += res["cost_usd"]
-        avg_prec_sum += res["precision"]
+        avg_prec_sum += res["precision"] or 0.0
+        n_prec += res["precision"] is not None
         if res["status"] == "PASS":
             passed_count += 1
 
@@ -402,8 +407,8 @@ def run_benchmark(
             f"{res['tables']:<4} | "
             f"{res['images']:<4} | "
             f"{res['status']:<6} | "
-            f"{res['precision']:<9.1f}% | "
-            f"{res['modality_acc']:<7.1f}% | "
+            f"{_pct(res['precision'], 9)} | "
+            f"{_pct(res['modality_acc'], 7)} | "
             f"{res['tokens']:<9,d} | "
             f"${res['cost_usd']:<8.5f} | "
             f"{res['time_sec']:<7}"
@@ -412,9 +417,12 @@ def run_benchmark(
 
     print("-" * 135)
     pass_percentage = (passed_count / len(corpus_results)) * 100 if corpus_results else 0.0
-    avg_precision = (avg_prec_sum / len(corpus_results)) if corpus_results else 0.0
-    print(f"Summary: Pass Rate: {passed_count}/{len(corpus_results)} ({pass_percentage:.1f}%) | "
-          f"Avg Spatial Precision: {avg_precision:.1f}% | "
+    avg_precision = (avg_prec_sum / n_prec) if n_prec else None
+    # Without a judge nothing can pass: the pass rate is not applicable (roadmap 1.29)
+    pass_text = ("n/a (no judge)" if audit_mode == "none"
+                 else f"{passed_count}/{len(corpus_results)} ({pass_percentage:.1f}%)")
+    print(f"Summary: Pass Rate: {pass_text} | "
+          f"Avg Citation Validity: {_pct(avg_precision, 0).strip()} | "
           f"Total Tokens: {total_tokens_all:,} | "
           f"Total Cost: ${total_cost_all:.5f} | "
           f"Total Wall Time: {total_benchmark_time}s")
@@ -436,12 +444,15 @@ def run_benchmark(
     })
 
     try:
-        with open(os.path.join(stage2_eval_dir, "run_config.json"), "w", encoding="utf-8") as f_rc:
+        with open(os.path.join(stage2_eval_dir, _rc_name(shard_tag)), "w", encoding="utf-8") as f_rc:
             json.dump(run_config_data, f_rc, indent=2)
-        with open(os.path.join(master_report_dir, "run_config.json"), "w", encoding="utf-8") as f_mc:
+        with open(os.path.join(master_report_dir, _rc_name(shard_tag)), "w", encoding="utf-8") as f_mc:
             json.dump(run_config_data, f_mc, indent=2)
     except Exception:
         pass
+    if not shard:
+        cost_ledger.record_run(stage2_eval_dir, "pipeline_cli", run_config_data, time.time() - benchmark_start_time,
+                               openrouter_before)
 
     # Automatically trigger master dashboard generation into the timestamped Master Reports folder
     try:
@@ -471,7 +482,33 @@ if __name__ == "__main__":
     parser.add_argument("--max-retries", type=int, default=2, help="Max Stage 4 audit retries per paper")
     parser.add_argument("--queries-file", type=str, default=None, help="Path to custom query file (.json, .csv, or .txt) to evaluate")
     parser.add_argument("--custom-queries", nargs="+", default=None, help="One or more custom question strings to run directly")
+    parser.add_argument("--custom-mode", choices=["only", "add"], default="only",
+                        help="With --custom-queries: 'only' asks just your questions on every selected paper (UI: Custom Queries Only), "
+                             "'add' asks them in addition to the paper's benchmark questions (UI: Combine with Benchmark)")
+    parser.add_argument("--audit", choices=["llm", "agentic", "none"], default=DEFAULT_AUDIT_MODE,
+                        help="Stage 4 judge: 'llm' one-shot batch judge (B0), 'agentic' per-answer judge with tools, 'none' no judge (ablation)")
+    parser.add_argument("--verbalize-figures", action=argparse.BooleanOptionalAction, default=DEFAULT_VERBALIZE_FIGURES,
+                        help="Describe figures with the vision model before reasoning (cached, once per figure). Default on (as in the UI); --no-verbalize-figures to switch off")
+    parser.add_argument("--include-universal", action="store_true", help="Also ask the 6 universal questions on documents that have benchmark questions")
+    parser.add_argument("--reasoner", choices=["batch", "agentic", "hybrid", "routed"], default=DEFAULT_REASONER_MODE,
+                        help="Stage 3: 'batch' all questions in one prompt (B0..D1), 'agentic' one question at a time "
+                             "with tools, 'hybrid' batch first and the tool-using agent for 'not found' answers and judge retries, "
+                             "'routed' document-level and figure questions to the agent, the rest batch")
+    parser.add_argument("--reasoner-tool-budget", type=int, default=4, help="Max tool calls per question (agentic reasoner)")
+    parser.add_argument("--run-id", default=None, help="Use this run ID (folder name) instead of the current time (parallel runs)")
+    parser.add_argument("--shard", default=None, help="'I/K': process only every K-th paper starting at the I-th (parallel runs)")
+    parser.add_argument("--judge-tool-budget", type=int, default=DEFAULT_JUDGE_TOOL_BUDGET,
+                        help="Max search/get calls per answer for the agentic judge (4 = validated v1; 0 = exact checks only, ~65%% cheaper)")
+    parser.add_argument("--see-evidence", action=argparse.BooleanOptionalAction, default=DEFAULT_SEE_EVIDENCE,
+                        help="Agents SEE figures and tables as images: the answering agent may look at a figure, table or "
+                             "page (view_evidence / view_page), the judge gets the images of the figures/tables an answer "
+                             "cites. Default on; --no-see-evidence = text only (as before Oct 13)")
+    parser.add_argument("--repeat", type=int, default=0,
+                        help="Repeat number for repeated runs (E7): 1, 2, ... ask the answering and judging models again "
+                             "(own cache per repeat); extraction and evaluation stay shared. 0 = normal run")
     args = parser.parse_args()
+    if args.repeat:
+        os.environ["RUN_SEED"] = str(args.repeat)   # inherited by every component (and shard processes)
 
     run_benchmark(
         corpus_dir=args.corpus_dir,
@@ -479,5 +516,15 @@ if __name__ == "__main__":
         vectara_sample=args.vectara_sample,
         target_docs=args.doc_ids,
         custom_query_file=args.queries_file,
-        custom_queries_list=args.custom_queries
+        custom_queries_list=args.custom_queries,
+        audit_mode=args.audit,
+        verbalize_figures=args.verbalize_figures,
+        include_universal=args.include_universal,
+        reasoner_mode=args.reasoner,
+        reasoner_tool_budget=args.reasoner_tool_budget,
+        judge_tool_budget=args.judge_tool_budget,
+        see_evidence=args.see_evidence,
+        run_id=args.run_id,
+        shard=args.shard,
+        custom_mode=args.custom_mode,
     )

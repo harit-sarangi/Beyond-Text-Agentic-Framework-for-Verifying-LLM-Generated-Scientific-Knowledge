@@ -1,0 +1,181 @@
+{
+  "description": "Controlled validation set for CMCI. Each case: an answer plus cited evidence from two or more modalities, with a hand-assigned label. label='conflict' means at least two modalities disagree about a claim in the answer; 'no_conflict' covers agreement, paraphrase and unrelated evidence. Extend towards ~50 cases; keep categories balanced.",
+  "cases": [
+    {
+      "id": "agree_num_tt_1", "category": "agree_same_wording", "label": "no_conflict",
+      "answer": "Our model reaches 91.2% accuracy on SQuAD.",
+      "evidence": [
+        {"modality": "text", "content": "Our model achieves 91.2% accuracy on SQuAD, outperforming BERT (85.1%)."},
+        {"modality": "table", "content": "| Model | Dataset | Accuracy |\n|---|---|---|\n| Ours | SQuAD | 91.2 |\n| BERT | SQuAD | 85.1 |"}
+      ]
+    },
+    {
+      "id": "agree_num_tt_2", "category": "agree_same_wording", "label": "no_conflict",
+      "answer": "The dataset contains 12,500 training images and 2,500 test images.",
+      "evidence": [
+        {"modality": "text", "content": "We split the corpus into 12,500 training images and 2,500 test images."},
+        {"modality": "table", "content": "| Split | Images |\n|---|---|\n| Train | 12500 |\n| Test | 2500 |"}
+      ]
+    },
+    {
+      "id": "agree_num_ti_1", "category": "agree_same_wording", "label": "no_conflict",
+      "answer": "End-to-end latency for safety traffic stays below 1 ms.",
+      "evidence": [
+        {"modality": "text", "content": "Safety traffic is scheduled with the highest priority and its end-to-end latency stays below 1 ms."},
+        {"modality": "image", "content": "Figure 4: End-to-end latency of safety traffic stays below 1 ms for all configurations."}
+      ]
+    },
+    {
+      "id": "agree_num_tbi_1", "category": "agree_same_wording", "label": "no_conflict",
+      "answer": "The proposed method reduces energy consumption by 23%.",
+      "evidence": [
+        {"modality": "table", "content": "| Method | Energy (J) | Reduction |\n|---|---|---|\n| Baseline | 100 | - |\n| Proposed | 77 | 23% |"},
+        {"modality": "image", "content": "Figure 6: Energy consumption of the proposed method is 23% lower than the baseline."}
+      ]
+    },
+    {
+      "id": "agree_trend_ti_1", "category": "agree_same_wording", "label": "no_conflict",
+      "answer": "Validation loss decreases steadily as training progresses.",
+      "evidence": [
+        {"modality": "text", "content": "As training progresses, the validation loss decreases steadily without signs of overfitting."},
+        {"modality": "image", "content": "Figure 3: Validation loss decreases steadily over training epochs."}
+      ]
+    },
+    {
+      "id": "para_tt_1", "category": "agree_paraphrase", "label": "no_conflict",
+      "answer": "The proposed approach is the strongest system, beating the BERT baseline on SQuAD.",
+      "evidence": [
+        {"modality": "text", "content": "The proposed approach is the strongest system in the comparison, beating the transformer baseline by roughly six points on the reading-comprehension benchmark."},
+        {"modality": "table", "content": "| Model | Dataset | Accuracy |\n|---|---|---|\n| Ours | SQuAD | 91.2 |\n| BERT | SQuAD | 85.1 |"}
+      ]
+    },
+    {
+      "id": "para_tt_2", "category": "agree_paraphrase", "label": "no_conflict",
+      "answer": "Most participants were software developers.",
+      "evidence": [
+        {"modality": "text", "content": "The majority of our interviewees work as software developers, with a minority in management roles."},
+        {"modality": "table", "content": "| Role | Participants |\n|---|---|\n| Developer | 14 |\n| Manager | 4 |\n| Tester | 2 |"}
+      ]
+    },
+    {
+      "id": "para_ti_1", "category": "agree_paraphrase", "label": "no_conflict",
+      "answer": "Throughput grows roughly linearly with the number of worker nodes.",
+      "evidence": [
+        {"modality": "text", "content": "Adding worker nodes increases throughput almost proportionally, indicating near-linear scaling."},
+        {"modality": "image", "content": "Figure 5: Requests per second versus cluster size from 1 to 16 nodes."}
+      ]
+    },
+    {
+      "id": "para_tbi_1", "category": "agree_paraphrase", "label": "no_conflict",
+      "answer": "Precision improves when the confidence threshold is raised.",
+      "evidence": [
+        {"modality": "table", "content": "| Threshold | Precision | Recall |\n|---|---|---|\n| 0.3 | 0.71 | 0.90 |\n| 0.5 | 0.80 | 0.82 |\n| 0.7 | 0.88 | 0.69 |"},
+        {"modality": "image", "content": "Figure 2: Precision-recall trade-off; higher thresholds yield higher precision and lower recall."}
+      ]
+    },
+    {
+      "id": "unrel_tt_1", "category": "unrelated", "label": "no_conflict",
+      "answer": "Our model reaches 91.2% accuracy on SQuAD and participants gave informed consent.",
+      "evidence": [
+        {"modality": "text", "content": "Participants were recruited via a university mailing list and gave informed consent."},
+        {"modality": "table", "content": "| Model | Dataset | Accuracy |\n|---|---|---|\n| Ours | SQuAD | 91.2 |\n| BERT | SQuAD | 85.1 |"}
+      ]
+    },
+    {
+      "id": "unrel_ti_1", "category": "unrelated", "label": "no_conflict",
+      "answer": "The system architecture has three layers and the code is released under the MIT license.",
+      "evidence": [
+        {"modality": "text", "content": "The source code is released under the MIT license on GitHub."},
+        {"modality": "image", "content": "Figure 1: The three-layer system architecture with ingestion, processing and presentation layers."}
+      ]
+    },
+    {
+      "id": "unrel_tbi_1", "category": "unrelated", "label": "no_conflict",
+      "answer": "The survey had 120 respondents and the pipeline uses a message queue.",
+      "evidence": [
+        {"modality": "table", "content": "| Demographic | Count |\n|---|---|\n| Respondents | 120 |\n| Industry | 85 |\n| Academia | 35 |"},
+        {"modality": "image", "content": "Figure 2: Data pipeline with a message queue between producers and consumers."}
+      ]
+    },
+    {
+      "id": "conf_num_tt_1", "category": "conflict_numeric", "label": "conflict",
+      "answer": "Our model reaches 91.2% accuracy on SQuAD.",
+      "evidence": [
+        {"modality": "text", "content": "Our model achieves only 72.4% accuracy on SQuAD, underperforming BERT (85.1%)."},
+        {"modality": "table", "content": "| Model | Dataset | Accuracy |\n|---|---|---|\n| Ours | SQuAD | 91.2 |\n| BERT | SQuAD | 85.1 |"}
+      ]
+    },
+    {
+      "id": "conf_num_tt_2", "category": "conflict_numeric", "label": "conflict",
+      "answer": "The study interviewed 24 practitioners.",
+      "evidence": [
+        {"modality": "text", "content": "We conducted semi-structured interviews with 24 practitioners from six companies."},
+        {"modality": "table", "content": "| Company | Interviewees |\n|---|---|\n| A | 3 |\n| B | 2 |\n| C | 4 |\n| Total | 9 |"}
+      ]
+    },
+    {
+      "id": "conf_num_ti_1", "category": "conflict_numeric", "label": "conflict",
+      "answer": "Latency for safety traffic stays below 1 ms under all load conditions.",
+      "evidence": [
+        {"modality": "text", "content": "Latency stays below 1 ms for safety traffic under all load conditions."},
+        {"modality": "image", "content": "Figure 7: Latency for safety traffic under high load conditions reaches 58 ms."}
+      ]
+    },
+    {
+      "id": "conf_num_ti_2", "category": "conflict_numeric", "label": "conflict",
+      "answer": "The model converges after 10 epochs.",
+      "evidence": [
+        {"modality": "text", "content": "Training converges after 10 epochs on all datasets."},
+        {"modality": "image", "content": "Figure 3: Training loss only converges after 50 epochs; it is still decreasing at epoch 10."}
+      ]
+    },
+    {
+      "id": "conf_num_tbi_1", "category": "conflict_numeric", "label": "conflict",
+      "answer": "The proposed method reduces energy consumption by 23%.",
+      "evidence": [
+        {"modality": "table", "content": "| Method | Energy (J) | Reduction |\n|---|---|---|\n| Baseline | 100 | - |\n| Proposed | 77 | 23% |"},
+        {"modality": "image", "content": "Figure 6: The proposed method reduces energy consumption by only 5% compared to the baseline."}
+      ]
+    },
+    {
+      "id": "conf_dir_tt_1", "category": "conflict_direction", "label": "conflict",
+      "answer": "The proposed method outperforms the baseline on all three datasets.",
+      "evidence": [
+        {"modality": "text", "content": "The proposed method outperforms the baseline on all three datasets."},
+        {"modality": "table", "content": "The baseline outperforms the proposed method on two of the three datasets (CIFAR and SVHN)."}
+      ]
+    },
+    {
+      "id": "conf_dir_ti_1", "category": "conflict_direction", "label": "conflict",
+      "answer": "Error rate increases with larger batch sizes.",
+      "evidence": [
+        {"modality": "text", "content": "We observe that the error rate increases with larger batch sizes."},
+        {"modality": "image", "content": "Figure 4: Error rate decreases as batch size increases from 32 to 512."}
+      ]
+    },
+    {
+      "id": "conf_dir_ti_2", "category": "conflict_direction", "label": "conflict",
+      "answer": "Requirements volatility was highest in the final project phase.",
+      "evidence": [
+        {"modality": "text", "content": "Requirements volatility peaked in the final phase of the project."},
+        {"modality": "image", "content": "Figure 5: Requirements volatility was highest in the initial phase and declined towards the final phase."}
+      ]
+    },
+    {
+      "id": "conf_dir_tbi_1", "category": "conflict_direction", "label": "conflict",
+      "answer": "Recall improves when the confidence threshold is raised.",
+      "evidence": [
+        {"modality": "table", "content": "Recall drops from 0.90 to 0.69 when the confidence threshold is raised from 0.3 to 0.7."},
+        {"modality": "image", "content": "Figure 2: Recall improves when the confidence threshold is raised."}
+      ]
+    },
+    {
+      "id": "conf_entity_tt_1", "category": "conflict_entity", "label": "conflict",
+      "answer": "The best results were obtained with a random forest classifier.",
+      "evidence": [
+        {"modality": "text", "content": "The best results were obtained with a random forest classifier."},
+        {"modality": "table", "content": "The best results were obtained with a support vector machine; the random forest ranked third."}
+      ]
+    }
+  ]
+}

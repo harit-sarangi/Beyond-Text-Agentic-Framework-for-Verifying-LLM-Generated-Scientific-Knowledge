@@ -1,4 +1,5 @@
 import logging
+import threading
 from typing import Dict, Any, List
 
 log = logging.getLogger("doc_agent.cost_tracker")
@@ -11,10 +12,18 @@ OPENROUTER_PRICING = {
     "deepseek/deepseek-chat": {"prompt": 0.26 / 1e6, "completion": 1.03 / 1e6},
     "qwen/qwen-2.5-72b-instruct": {"prompt": 0.12 / 1e6, "completion": 0.36 / 1e6},
     "nvidia/nemotron-3.5-lightning:free": {"prompt": 0.0 / 1e6, "completion": 0.0 / 1e6},
-    "z-ai/glm-5.3-flash": {"prompt": 0.075 / 1e6, "completion": 0.25 / 1e6},
+    # Only a fallback: the billed cost OpenRouter returns with each response overrides this table.
+    "z-ai/glm-5.3-flash": {"prompt": 0.023 / 1e6, "completion": 1.20 / 1e6},  # OpenRouter list 2026-10-12 (was 0.15/0.50 on 10-06)
     "google/gemini-3.8-flash": {"prompt": 0.75 / 1e6, "completion": 3.75 / 1e6},
-    "google/gemini-3.5-flash": {"prompt": 0.20 / 1e6, "completion": 1.50 / 1e6},
+    # OpenRouter list prices checked 2026-10-06
+    "google/gemini-3.5-flash": {"prompt": 1.50 / 1e6, "completion": 9.00 / 1e6},
+    "google/gemini-3.5-flash-lite": {"prompt": 0.30 / 1e6, "completion": 2.50 / 1e6},
     "qwen/qwen3.8-flash": {"prompt": 0.15 / 1e6, "completion": 0.47 / 1e6},
+    # Candidates checked 2026-10-12/13 (OpenRouter list)
+    "qwen/qwen3.7-flash": {"prompt": 0.03 / 1e6, "completion": 0.13 / 1e6},
+    "openai/gpt-6-luna": {"prompt": 0.10 / 1e6, "completion": 0.50 / 1e6},
+    "anthropic/claude-haiku-5.5": {"prompt": 0.10 / 1e6, "completion": 0.50 / 1e6},
+    "openai/gpt-4o": {"prompt": 2.50 / 1e6, "completion": 10.00 / 1e6},
     # Common aliases mapped to prevent KeyErrors
     "qwen/qwen-3.8-flash": {"prompt": 0.15 / 1e6, "completion": 0.47 / 1e6},
     "google/gemini-2.0-flash-001": {"prompt": 0.10 / 1e6, "completion": 0.40 / 1e6},
@@ -54,6 +63,8 @@ class CostTracker:
     """Tracks LLM API calls, token counts, and USD costs per execution run."""
 
     def __init__(self):
+        # Calls may be logged from several threads (concurrent figure descriptions)
+        self._lock = threading.RLock()
         self.reset()
 
     def reset(self):
@@ -61,11 +72,25 @@ class CostTracker:
         self.prompt_tokens = 0
         self.completion_tokens = 0
         self.total_tokens = 0
-        self.total_cost_usd = 0.0
+        self.total_cost_usd = 0.0      # nominal: cost of every call the method makes (incl. cache hits)
+        self.billed_cost_usd = 0.0     # only calls actually sent to the API in this run
+        self.cached_calls = 0
         self.call_history = []
 
-    def log_call(self, model: str, usage: Any, stage_name: str = "Unknown", query_ids: list = None, query_id: str = None):
+    def log_call(self, model: str, usage: Any, stage_name: str = "Unknown", query_ids: list = None,
+                 query_id: str = None, cached: bool = False):
+        """Thread-safe entry point; see _log_call."""
+        with self._lock:
+            return self._log_call(model, usage, stage_name=stage_name, query_ids=query_ids,
+                                  query_id=query_id, cached=cached)
+
+    def _log_call(self, model: str, usage: Any, stage_name: str = "Unknown", query_ids: list = None,
+                  query_id: str = None, cached: bool = False):
+        """Records one LLM call. Cache hits (cached=True) count towards the nominal cost of the
+        method but not towards the billed cost of this run."""
         self.api_calls += 1
+        if cached:
+            self.cached_calls += 1
         
         p_tokens, c_tokens, t_tokens = 0, 0, 0
         
@@ -89,11 +114,18 @@ class CostTracker:
         else:
             pricing = OPENROUTER_PRICING[norm_model]
         cost = (p_tokens * pricing["prompt"]) + (c_tokens * pricing["completion"])
+        # OpenRouter returns the billed cost with each response; it is exact (incl. reasoning
+        # tokens and price changes), so it overrides the static price table when present
+        reported = usage.get("cost") if isinstance(usage, dict) else getattr(usage, "cost", None)
+        if isinstance(reported, (int, float)) and reported > 0:
+            cost = float(reported)
 
         self.prompt_tokens += p_tokens
         self.completion_tokens += c_tokens
         self.total_tokens += t_tokens
         self.total_cost_usd += cost
+        if not cached:
+            self.billed_cost_usd += cost
 
         # Extract attributed query IDs
         q_targets = []
@@ -109,13 +141,15 @@ class CostTracker:
             "completion_tokens": c_tokens,
             "total_tokens": t_tokens,
             "cost_usd": cost,
+            "cached": cached,
             "query_ids": q_targets,
         }
         self.call_history.append(record)
 
         log.info(
-            "[%s] API Call #%d (%s) | Tokens: %d (P: %d, C: %d) | Cost: $%.6f | Queries: %s",
+            "[%s] %s #%d (%s) | Tokens: %d (P: %d, C: %d) | Cost: $%.6f | Queries: %s",
             stage_name,
+            "Cache hit (not billed)" if cached else "API Call",
             self.api_calls,
             norm_model,
             t_tokens,
@@ -218,6 +252,8 @@ class CostTracker:
             "completion_tokens": self.completion_tokens,
             "total_tokens": self.total_tokens,
             "total_cost_usd": round(self.total_cost_usd, 6),
+            "billed_cost_usd": round(self.billed_cost_usd, 6),
+            "cached_api_calls": self.cached_calls,
             "breakdown": self.call_history,
             "by_stage": detailed["by_stage"],
             "by_model": detailed["by_model"],

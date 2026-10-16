@@ -176,3 +176,42 @@ def test_resolve_asset_path_handling(tmp_path):
     # Path 3: just filename
     p3 = SpatialGrounder._resolve_asset_path("img1.png", str(m_dir))
     assert p3 is not None and p3.replace("\\", "/").endswith("doc1/images/img1.png")
+
+
+def test_resource_matching_no_citations_is_not_correct(mock_manifest_file):
+    grounder = SpatialGrounder(mock_manifest_file)
+    res = grounder.verify_modality_alignment("q_none", "text", resolved_tags=[])
+    assert res["status"] == "NO_CITATIONS"
+    assert res["modality_match"] is False
+
+
+def test_resource_matching_strict_coverage(mock_manifest_file):
+    grounder = SpatialGrounder(mock_manifest_file)
+    tags = grounder.resolve_citations("Only text [txt_p1_b1].")
+    res = grounder.verify_modality_alignment("q_cov", "text-table", resolved_tags=tags)
+    assert res["status"] == "CORRECT"          # lenient: text is one of the expected modalities
+    assert res["modality_coverage"] is False   # strict: table not cited
+    tags = grounder.resolve_citations("Both [txt_p1_b1] and [tbl_p1_1].")
+    res = grounder.verify_modality_alignment("q_cov2", "text-table", resolved_tags=tags)
+    assert res["modality_coverage"] is True
+
+
+def test_location_flag_and_figure_description(tmp_path):
+    manifest = {
+        "doc_id": "d",
+        "modalities": {
+            "tables": [{"id": "tbl_p1_1", "page": 1, "markdown": "| a | b |"}],  # no bbox
+            "images": [{"id": "img_p1_1", "page": 1, "bbox": [1, 1, 50, 50], "caption": "Figure 1: Loss.",
+                        "parsed_vision": {"figure_type": "line_plot", "key_trend": "Loss decreases.",
+                                          "numerical_data": ["epoch 10: 0.2"]}}],
+            "text": [],
+        },
+    }
+    path = tmp_path / "extracted_manifest.json"
+    path.write_text(json.dumps(manifest), encoding="utf-8")
+    cites = {c["asset_id"]: c for c in SpatialGrounder(str(path)).resolve_citations("[tbl_p1_1] [img_p1_1]")}
+    assert cites["tbl_p1_1"]["has_location"] is False
+    assert cites["img_p1_1"]["has_location"] is True
+    assert cites["img_p1_1"]["modality"] == "image"
+    assert "Loss decreases." in cites["img_p1_1"]["raw_content"]
+    assert "epoch 10: 0.2" in cites["img_p1_1"]["raw_content"]

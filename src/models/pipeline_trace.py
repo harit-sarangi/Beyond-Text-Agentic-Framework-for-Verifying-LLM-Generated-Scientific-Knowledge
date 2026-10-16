@@ -29,6 +29,13 @@ class QueryPipelineTrace(BaseModel):
     audit_status: str = "PENDING"
     audit_feedback: Optional[str] = None
     metrics: Dict[str, Any] = Field(default_factory=dict)
+    # CMCI v2.1 candidate pairs with NLI scores, evidence excerpts and the judge's verdict,
+    # so every CMCI decision can be audited from the report
+    cmci_details: List[Dict[str, Any]] = Field(default_factory=list)
+    # Agentic reasoner (roadmap 3.5/3.6): the reasoner's own answerable decision and its tool calls
+    answerable: Optional[bool] = None
+    reasoner_tool_calls: List[Dict[str, Any]] = Field(default_factory=list)
+    reasoner_route: Optional[str] = None          # hybrid reasoner: batch | escalated | retry
 
 class DocumentPipelineTrace(BaseModel):
     doc_id: str

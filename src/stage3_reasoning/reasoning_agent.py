@@ -15,6 +15,18 @@ except ImportError:
 
 from src.utils.llm_client import LLMClientFactory
 
+NOT_FOUND_ANSWER = "Not found in the document."
+# Explicit abstention (roadmap 3.6): the reasoner states whether the document answers the question,
+# instead of the evaluator guessing it from the wording (D1: regex detector recall 5/30).
+ANSWERABLE_RULE = (
+    "{n}. ANSWERABLE: Decide whether the document actually contains the answer. If it does not (e.g. the "
+    "question asks about a section, page, model, dataset or result the document does not have), set "
+    '"answerable": false and answer "' + NOT_FOUND_ANSWER + '" followed by at most one sentence saying what '
+    "the document has instead; if the question prescribes a wording for this case, use that wording. Never "
+    "answer from a similar but different section, setting or item. Otherwise set \"answerable\": true.\n"
+)
+
+
 class ReasoningAgent:
     """Stage 3: Agentic Reasoning Engine with Context-Budgeting, Cost Tracking & Batch Querying."""
 
@@ -27,7 +39,7 @@ class ReasoningAgent:
             or "z-ai/glm-5.3-flash"
         )
         self.model_name = normalize_model_name(raw_model)
-        self.cache = LLMCache()
+        self.cache = LLMCache(per_repeat=True)   # new answers per repeat (E7)
         self.client = LLMClientFactory.create(timeout=120.0)
 
     def _build_context(self, manifest: dict, queries: list = None) -> str:
@@ -108,7 +120,7 @@ class ReasoningAgent:
             parsed_cache = json.loads(cached_res)
             # Log usage even on cache hit so token trackers account for the work
             if "usage" in parsed_cache:
-                tracker.log_call(self.model_name, parsed_cache["usage"], stage_name="Stage 3 Reasoning")
+                tracker.log_call(self.model_name, parsed_cache["usage"], stage_name="Stage 3 Reasoning", cached=True)
             return parsed_cache
 
         response = self.client.chat.completions.create(**payload)
@@ -124,6 +136,8 @@ class ReasoningAgent:
                 "completion_tokens": getattr(response.usage, "completion_tokens", 0),
                 "total_tokens": getattr(response.usage, "total_tokens", 0)
             }
+            if isinstance(getattr(response.usage, "cost", None), (int, float)):
+                usage_dict["cost"] = response.usage.cost  # OpenRouter's billed cost
 
         result = {
             "query": query,
@@ -158,12 +172,14 @@ class ReasoningAgent:
             "3. REASONING TRAJECTORY: Include a concise step-by-step reasoning trajectory (2-3 sentences) for each question.\n"
             "4. PROVENANCE TAGS: Every single factual claim or metric must be tagged (e.g., [tbl_p5_1], [txt_p2_b12], [img_p3_1]).\n"
             "5. CONCISE & FACTUAL: State answers directly with citations without conversational fluff.\n"
-            "6. OUTPUT FORMAT: Respond ONLY with a valid JSON object matching this schema:\n"
+            + ANSWERABLE_RULE.format(n=6) +
+            "7. OUTPUT FORMAT: Respond ONLY with a valid JSON object matching this schema:\n"
             "{\n"
             '  "responses": [\n'
             '    {\n'
             '      "query_id": "id",\n'
             '      "reasoning_trajectory": "Concise derivation...",\n'
+            '      "answerable": true,\n'
             '      "answer": "Detailed answer with exact [asset_id] citations."\n'
             "    }\n"
             "  ]\n"
@@ -202,7 +218,7 @@ class ReasoningAgent:
         if cached_res:
             parsed_cache = json.loads(cached_res)
             if "usage" in parsed_cache:
-                tracker.log_call(self.model_name, parsed_cache["usage"], stage_name="Stage 3 Batch Reasoning", query_ids=query_ids)
+                tracker.log_call(self.model_name, parsed_cache["usage"], stage_name="Stage 3 Batch Reasoning", query_ids=query_ids, cached=True)
             return parsed_cache
 
         print(f"    [Stage 3] Dispatching batch prompt ({len(queries)} queries) to {self.model_name}...")
@@ -229,6 +245,9 @@ class ReasoningAgent:
         raw_content = response.choices[0].message.content
         if not raw_content:
             raise ValueError(f"Model {self.model_name} returned empty content (NoneType).")
+        if getattr(response.choices[0], "finish_reason", None) == "length":
+            # A cut-off answer batch must never be cached or evaluated as if complete
+            raise ValueError(f"Model {self.model_name} hit max_tokens={max_tokens_budget}; answer batch truncated.")
 
         parsed_output = safe_parse_llm_json(raw_content)
 
@@ -239,6 +258,8 @@ class ReasoningAgent:
                 "completion_tokens": getattr(response.usage, "completion_tokens", 0),
                 "total_tokens": getattr(response.usage, "total_tokens", 0)
             }
+            if isinstance(getattr(response.usage, "cost", None), (int, float)):
+                usage_dict["cost"] = response.usage.cost  # OpenRouter's billed cost
 
         result = {
             "queries": queries,

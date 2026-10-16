@@ -43,7 +43,11 @@ def generate_master_dashboard(
     # New Reference-Free Metric Averages (Faithfulness, Citation F1, CMCI)
     avg_faithfulness = sum(s.get("reference_free_evaluation", {}).get("avg_faithfulness", 0.0) for s in all_summaries) / total_docs if total_docs > 0 else 0.0
     avg_citation_f1 = sum(s.get("reference_free_evaluation", {}).get("avg_citation_f1", 0.0) for s in all_summaries) / total_docs if total_docs > 0 else 0.0
-    avg_cmci = sum(s.get("reference_free_evaluation", {}).get("avg_cmci", 0.0) for s in all_summaries) / total_docs if total_docs > 0 else 0.0
+    # CMCI is N/A (None) for documents where no query cites two comparable modalities
+    cmci_values = [s.get("reference_free_evaluation", {}).get("avg_cmci") for s in all_summaries]
+    cmci_values = [v for v in cmci_values if v is not None]
+    avg_cmci = sum(cmci_values) / len(cmci_values) if cmci_values else None
+    avg_cmci_str = "N/A" if avg_cmci is None else f"{avg_cmci:.1f}%"
 
     # Extract Reasoner, Auditor, Runtime, Cost, and Exceptions
     reasoning_model = "Unknown"
@@ -109,15 +113,24 @@ def generate_master_dashboard(
 
     em_scores = [parse_float_metric(s.get("reference_based_evaluation", {}).get("track_1_exact_match")) for s in ref_based_docs]
     em_scores = [x for x in em_scores if x is not None]
-    avg_em = (sum(em_scores) / len(em_scores) * 100) if em_scores else None
+    avg_em = (sum(em_scores) / len(em_scores)) if em_scores else None  # values are already percentages
 
     raw_f1 = [parse_float_metric(s.get("reference_based_evaluation", {}).get("track_2_token_f1", {}).get("f1_score")) for s in ref_based_docs]
-    normalized_f1 = [x if x > 1.0 else x * 100 for x in raw_f1 if x is not None]
+    normalized_f1 = [x for x in raw_f1 if x is not None]  # values are already percentages
     avg_f1 = (sum(normalized_f1) / len(normalized_f1)) if normalized_f1 else None
 
     bert_scores = [parse_float_metric(s.get("reference_based_evaluation", {}).get("track_4_neural", {}).get("bertscore_f1")) for s in ref_based_docs]
     bert_scores = [x for x in bert_scores if x is not None]
     avg_bert = (sum(bert_scores) / len(bert_scores)) if bert_scores else None
+
+    # Modality accuracy needs gold expected-modality labels, so it belongs to the reference-based track
+    ref_mod = [s.get("modality_verification", {}) for s in ref_based_docs]
+    ref_mod_acc = sum(m.get("accuracy_rate", 0.0) for m in ref_mod) / len(ref_mod) if ref_mod else None
+    ref_mod_cov_vals = [m["strict_coverage_rate"] for m in ref_mod if "strict_coverage_rate" in m]
+    ref_mod_cov = sum(ref_mod_cov_vals) / len(ref_mod_cov_vals) if ref_mod_cov_vals else None
+
+    def _pct(v):
+        return "N/A" if v is None else f"{v:.1f}%"
 
     # Write Master Execution Log
     log_lines = [
@@ -155,7 +168,7 @@ def generate_master_dashboard(
         m = s.get("modality_verification", {})
         log_lines.append(f"Document ID: {s.get('doc_id')}")
         log_lines.append(f"  - Mode: {s.get('mode')}")
-        log_lines.append(f"  - Retrieval Precision: {sp.get('retrieval_precision', 0.0)}%")
+        log_lines.append(f"  - Citation Validity: {sp.get('retrieval_precision', 0.0)}%")
         log_lines.append(f"  - Modality Accuracy: {m.get('accuracy_rate', 0.0)}%")
         log_lines.append(f"  - Grounded Citations: {sp.get('grounded_citations', 0)} / {sp.get('total_citations', 0)}")
         log_lines.append("-" * 50)
@@ -527,12 +540,8 @@ def generate_master_dashboard(
             </div>
             <div class="kpi-row">
                 <div class="kpi-item">
-                    <div class="kpi-k">Avg Retrieval Precision</div>
+                    <div class="kpi-k">Avg Citation Validity</div>
                     <div class="kpi-v" style="color:#10b981;">{avg_precision:.1f}%</div>
-                </div>
-                <div class="kpi-item">
-                    <div class="kpi-k">Avg Modality Accuracy</div>
-                    <div class="kpi-v" style="color:#38bdf8;">{avg_mod_acc:.1f}%</div>
                 </div>
                 <div class="kpi-item">
                     <div class="kpi-k">Evidence Alignment</div>
@@ -548,7 +557,7 @@ def generate_master_dashboard(
                 </div>
                 <div class="kpi-item">
                     <div class="kpi-k">CMCI (lower=better)</div>
-                    <div class="kpi-v" style="color:#f87171;">{avg_cmci:.1f}%</div>
+                    <div class="kpi-v" style="color:#f87171;">{avg_cmci_str}</div>
                 </div>
             </div>
         </div>
@@ -564,7 +573,15 @@ def generate_master_dashboard(
                 </div>
                 <div class="kpi-item">
                     <div class="kpi-k">Avg Exact Match</div>
-                    <div class="kpi-v" style="color:#fde047;">{avg_em and f'{avg_em:.1f}%' or 'N/A'}</div>
+                    <div class="kpi-v" style="color:#fde047;">{_pct(avg_em)}</div>
+                </div>
+                <div class="kpi-item">
+                    <div class="kpi-k">Avg BERTScore F1</div>
+                    <div class="kpi-v" style="color:#a78bfa;">{_pct(avg_bert)}</div>
+                </div>
+                <div class="kpi-item">
+                    <div class="kpi-k">Modality Accuracy (any / all)</div>
+                    <div class="kpi-v" style="color:#38bdf8;">{_pct(ref_mod_acc)} / {_pct(ref_mod_cov)}</div>
                 </div>
             </div>
         </div>
@@ -590,7 +607,7 @@ def generate_master_dashboard(
                     <th onclick="sortTable(0)">Document ID ↕</th>
                     <th onclick="sortTable(1)">Health Status ↕</th>
                     <th onclick="sortTable(2)">Evaluation Mode ↕</th>
-                    <th onclick="sortTable(3)">Retrieval Precision ↕</th>
+                    <th onclick="sortTable(3)">Citation Validity ↕</th>
                     <th onclick="sortTable(4)">Modality Accuracy ↕</th>
                     <th onclick="sortTable(5)">Evidence Alignment ↕</th>
                     <th onclick="sortTable(6)">Ref-Based F1 ↕</th>

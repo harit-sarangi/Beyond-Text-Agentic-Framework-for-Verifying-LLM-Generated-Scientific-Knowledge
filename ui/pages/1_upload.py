@@ -22,12 +22,26 @@ if "pipeline_results" not in st.session_state:
     st.session_state.pipeline_results = []
 if "cfg_max_retries" not in st.session_state:
     st.session_state.cfg_max_retries = 2
+import src.pipeline_core as _core  # shared defaults: UI = CLI
+
 if "cfg_vectara_count" not in st.session_state:
     st.session_state.cfg_vectara_count = 0
+if "cfg_verbalize_figures" not in st.session_state:
+    st.session_state.cfg_verbalize_figures = _core.DEFAULT_VERBALIZE_FIGURES
+if "cfg_see_evidence" not in st.session_state:
+    st.session_state.cfg_see_evidence = _core.DEFAULT_SEE_EVIDENCE
+if "cfg_include_universal" not in st.session_state:
+    st.session_state.cfg_include_universal = False
+if "cfg_audit_mode" not in st.session_state:
+    st.session_state.cfg_audit_mode = _core.DEFAULT_AUDIT_MODE
 if "cfg_reasoning_model" not in st.session_state:
-    st.session_state.cfg_reasoning_model = os.getenv("REASONING_LLM_MODEL", "google/gemini-2.5-flash")
+    st.session_state.cfg_reasoning_model = os.getenv("REASONING_LLM_MODEL", _core.DEFAULT_REASONING_MODEL)  # = CLI default
 if "cfg_auditor_model" not in st.session_state:
-    st.session_state.cfg_auditor_model = os.getenv("AUDITOR_LLM_MODEL", "google/gemini-2.5-flash")
+    st.session_state.cfg_auditor_model = os.getenv("AUDITOR_LLM_MODEL", _core.DEFAULT_AUDITOR_MODEL)  # = CLI default
+if "cfg_reasoner_mode" not in st.session_state:
+    st.session_state.cfg_reasoner_mode = _core.DEFAULT_REASONER_MODE
+if "cfg_judge_tool_budget" not in st.session_state:
+    st.session_state.cfg_judge_tool_budget = _core.DEFAULT_JUDGE_TOOL_BUDGET
 if "cfg_scope" not in st.session_state:
     st.session_state.cfg_scope = "Single Document (Fast test)"
 GLOBAL_QUERY_MODES = [
@@ -120,6 +134,49 @@ with st.sidebar:
     st.header("Pipeline Configuration")
     max_retries = st.slider("Max Stage 4 Audit Retries", 1, 4, st.session_state.cfg_max_retries, key="slider_max_retries")
     st.session_state.cfg_max_retries = max_retries
+
+    # Same defaults as the CLI (evaluate_multi_papers.py), so UI and CLI runs are comparable
+    verbalize_figures = st.checkbox(
+        "Describe figures with the vision model", value=st.session_state.cfg_verbalize_figures,
+        key="chk_verbalize_figures",
+        help="CLI: --verbalize-figures. One cached vision call per figure; figures are then evidence through their content, not only their caption.")
+    st.session_state.cfg_verbalize_figures = verbalize_figures
+    see_evidence = st.checkbox(
+        "Agents see figures and tables as images", value=st.session_state.cfg_see_evidence,
+        key="chk_see_evidence",
+        help="CLI: --see-evidence. The answering agent may look at a figure, table or page image when the text is "
+             "not enough; the judge gets the images of the figures and tables an answer cites. Off = text only.")
+    st.session_state.cfg_see_evidence = see_evidence
+    include_universal = st.checkbox(
+        "Also ask the 6 general questions on papers with benchmark questions",
+        value=st.session_state.cfg_include_universal, key="chk_include_universal",
+        help="CLI: --include-universal. Off = benchmark questions only, comparable with CLI runs and the B0 baseline.")
+    st.session_state.cfg_include_universal = include_universal
+    _judge_labels = {"llm": "One-shot judge (batch, B0)", "agentic": "Agentic judge (per answer, with tools)",
+                     "none": "No judge (ablation)"}
+    audit_mode = st.selectbox(
+        "Stage 4 judge", list(_judge_labels), format_func=_judge_labels.get,
+        index=list(_judge_labels).index(st.session_state.cfg_audit_mode), key="sel_audit_mode",
+        help="CLI: --audit {llm, agentic, none}.")
+    st.session_state.cfg_audit_mode = audit_mode
+    if audit_mode == "agentic":
+        judge_tool_budget = st.select_slider(
+            "Judge: searches per answer", options=[0, 1, 2, 3, 4], value=st.session_state.cfg_judge_tool_budget,
+            key="sld_judge_tool_budget",
+            help="CLI: --judge-tool-budget. 0 = the judge decides in one call from the cited evidence and the exact "
+                 "checks (about 65% cheaper, almost the same catch rate); 4 = may search the paper up to 4 times.")
+        st.session_state.cfg_judge_tool_budget = judge_tool_budget
+    else:
+        judge_tool_budget = st.session_state.cfg_judge_tool_budget
+    _reasoner_labels = {"batch": "Batch (all questions in one prompt)",
+                        "routed": "Routed (document-level and figure questions to the agent)",
+                        "agentic": "Agentic (every question with tools)",
+                        "hybrid": "Hybrid (agent only for 'not found')"}
+    reasoner_mode = st.selectbox(
+        "Stage 3 answering", list(_reasoner_labels), format_func=_reasoner_labels.get,
+        index=list(_reasoner_labels).index(st.session_state.cfg_reasoner_mode), key="sel_reasoner_mode",
+        help="CLI: --reasoner {batch, routed, agentic, hybrid}. Works the same for your own typed questions.")
+    st.session_state.cfg_reasoner_mode = reasoner_mode
 
     vectara_count = st.number_input(
         "Vectara Papers to Ingest", 0, 20, st.session_state.cfg_vectara_count,
@@ -919,6 +976,12 @@ if run_clicked:
         "reasoning_model": reasoning_model,
         "auditor_model": auditor_model,
         "max_retries": max_retries,
+        "verbalize_figures": verbalize_figures,
+        "include_universal": include_universal,
+        "audit_mode": audit_mode,
+        "reasoner_mode": reasoner_mode,
+        "judge_tool_budget": judge_tool_budget,
+        "see_evidence": see_evidence,
     }
     started = pipeline_runner.start(pipeline_config)
     if started:

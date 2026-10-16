@@ -5,10 +5,15 @@ from typing import List, Dict, Any, Optional
 _embedder = None
 
 def _get_shared_embedder(embedder_name: str = "all-MiniLM-L6-v2"):
+    """Reuses the evaluation embedder (same model) so MiniLM is loaded only once per process."""
     global _embedder
     if _embedder is None:
-        from sentence_transformers import SentenceTransformer
-        _embedder = SentenceTransformer(embedder_name)
+        if embedder_name == "all-MiniLM-L6-v2":
+            from src.stage2_evaluation.evaluation_metrics import _get_embedder
+            _embedder = _get_embedder()
+        else:
+            from sentence_transformers import SentenceTransformer
+            _embedder = SentenceTransformer(embedder_name)
     return _embedder
 
 logger = logging.getLogger(__name__)
@@ -87,7 +92,7 @@ class DocumentVectorStore:
 
     def retrieve(self, queries: List[str], top_k: int = 60) -> List[Dict[str, Any]]:
         """
-        Retrieves the most semantically relevant evidence blocks for the combined query intent.
+        Retrieves the most relevant evidence blocks for each question (per-question ranking).
         Always prioritizes tables and figures (which are high-value and sparse), then fills
         the budget with the most relevant narrative blocks.
         """
@@ -98,32 +103,37 @@ class DocumentVectorStore:
         if len(self.items) <= top_k:
             return self.items
 
-        combined_query = " ".join(queries)
-        query_emb = self.embedder.encode(combined_query, convert_to_tensor=True, show_progress_bar=False)
-
         from sentence_transformers import util
-        cos_scores = util.cos_sim(query_emb, self._embeddings)[0]
-        top_indices = cos_scores.argsort(descending=True).tolist()
+        # Per-question ranking: each question is embedded on its own. One embedding of all
+        # questions joined together averages their topics, so a specific question loses the
+        # passages only it needs (roadmap 1.13).
+        query_embs = self.embedder.encode(list(queries), convert_to_tensor=True, show_progress_bar=False)
+        cos_scores = util.cos_sim(query_embs, self._embeddings)  # [n_queries, n_items]
+        rankings = [row.argsort(descending=True).tolist() for row in cos_scores]
 
-        # Separate into tables/images and text blocks
         selected_ids = set()
         results = []
 
-        # Priority 1: Always include relevant tables and figures
-        for idx in top_indices:
+        # Priority 1: Always include tables and figures (high-value and sparse), most relevant first
+        best_score = cos_scores.max(dim=0).values
+        for idx in best_score.argsort(descending=True).tolist():
             item = self.items[idx]
             if item["modality"] in ("table", "image"):
                 results.append(item)
                 selected_ids.add(item["id"])
 
-        # Priority 2: Fill remaining budget with top-ranked text blocks
-        for idx in top_indices:
-            if len(results) >= top_k:
-                break
-            item = self.items[idx]
-            if item["id"] not in selected_ids:
-                results.append(item)
-                selected_ids.add(item["id"])
+        # Priority 2: fill the remaining budget with text, round-robin over the questions' own
+        # rankings, so every question gets its most relevant passages
+        text_rankings = [[i for i in r if self.items[i]["modality"] == "text"] for r in rankings]
+        depth = 0
+        while len(results) < top_k and any(depth < len(r) for r in text_rankings):
+            for r in text_rankings:
+                if depth < len(r) and len(results) < top_k:
+                    item = self.items[r[depth]]
+                    if item["id"] not in selected_ids:
+                        results.append(item)
+                        selected_ids.add(item["id"])
+            depth += 1
 
         logger.info("Retrieved %d relevant evidence items for %s (tables/figures preserved)", len(results), self.doc_id)
         return results

@@ -50,3 +50,18 @@ reports/
 *.sublime-workspace
 .DS_Store
 Thumbs.db
+
+# Personal thesis notes (kept locally, never committed)
+docs/thesis/
+
+# Experiment outputs (generated; archived with the final reports, not with the code)
+experiments/**/review_*/
+experiments/**/*.log
+experiments/**/results.json
+experiments/**/injected_results.json
+
+# Judge validation outputs (results live in the private records repo)
+experiments/judge_validation/*.json
+
+# Figure-model comparison outputs and labels (records repo)
+experiments/figure_models/review/

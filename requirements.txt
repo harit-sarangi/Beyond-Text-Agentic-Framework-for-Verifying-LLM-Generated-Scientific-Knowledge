@@ -1,18 +1,40 @@
-pymupdf
-pdfplumber
-pandas
-pillow
-python-docx
-tabulate
-openai
-python-dotenv
-pydantic
-sentence-transformers
-bert-score
-pyyaml
-pytest
-fastmcp
-streamlit
-nltk
-numpy
-torchvision
+# Agentic multimodal verification framework — Python dependencies
+# Install:  pip install -r requirements.txt
+#
+# Versions marked "== (metrics)" are the ones the B0 baseline (2026-10-06) was computed with.
+# They change metric values (NLI, embeddings, BERTScore, sentence splitting), so keep them
+# fixed for runs that are compared with each other.
+#
+# GPU: on Linux/WSL the default PyPI torch wheel is a CUDA build. On Windows, or if
+#   python -c "import torch; print(torch.cuda.is_available())"   prints False, install it with:
+#   pip install --force-reinstall torch==2.14.0 --index-url https://download.pytorch.org/whl/cu130
+
+# --- Stage 1: extraction (PDF, DOCX) ---
+pymupdf==1.28.2
+python-docx==1.2.0
+lxml>=6.0            # DOCX body walk and native chart XML
+pillow>=12.0
+pandas>=3.0
+tabulate>=0.10       # DataFrame.to_markdown
+
+# --- LLM access (OpenRouter via the OpenAI client) and robust JSON parsing ---
+openai>=3.0
+python-dotenv>=1.0
+json-repair==0.63.5  # repairs malformed LLM JSON; the parser silently skips it if missing
+pydantic>=2.0
+pyyaml>=6.0
+
+# --- Stage 2: evaluation models (metrics) ---
+torch==2.14.0                    # (metrics)
+transformers==5.17.0             # (metrics) NLI cross-encoder
+sentence-transformers==6.1.0     # (metrics) MiniLM embeddings
+bert-score==0.3.13               # (metrics)
+numpy>=2.0
+# nltk is deliberately NOT listed: when installed, the sentence splitter switches to
+# nltk.sent_tokenize, which changes claim splitting and therefore faithfulness, semantic F1
+# and CMCI. B0 was computed with the built-in splitter.
+
+# --- UI, MCP, tests ---
+streamlit>=1.50
+fastmcp>=4.0
+pytest>=8.0
