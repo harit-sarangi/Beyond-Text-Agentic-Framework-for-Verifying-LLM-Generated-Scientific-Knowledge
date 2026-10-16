@@ -3,18 +3,18 @@
     {
       "query_id": "g1_main_claim",
       "expected_modality": "text",
-      "question": "What is the main purpose or main claim of this document? Answer in two or three sentences."
+      "question": "What is the main purpose or main claim of this document? Answer briefly, in two or three short sentences."
     },
     {
       "query_id": "g2_source_date",
       "expected_modality": "text",
       "route": "agent",
-      "question": "Who wrote or issued the document, and when?"
+      "question": "Who wrote or issued the document, and when? Quote the exact words of the document that state this."
     },
     {
       "query_id": "g3_basis",
       "expected_modality": "text",
-      "question": "On what data, sources or methods does the document base its claims (for example experiments, datasets, surveys, interviews, legal provisions or financial statements)?"
+      "question": "On what data, sources or methods does the document base its claims (for example experiments, datasets, surveys, interviews, legal provisions or financial statements)? Answer briefly, in at most three sentences."
     },
     {
       "query_id": "g4_key_table_values",
@@ -35,12 +35,12 @@
     {
       "query_id": "g7_limitations",
       "expected_modality": "text",
-      "question": "What limitations, conditions, exceptions or uncertainties does the document state about its claims?"
+      "question": "What limitations, conditions, exceptions or uncertainties does the document state about its claims? Answer briefly, in at most three sentences."
     },
     {
       "query_id": "g8_comparison",
       "expected_modality": "text",
-      "question": "What does the document compare (for example methods, groups, years or options), and what is the result of the comparison? Copy any numbers exactly. Otherwise answer \"Not found in the document.\""
+      "question": "What does the document compare (for example methods, groups, years or options), and what is the result of the comparison? Answer briefly, in at most three sentences, and copy any numbers exactly. Otherwise answer \"Not found in the document.\""
     }
   ],
   "2412.00651v1": [

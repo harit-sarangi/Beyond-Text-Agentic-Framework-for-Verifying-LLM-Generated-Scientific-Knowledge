@@ -70,17 +70,17 @@ UNIVERSAL_QUERIES_V1 = [
 ]
 
 # General questions for documents without benchmark questions (and with --include-universal).
-# v2 (Oct 16): domain-neutral (papers, reports, laws, news), one kind of evidence per question, "if present"
+# v2 (Oct 16; brevity and G2 verbatim quote added after the pilot): domain-neutral (papers, reports, laws, news), one kind of evidence per question, "if present"
 # with "Not found in the document" otherwise, narrow answers; the answering model answers, the judge and
 # CMCI check. "route": "agent" sends a question to the tool-using agent regardless of its wording.
 DEFAULT_UNIVERSAL_QUERIES = [
     {"query_id": "g1_main_claim", "expected_modality": "text",
-     "question": "What is the main purpose or main claim of this document? Answer in two or three sentences."},
+     "question": "What is the main purpose or main claim of this document? Answer briefly, in two or three short sentences."},
     {"query_id": "g2_source_date", "expected_modality": "text", "route": "agent",
-     "question": "Who wrote or issued the document, and when?"},
+     "question": "Who wrote or issued the document, and when? Quote the exact words of the document that state this."},
     {"query_id": "g3_basis", "expected_modality": "text",
      "question": "On what data, sources or methods does the document base its claims (for example experiments, "
-                 "datasets, surveys, interviews, legal provisions or financial statements)?"},
+                 "datasets, surveys, interviews, legal provisions or financial statements)? Answer briefly, in at most three sentences."},
     {"query_id": "g4_key_table_values", "expected_modality": "table",
      "question": "If the document contains tables, what are the two or three most important values they report? "
                  "Copy each value exactly, with what it refers to. Otherwise answer \"Not found in the document.\""},
@@ -91,10 +91,12 @@ DEFAULT_UNIVERSAL_QUERIES = [
      "question": "Name at least one quantitative result that the document states both in its text and in a table or "
                  "figure, and cite both places. Otherwise answer \"Not found in the document.\""},
     {"query_id": "g7_limitations", "expected_modality": "text",
-     "question": "What limitations, conditions, exceptions or uncertainties does the document state about its claims?"},
+     "question": "What limitations, conditions, exceptions or uncertainties does the document state about its claims? "
+                 "Answer briefly, in at most three sentences."},
     {"query_id": "g8_comparison", "expected_modality": "text",
      "question": "What does the document compare (for example methods, groups, years or options), and what is the result "
-                 "of the comparison? Copy any numbers exactly. Otherwise answer \"Not found in the document.\""},
+                 "of the comparison? Answer briefly, in at most three sentences, and copy any numbers exactly. "
+                 "Otherwise answer \"Not found in the document.\""},
 ]
 
 
