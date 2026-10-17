@@ -177,9 +177,20 @@ class VectaraAdapter:
                     "judge_correctness": True,
                 })
 
-        os.makedirs(os.path.dirname(output_path), exist_ok=True)
+        # Merge into an existing question file: questions of other papers are kept (Oct 17 fix: the
+        # file was overwritten with the selected papers only, deleting all other Vectara questions)
+        written = benchmark_items
+        if doc_ids and os.path.exists(output_path):
+            try:
+                with open(output_path, "r", encoding="utf-8") as f:
+                    old = json.load(f)
+                if isinstance(old, list):
+                    written = [q for q in old if q.get("doc_id") not in selected_docs] + benchmark_items
+            except (json.JSONDecodeError, OSError) as e:
+                logger.warning("Could not merge into %s (%s); writing the selected papers only", output_path, e)
+        os.makedirs(os.path.dirname(output_path) or ".", exist_ok=True)
         with open(output_path, "w", encoding="utf-8") as f:
-            json.dump(benchmark_items, f, indent=2)
+            json.dump(written, f, indent=2)
 
         logger.info("Exported %d Vectara benchmark queries to %s", len(benchmark_items), output_path)
         return benchmark_items
