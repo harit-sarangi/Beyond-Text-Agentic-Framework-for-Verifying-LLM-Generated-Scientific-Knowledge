@@ -647,7 +647,8 @@ def compute_nli_faithfulness(pred_answer: str, evidence_chunks: list[str], numer
 
 
 def compute_citation_quality(pred_answer: str, citations: list[dict], top_k: int = 3,
-                             embedding_threshold: float = 0.45) -> dict:
+                             embedding_threshold: float = 0.45, numeric_support: bool = True,
+                             numeric_relevance: float = 0.3, visual_check=None) -> dict:
     """ALCE-inspired Citation Precision & Recall with NLI support.
 
     Reference: ALCE (arxiv.org/abs/2305.14627) - Gao et al., EMNLP 2023.
@@ -658,6 +659,9 @@ def compute_citation_quality(pred_answer: str, citations: list[dict], top_k: int
     Recall: share of answer claims supported by at least one cited chunk.
     Simplification vs. ALCE: support is judged per (claim, chunk) pair, not over the
     concatenation of all citations of a statement.
+    Tables and figures (Oct 17, consistent with faithfulness): a claim the NLI step does not support
+    is supported by a relevant cited table/figure chunk (cosine >= numeric_relevance) that contains all
+    of its numbers, or - with `visual_check(claim, asset_id)` - whose original image shows it.
     """
     if not citations or not pred_answer:
         return {
@@ -687,8 +691,11 @@ def compute_citation_quality(pred_answer: str, citations: list[dict], top_k: int
     if not claims:
         claims = [normalize_text(pred_answer)]
 
-    evidence_texts = [normalize_text(c.get("raw_content", "")) for c in valid_cites]
-    evidence_texts = [e for e in evidence_texts if e]
+    kept = [(c, normalize_text(c.get("raw_content", ""))) for c in valid_cites]
+    kept = [(c, e) for c, e in kept if e]
+    evidence_texts = [e for _, e in kept]
+    evidence_mods = [c.get("modality") for c, _ in kept]
+    evidence_ids = [c.get("asset_id") for c, _ in kept]
 
     if not evidence_texts:
         return {
@@ -725,6 +732,25 @@ def compute_citation_quality(pred_answer: str, citations: list[dict], top_k: int
                 support[c_idx][e_idx] = float(sim_matrix[c_idx][e_idx].item()) >= embedding_threshold
         method = "embedding_cosine_fallback"
 
+    # Tables and figures: number match, then the original image (same rules as faithfulness)
+    extra_numeric = extra_visual = 0
+    for c_idx in range(len(claims)):
+        if any(support[c_idx]):
+            continue
+        relevant = sorted((e for e in range(len(evidence_texts))
+                           if evidence_mods[e] in NUMERIC_SUPPORT_MODALITIES
+                           and float(sim_matrix[c_idx][e].item()) >= numeric_relevance),
+                          key=lambda e: -float(sim_matrix[c_idx][e].item()))
+        nums = _extract_numbers(claims[c_idx]) if numeric_support else set()
+        hit = next((e for e in relevant if nums and _numbers_supported(nums, _extract_numbers(evidence_texts[e]))), None)
+        if hit is not None:
+            support[c_idx][hit] = True
+            extra_numeric += 1
+        elif visual_check is not None and relevant and len(claims[c_idx]) >= 10:
+            if visual_check(claims[c_idx], evidence_ids[relevant[0]]) == "SUPPORTED":
+                support[c_idx][relevant[0]] = True
+                extra_visual += 1
+
     # Citation Precision: share of cited evidence chunks that support at least one claim
     supporting_evidence = sum(1 for e in range(len(evidence_texts)) if any(support[c][e] for c in range(len(claims))))
     citation_precision = supporting_evidence / len(evidence_texts) * 100.0
@@ -747,6 +773,8 @@ def compute_citation_quality(pred_answer: str, citations: list[dict], top_k: int
         "supported_claims": supported_claims,
         "total_claims": len(claims),
         "support_method": method,
+        "numeric_supported_claims": extra_numeric,
+        "visual_supported_claims": extra_visual,
         "status": "WELL_CITED" if citation_f1 >= 60.0 else "WEAKLY_CITED"
     }
 

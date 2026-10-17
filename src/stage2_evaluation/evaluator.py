@@ -212,18 +212,28 @@ class Stage2Evaluator:
             evidence_chunks = [normalize_text(c.get("raw_content", "")) for c in grounded]
             evidence_modalities = [c.get("modality", "text") for c in grounded]
             visual_records = []
-            visual_check = None
+            visual_check = check_image = None
             if self.visual_checker is not None and not abstained:
-                def visual_check(claim, idx, _g=grounded, _q=q_id, _rec=visual_records):
+                _memo = {}
+
+                def check_image(claim, eid, _q=q_id, _rec=visual_records, _memo=_memo):
+                    """One image check per (claim, evidence) - shared by faithfulness and citation quality."""
+                    key = (normalize_text(claim), eid)
+                    if key in _memo:
+                        return _memo[key]
                     from src.utils.vision import evidence_image
-                    eid = _g[idx].get("asset_id")
                     png = evidence_image(manifest, manifest_path, eid)
                     if png is None:
+                        _memo[key] = None
                         return None
                     v = self.visual_checker.check(claim, png, query_id=_q)
                     _rec.append({"claim": claim[:300], "evidence_id": eid, "verdict": v.get("verdict"),
                                  "seen": v.get("seen", v.get("error", ""))})
-                    return v.get("verdict")
+                    _memo[key] = v.get("verdict")
+                    return _memo[key]
+
+                def visual_check(claim, idx, _g=grounded):
+                    return check_image(claim, _g[idx].get("asset_id"))
             nli_result = compute_nli_faithfulness(pred_answer, evidence_chunks, chunk_modalities=evidence_modalities,
                                                   visual_check=visual_check)
             if not abstained:
@@ -233,7 +243,7 @@ class Stage2Evaluator:
                 faithfulness_lenient_scores.append(nli_result.get("faithfulness_lenient", 0.0))
 
             # 3c. Citation Quality (ALCE-style)
-            citation_quality = compute_citation_quality(pred_answer, citations)
+            citation_quality = compute_citation_quality(pred_answer, citations, visual_check=check_image)
             if not abstained:
                 citation_f1_scores.append(citation_quality["citation_f1"])
 
@@ -266,7 +276,8 @@ class Stage2Evaluator:
             }
 
             if abstained:
-                for k in ("grounding_rate", "evidence_alignment", "faithfulness_score", "faithfulness_nli_only", "faithfulness_text", "faithfulness_lenient",
+                for k in ("grounding_rate", "evidence_alignment", "grounding_status", "faithfulness_score",
+                          "faithfulness_nli_only", "faithfulness_text", "faithfulness_lenient", "faithfulness_status",
                           "contradiction_rate", "citation_precision", "citation_recall", "citation_f1"):
                     per_query_metrics[k] = "N/A (abstention)"
             if label_score:

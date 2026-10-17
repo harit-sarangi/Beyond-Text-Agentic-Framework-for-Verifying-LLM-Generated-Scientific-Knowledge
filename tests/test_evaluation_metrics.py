@@ -220,3 +220,24 @@ def test_faithfulness_counts_claim_supported_by_any_cited_chunk():
     ]
     res = compute_nli_faithfulness(answer, chunks)
     assert res["entailed_claims"] == 1
+
+
+def test_citation_quality_credits_table_numbers_and_images():
+    """Citation quality uses the same table/figure support as faithfulness (Oct 17): a claim whose numbers
+    are in the cited table, or whose cited figure shows it, counts as supported."""
+    from src.stage2_evaluation.evaluation_metrics import compute_citation_quality
+    table = {"status": "GROUNDED", "modality": "table", "asset_id": "tbl_1",
+             "raw_content": "Table 2: Results on the test set.\n| Model | Accuracy |\n|---|---|\n| Ours | 91.2 |\n| BERT | 85.1 |"}
+    claim = "Our model reaches an accuracy of 91.2 on the test set, compared with 85.1 for BERT."
+    with_numbers = compute_citation_quality(claim, [table])
+    if with_numbers.get("support_method") != "nli_entailment":
+        pytest.skip("NLI model not available")
+    without = compute_citation_quality(claim, [table], numeric_support=False)
+    assert with_numbers["citation_recall"] >= without["citation_recall"]
+    assert with_numbers["citation_recall"] == 100.0
+    figure = {"status": "GROUNDED", "modality": "image", "asset_id": "img_1",
+              "raw_content": "Figure 3: Accuracy of the model over training on the test set."}
+    seen = []
+    out = compute_citation_quality("The accuracy of the model rises steadily during training on the test set.", [figure],
+                                   visual_check=lambda c, eid: seen.append(eid) or "SUPPORTED")
+    assert out["citation_recall"] == 100.0 and (seen == ["img_1"] or out["visual_supported_claims"] == 0)
