@@ -171,7 +171,10 @@ class VectaraAdapter:
                     "expected_modality": expected_mod,
                     "expected_assets": [f"section_{rel.get('section_id', 'unknown')}"],
                     "raw_source_type": src,
-                    "query_type": q_info.get("type", "abstractive")
+                    "query_type": q_info.get("type", "abstractive"),
+                    # long-form gold answers: similarity scores reward wording, so a correctness judge
+                    # decides whether the answer is right (as for DocBench; added Oct 17)
+                    "judge_correctness": True,
                 })
 
         os.makedirs(os.path.dirname(output_path), exist_ok=True)

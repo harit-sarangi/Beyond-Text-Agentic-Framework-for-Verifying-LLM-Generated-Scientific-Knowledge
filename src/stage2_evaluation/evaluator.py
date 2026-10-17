@@ -290,7 +290,8 @@ class Stage2Evaluator:
                 })
                 if q_meta.get("out_of_scope"):
                     per_query_metrics["out_of_scope"] = q_meta["out_of_scope"]
-                judge_rows.append({"type": q_meta.get("docbench_type", "all"), "correct": verdict.get("correct"),
+                judge_rows.append({"type": q_meta.get("docbench_type") or q_meta.get("raw_source_type") or "all",
+                                   "correct": verdict.get("correct"),
                                    "abstained": abstained, "none_gold": bool(q_meta.get("none_gold")),
                                    "out_of_scope": bool(q_meta.get("out_of_scope"))})
 
