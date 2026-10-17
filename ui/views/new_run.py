@@ -9,7 +9,7 @@ import streamlit as st
 
 from src import pipeline_core as core
 from src.utils.cost_tracker import AVAILABLE_MODELS, normalize_model_name
-from src.utils.pipeline_runner import pipeline_runner
+from src.utils.pipeline_runner import CUSTOM_ADD, CUSTOM_ONLY, compose_doc_queries, pipeline_runner
 from ui import corpus, kit
 from ui.glossary import GLOSSARY, help_text, short
 
@@ -47,6 +47,11 @@ def _general_questions():
     return bank.get("_universal_queries") or core.DEFAULT_UNIVERSAL_QUERIES
 
 
+@st.cache_data(ttl=600, show_spinner=False)
+def _bank():
+    return corpus.full_query_bank()
+
+
 def _add(ids):
     known = set(ss.nr_selected)
     ss.nr_selected += [i for i in ids if i not in known]
@@ -62,7 +67,9 @@ kit.run_banner()
 # ================================================================================================
 # STEP 1 - DOCUMENTS
 # ================================================================================================
-with kit.step(1, "Documents", "Papers from a dataset already on this computer, your own files, or a search over everything."):
+with kit.step(1, "Documents", "Add papers from a dataset, your own files, or a search. Everything you add "
+                              "from any source goes into one selection, so dataset papers and your own papers can be "
+                              "run together."):
     source = st.segmented_control("Where do the papers come from?",
                                   ["From a dataset", "Upload files", "Search all papers"],
                                   default="From a dataset", key="nr_source", required=True)
@@ -172,7 +179,7 @@ with kit.step(1, "Documents", "Papers from a dataset already on this computer, y
         st.markdown(f"**{len(sel)} paper{'s' if len(sel) != 1 else ''} selected** — "
                     + ", ".join(f"{k} {v}" for k, v in by_ds.items()))
         table = pd.DataFrame([{"Paper": d.doc_id, "Dataset": corpus.DATASETS[d.dataset],
-                               "Dataset questions": d.n_benchmark or "none (general questions)",
+                               "Dataset questions": str(d.n_benchmark) if d.n_benchmark else "none (general questions)",
                                "Read before": "yes" if d.extracted else "no (first reading adds about a minute)"}
                               for d in sel])
         event = st.dataframe(table, hide_index=True, width="stretch", on_select="rerun",
@@ -188,147 +195,146 @@ with kit.step(1, "Documents", "Papers from a dataset already on this computer, y
             st.rerun()
         st.caption("Click rows to mark them for removal.")
 
-datasets_in_run = {d.dataset for d in sel}
 
 # ================================================================================================
 # STEP 2 - QUESTIONS
 # ================================================================================================
 ss.setdefault("nr_paper_only", [])
+ss.setdefault("nr_pq_n", 0)
 any_benchmark = any(d.n_benchmark for d in sel)
-with kit.step(2, "Questions", "Three kinds of questions, combined per paper. Parts that do not apply to the "
-                              "current selection are greyed out."):
+with kit.step(2, "Questions", "Three kinds of questions, combined per paper. Open a section to change it; "
+                              "the full list per paper is shown in step 4."):
     # --- A. standard questions ------------------------------------------------------------------
-    st.markdown("**A. Standard questions**")
-    st.caption(f"Each paper gets its dataset questions if it has any; otherwise the {len(general)} general questions.")
-    with st.expander(f"Show the {len(general)} general questions"):
+    with st.expander("A. Standard questions"):
+        st.caption(f"Each paper gets its dataset questions if it has any; otherwise the {len(general)} general questions.")
+        st.toggle(f"Also ask the {len(general)} general questions on papers that have dataset questions",
+                  key="nr_universal", help=help_text("include_universal"), disabled=not any_benchmark)
+        if sel and not any_benchmark:
+            st.caption("Not applicable: none of the selected papers has dataset questions, so all of them get the "
+                       "general questions anyway.")
+        st.markdown(f"**The {len(general)} general questions**")
         for q in general:
             st.markdown(f"- {q['question']}")
-    st.toggle(f"Also ask the {len(general)} general questions on papers that have dataset questions",
-              key="nr_universal", help=help_text("include_universal"), disabled=not any_benchmark)
-    if sel and not any_benchmark:
-        st.caption("Not applicable: none of the selected papers has dataset questions, so all of them get the "
-                   "general questions anyway.")
 
     # --- B. questions for all selected papers ---------------------------------------------------
-    st.divider()
-    st.markdown("**B. Your questions for all selected papers**")
-    mode = st.segmented_control("Use", ["none", "add", "only"], key="nr_custom_mode", required=True,
-                                format_func={"none": "None", "add": "Add to the standard questions",
-                                             "only": "Instead of the standard questions"}.get,
-                                help="'Add' keeps the standard questions and adds yours. 'Instead' replaces them for "
-                                     "every paper (no gold answers then, so only reference-free scores).")
-    off = mode == "none"
-    c1, c2 = st.columns(2)
-    c1.text_area("Type questions, one per line", key="nr_typed", height=130, disabled=off,
-                 placeholder="What is the main result of the paper?\nWhich dataset is used in the experiments?")
-    qf = c2.file_uploader("Or upload a file (JSON, CSV, TXT)", type=["json", "csv", "txt"],
-                          key=f"nr_qfile_{ss.nr_qfile_n}", disabled=off,
-                          help="JSON: a list of questions or of {\"question\": ...}. CSV: a 'question' column "
-                               "(optional 'query_id', 'ground_truth'). TXT: one question per line.")
-    if qf is not None and not off:
-        qs, problem = corpus.parse_questions(qf.name, qf.getvalue(), prefix="file")
-        if problem:
-            c2.error(f"{qf.name}: {problem}")
-        else:
-            ss.nr_file_questions = [q for q in qs if not q.get("doc_id")]
-    if ss.nr_file_questions:
-        c2.caption(f"{len(ss.nr_file_questions)} questions from the file.")
-        if c2.button("Remove file", disabled=off):
-            ss.nr_file_questions = []
-            ss.nr_qfile_n += 1
-            st.rerun()
-    if off:
-        st.caption("Greyed out: choose 'Add' or 'Instead' to ask your own questions on every paper.")
-    custom_all = [] if off else (corpus.typed_questions(ss.get("nr_typed", ""), prefix="own")
-                                 + list(ss.nr_file_questions))
-    if mode == "only" and not custom_all:
-        st.warning("'Instead of the standard questions' needs at least one question here.")
+    with st.expander("B. Your questions for all selected papers"):
+        mode = st.segmented_control("Use", ["none", "add", "only"], key="nr_custom_mode", required=True,
+                                    format_func={"none": "None", "add": "Add to the standard questions",
+                                                 "only": "Instead of the standard questions"}.get)
+        st.caption({"none": "Greyed out: choose 'Add' or 'Instead' to ask your own questions on every paper.",
+                    "add": "Every paper gets its standard questions plus the questions below.",
+                    "only": "Every paper gets only the questions below: dataset questions and general questions are "
+                            "skipped, so there are no gold answers to compare with (reference-free scores only)."}[mode])
+        off = mode == "none"
+        c1, c2 = st.columns(2)
+        c1.text_area("Type questions, one per line", key="nr_typed", height=130, disabled=off,
+                     placeholder="What is the main result of the paper?\nWhich dataset is used in the experiments?",
+                     help="Click outside the box (or press Ctrl+Enter) to apply what you typed.")
+        qf = c2.file_uploader("And/or upload a file (JSON, CSV, TXT)", type=["json", "csv", "txt"],
+                              key=f"nr_qfile_{ss.nr_qfile_n}", disabled=off,
+                              help="JSON: a list of questions or of {\"question\": ...}. CSV: a 'question' column "
+                                   "(optional 'query_id', 'ground_truth'). TXT: one question per line. "
+                                   "Typed questions and file questions are both used.")
+        if qf is not None and not off:
+            qs, problem = corpus.parse_questions(qf.name, qf.getvalue(), prefix="file")
+            if problem:
+                c2.error(f"{qf.name}: {problem}")
+            else:
+                ss.nr_file_questions = [q for q in qs if not q.get("doc_id")]
+        if ss.nr_file_questions:
+            c2.caption(f"{len(ss.nr_file_questions)} questions from the file are used.")
+            if c2.button("Remove file questions", disabled=off):
+                ss.nr_file_questions = []
+                ss.nr_qfile_n += 1
+                st.rerun()
+        custom_all = [] if off else (corpus.typed_questions(ss.get("nr_typed", ""), prefix="own")
+                                     + list(ss.nr_file_questions))
+        if not off:
+            st.markdown(f"**{len(custom_all)} question{'s' if len(custom_all) != 1 else ''} for every paper**"
+                        + (": " + "; ".join(q["question"] for q in custom_all[:4]) + (" ..." if len(custom_all) > 4 else "")
+                           if custom_all else ""))
+        if mode == "only" and not custom_all:
+            st.warning("'Instead of the standard questions' needs at least one question here.")
 
     # --- C. questions for specific papers -------------------------------------------------------
-    st.divider()
-    st.markdown("**C. Questions for specific papers**")
-    st.caption("Only the chosen papers get these questions. Pick one paper or several.")
-    no_sel = not sel
-    c1, c2 = st.columns(2)
-    targets = c1.multiselect("Paper(s)", [d.doc_id for d in sel], key="nr_pq_docs", disabled=no_sel,
-                             placeholder="Choose papers" if sel else "Select papers in step 1 first")
-    only_these = c1.checkbox("Ask only these questions on these papers (skip their standard questions)",
-                             key="nr_pq_only", disabled=no_sel)
-    text = c2.text_area("Question(s), one per line", key=f"nr_pq_text_{ss.nr_qfile_n}", height=110,
-                        disabled=no_sel)
-    if c2.button("Add to the chosen papers", type="primary", disabled=no_sel or not targets or not text.strip()):
-        for did in targets:
-            lst = ss.nr_paper_questions.setdefault(did, [])
-            for q in corpus.typed_questions(text, prefix="target"):
-                lst.append({**q, "query_id": f"target_q{len(lst) + 1}"})
-            if only_these and did not in ss.nr_paper_only:
-                ss.nr_paper_only.append(did)
-        ss.nr_qfile_n += 1          # empties the text box
-        st.rerun()
-    pf = st.file_uploader("Or upload a file that assigns questions to papers (CSV or JSON with 'doc_id' and 'question')",
-                          type=["csv", "json"], key=f"nr_pqfile_{ss.nr_qfile_n}", disabled=no_sel,
-                          help="CSV columns: doc_id, question (optional query_id, ground_truth). JSON: a list of "
-                               "{\"doc_id\": ..., \"question\": ...}. Rows for papers that are not selected are "
-                               "listed and skipped.")
-    if pf is not None and sel:
-        qs, problem = corpus.parse_questions(pf.name, pf.getvalue(), prefix="target")
-        n_ok, unknown = 0, set()
-        for q in qs:
-            if q.get("doc_id") in ss.nr_selected:
-                lst = ss.nr_paper_questions.setdefault(q["doc_id"], [])
-                lst.append({**{k: v for k, v in q.items() if k != "doc_id"}, "query_id": f"target_q{len(lst) + 1}"})
-                n_ok += 1
-            else:
-                unknown.add(q.get("doc_id") or "(row without doc_id)")
-        ss.nr_pq_report = (problem, n_ok, sorted(unknown))
-        ss.nr_qfile_n += 1
-        st.rerun()
-    if ss.get("nr_pq_report"):
-        problem, n_ok, unknown = ss.nr_pq_report
-        if problem:
-            st.error(problem)
-        if n_ok:
-            st.success(f"{n_ok} question{'s' if n_ok != 1 else ''} assigned from the file.")
-        if unknown:
-            st.warning("Skipped rows for papers that are not selected: " + ", ".join(unknown[:15])
-                       + (" ..." if len(unknown) > 15 else ""))
+    with st.expander("C. Questions for specific papers"):
+        st.caption("Only the chosen papers get these questions. Pick one paper or several.")
+        no_sel = not sel
+        c1, c2 = st.columns(2)
+        targets = c1.multiselect("Paper(s)", [d.doc_id for d in sel], key="nr_pq_docs", disabled=no_sel,
+                                 placeholder="Choose papers" if sel else "Select papers in step 1 first")
+        only_these = c1.checkbox("Ask only these questions on these papers (skip all their other questions)",
+                                 key="nr_pq_only", disabled=no_sel)
+        text = c2.text_area("Question(s), one per line", key=f"nr_pq_text_{ss.nr_pq_n}", height=110, disabled=no_sel)
+        if c2.button("Add to the chosen papers", type="primary", disabled=no_sel or not targets or not text.strip()):
+            for did in targets:
+                lst = ss.nr_paper_questions.setdefault(did, [])
+                for q in corpus.typed_questions(text, prefix="target"):
+                    lst.append({**q, "query_id": f"target_q{len(lst) + 1}"})
+                if only_these and did not in ss.nr_paper_only:
+                    ss.nr_paper_only.append(did)
+            ss.nr_pq_n += 1          # empties the text box
+            st.rerun()
+        pf = st.file_uploader("Or upload a file that assigns questions to papers (CSV or JSON with 'doc_id' and 'question')",
+                              type=["csv", "json"], key=f"nr_pqfile_{ss.nr_pq_n}", disabled=no_sel,
+                              help="CSV columns: doc_id, question (optional query_id, ground_truth). JSON: a list of "
+                                   "{\"doc_id\": ..., \"question\": ...}. Rows for papers that are not selected are "
+                                   "listed and skipped.")
+        if pf is not None and sel:
+            qs, problem = corpus.parse_questions(pf.name, pf.getvalue(), prefix="target")
+            n_ok, unknown = 0, set()
+            for q in qs:
+                if q.get("doc_id") in ss.nr_selected:
+                    lst = ss.nr_paper_questions.setdefault(q["doc_id"], [])
+                    lst.append({**{k: v for k, v in q.items() if k != "doc_id"}, "query_id": f"target_q{len(lst) + 1}"})
+                    n_ok += 1
+                else:
+                    unknown.add(q.get("doc_id") or "(row without doc_id)")
+            ss.nr_pq_report = (problem, n_ok, sorted(unknown))
+            ss.nr_pq_n += 1
+            st.rerun()
+        if ss.get("nr_pq_report"):
+            problem, n_ok, unknown = ss.nr_pq_report
+            if problem:
+                st.error(problem)
+            if n_ok:
+                st.success(f"{n_ok} question{'s' if n_ok != 1 else ''} assigned from the file.")
+            if unknown:
+                st.warning("Skipped rows for papers that are not selected: " + ", ".join(unknown[:15])
+                           + (" ..." if len(unknown) > 15 else ""))
 
-    assigned = [(did, lst) for did, lst in ss.nr_paper_questions.items() if lst and did in ss.nr_selected]
-    if assigned:
-        st.markdown(f"**{sum(len(l) for _, l in assigned)} question(s) for {len(assigned)} paper(s)**")
-    for did, lst in assigned:
-        with st.container(border=True):
-            h1, h2, h3 = st.columns([3, 2, 1], vertical_alignment="center")
-            h1.markdown(f"`{did}`")
-            only = h2.checkbox("Only these questions", value=did in ss.nr_paper_only, key=f"nr_only_{did}",
-                               help="On: this paper skips its standard questions. Off: these are added to them.")
-            if only and did not in ss.nr_paper_only:
-                ss.nr_paper_only.append(did)
-            elif not only and did in ss.nr_paper_only:
-                ss.nr_paper_only.remove(did)
-            if h3.button("Remove all", key=f"nr_pq_clear_{did}", type="tertiary"):
-                ss.nr_paper_questions[did] = []
-                st.rerun()
-            for k, q in enumerate(list(lst)):
-                q1, q2 = st.columns([12, 1], vertical_alignment="center")
-                q1.markdown(q["question"])
-                if q2.button("Remove", key=f"nr_pq_del_{did}_{k}", type="tertiary", help="Remove this question"):
-                    lst.pop(k)
+        assigned = [(did, lst) for did, lst in ss.nr_paper_questions.items() if lst and did in ss.nr_selected]
+        if assigned:
+            st.markdown(f"**{sum(len(l) for _, l in assigned)} question(s) for {len(assigned)} paper(s)**")
+        for did, lst in assigned:
+            with st.container(border=True):
+                h1, h2, h3 = st.columns([3, 2, 1], vertical_alignment="center")
+                h1.markdown(f"`{did}`")
+                only = h2.checkbox("Only these questions", value=did in ss.nr_paper_only, key=f"nr_only_{did}",
+                                   help="On: this paper gets only these questions. Off: they are added to its other questions.")
+                if only and did not in ss.nr_paper_only:
+                    ss.nr_paper_only.append(did)
+                elif not only and did in ss.nr_paper_only:
+                    ss.nr_paper_only.remove(did)
+                if h3.button("Remove all", key=f"nr_pq_clear_{did}", type="tertiary"):
+                    ss.nr_paper_questions[did] = []
                     st.rerun()
+                for k, q in enumerate(list(lst)):
+                    q1, q2 = st.columns([12, 1], vertical_alignment="center")
+                    q1.markdown(q["question"])
+                    if q2.button("Remove", key=f"nr_pq_del_{did}_{k}", type="tertiary", help="Remove this question"):
+                        lst.pop(k)
+                        st.rerun()
 
-
-def n_questions(d) -> int:
-    own = len(ss.nr_paper_questions.get(d.doc_id, []))
-    if d.doc_id in ss.nr_paper_only and own:
-        return own
-    base = d.n_benchmark if d.n_benchmark else len(general)
-    if d.n_benchmark and ss.nr_universal:
-        base += len(general)
-    if mode == "only" and custom_all:
-        base = len(custom_all)
-    elif mode == "add":
-        base += len(custom_all)
-    return base + own
+# The question plan: exactly what the runner will ask each paper (same function as the runner)
+QUERY_SOURCE = {"none": "Default Benchmark Queries (Standard)", "add": CUSTOM_ADD, "only": CUSTOM_ONLY}[mode]
+bank = _bank()
+plan = {d.doc_id: compose_doc_queries(
+            d.doc_id, core.resolve_doc_queries(d.doc_id, bank, general, include_universal_with_benchmark=ss.nr_universal),
+            QUERY_SOURCE, custom_all, ss.nr_paper_questions, ss.nr_paper_only)
+        for d in sel}
+has_gold_judging = any(q.get("judge_correctness") and q.get("ground_truth") for p in plan.values() for q, _ in p)
+any_unread = any(not d.extracted for d in sel)
 
 
 # ================================================================================================
@@ -368,7 +374,7 @@ with kit.step(3, "Settings", "Already set to the evaluated defaults. Hover over 
         return f
 
     for role in core.MODEL_ROLES:
-        used, why = corpus.role_used(role, datasets_in_run, ss.nr_audit, ss.nr_verbalize)
+        used, why = corpus.role_used(role, has_gold_judging, ss.nr_audit, ss.nr_verbalize, any_unread)
         options = list(dict.fromkeys([DEFAULT_MODELS[role], *AVAILABLE_MODELS, ss[f"nr_model_{role}"],
                                       *sorted(m for m in cat if cat[m].get("image") or role not in need_image)]))
         c1, c2 = st.columns([1, 2], vertical_alignment="center")
@@ -398,7 +404,7 @@ with kit.step(4, "Check and start"):
     factor = corpus.price_factor(models, DEFAULT_MODELS)
     rows, tot_sec, tot_lo, tot_hi, tot_q = [], 0.0, 0.0, 0.0, 0
     for d in sel:
-        nq = n_questions(d)
+        nq = len(plan[d.doc_id])
         sec, lo, hi = corpus.estimate(d, nq, factor, ss.nr_retries)
         tot_sec, tot_lo, tot_hi, tot_q = tot_sec + sec, tot_lo + lo, tot_hi + hi, tot_q + nq
         rows.append({"Paper": d.doc_id, "Dataset": corpus.DATASETS[d.dataset], "Questions": nq,
@@ -417,6 +423,21 @@ with kit.step(4, "Check and start"):
     if rows:
         with st.expander("Cost and time per paper"):
             st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
+        SRC = {"standard": "Standard", "all": "Yours, all papers", "paper": "Yours, this paper"}
+        plan_rows = [{"Paper": did, "No.": i, "Question": q.get("question", ""), "From": SRC[src],
+                      "Dataset": corpus.DATASETS[docs[did].dataset]}
+                     for did, p in plan.items() for i, (q, src) in enumerate(p, 1)]
+        with st.expander("Questions per paper (exactly what will be asked)"):
+            st.caption("Built by the same code the run uses, so this is the final list.")
+            pick = st.selectbox("Paper", list(plan), key="nr_plan_doc",
+                                format_func=lambda i: f"{i}  ·  {len(plan[i])} questions")
+            for i, (q, src) in enumerate(plan.get(pick, []), 1):
+                c1, c2 = st.columns([10, 2], vertical_alignment="center")
+                c1.markdown(f"{i}. {q.get('question', '')}")
+                with c2:
+                    kit.badge(SRC[src], {"standard": "na", "all": "info", "paper": "supported"}[src])
+            st.download_button("Download all questions (CSV)", pd.DataFrame(plan_rows).to_csv(index=False),
+                               file_name="question_plan.csv", mime="text/csv", icon=":material/download:")
 
     changed = [GLOSSARY[r]["term"] for r in models if models[r] != DEFAULT_MODELS[r]]
     settings_changed = [lbl for key, lbl, dflt in (

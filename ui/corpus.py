@@ -84,6 +84,7 @@ class Doc:
 def scan_documents() -> dict:
     """{doc_id: Doc} for every PDF/DOCX under data/raw_inputs (one entry per document ID)."""
     banks = question_banks()
+    thesis = _load_json("data/benchmark_queries.json", {})
     noq = set()
     for half in evaluation_set().get("vectara_noq", {}).values():
         noq.update(half)
@@ -109,8 +110,8 @@ def scan_documents() -> dict:
                 ds, nb = "vectara", len(banks["vectara"][did])
             elif did in noq or top == "vectara_noq":
                 ds, nb = "vectara_noq", 0
-            else:
-                ds, nb = "own", 0
+            else:   # own files; a few have questions of their own in benchmark_queries.json
+                ds, nb = "own", len(thesis.get(did, []) if isinstance(thesis.get(did), list) else [])
             found[did] = Doc(did, os.path.abspath(os.path.join(root, name)), ds, top or "(main folder)",
                              os.path.exists(os.path.join(EXTRACTED_DIR, did, "extracted_manifest.json")),
                              nb, {"rank": rank})
@@ -302,14 +303,21 @@ def image_roles(see_evidence: bool) -> set:
     return roles
 
 
-def role_used(role: str, datasets: set, audit_mode: str, verbalize_figures: bool) -> tuple:
-    """(used, reason) - whether a model role is used at all for the selected papers and settings."""
-    if role == "answer_judge_model" and not datasets & {"docbench", "vectara"}:
-        return False, "only used for papers with gold answers (DocBench, Vectara); none selected"
+def role_used(role: str, has_gold_judging: bool, audit_mode: str, verbalize_figures: bool,
+              any_unread: bool) -> tuple:
+    """(used, reason) - whether a model role is used at all with the current question plan and settings.
+    has_gold_judging: some planned question has a gold answer judged by the correctness judge (DocBench,
+    Vectara questions; not ORKG labels, general or own questions)."""
+    if role == "answer_judge_model" and not has_gold_judging:
+        return False, ("only used for DocBench and Vectara questions with gold answers; none are asked in this "
+                       "run (other papers, or the standard questions are replaced)")
     if role == "auditor_model" and audit_mode == "none":
         return False, "the judge is switched off"
     if role == "vision_model" and not verbalize_figures:
         return False, "figure descriptions are switched off"
+    if role == "vision_model" and not any_unread:
+        return False, ("all selected papers were read before; their figure descriptions are stored and reused "
+                       "(a different model here would only apply to new papers)")
     return True, ""
 
 
@@ -364,3 +372,19 @@ def typed_questions(text: str, prefix: str = "own") -> list:
     """One question per line; empty lines and lines starting with # are ignored."""
     lines = [l.strip() for l in (text or "").splitlines() if l.strip() and not l.strip().startswith("#")]
     return [{"query_id": f"{prefix}_q{i}", "question": l, "expected_modality": "multi"} for i, l in enumerate(lines, 1)]
+
+
+def full_query_bank() -> dict:
+    """The question bank exactly as the runner loads it (evaluate_multi_papers.load_queries, without
+    importing the pipeline): benchmark_queries.json (incl. the general questions), Vectara, ORKG, DocBench."""
+    bank = dict(_load_json("data/benchmark_queries.json", {}))
+    v = _load_json("data/benchmark_queries_vectara.json", {})
+    if isinstance(v, list):
+        for q in v:
+            if q.get("doc_id"):
+                bank.setdefault(q["doc_id"], []).append(q)
+    elif isinstance(v, dict):
+        bank.update(v)
+    for f in ("data/benchmark_queries_orkg.json", "data/benchmark_queries_docbench.json"):
+        bank.update(_load_json(f, {}))
+    return bank
