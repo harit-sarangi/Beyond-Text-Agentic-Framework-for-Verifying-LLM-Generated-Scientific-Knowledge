@@ -230,9 +230,41 @@ JUDGE_SEARCH_STEP = 0.4      # each allowed judge search adds about 40% to the j
 
 
 def _price(model: str):
+    """Price per token: OpenRouter's live list first (the same numbers the model dropdown shows), else the
+    price table in cost_tracker."""
     from src.utils.cost_tracker import OPENROUTER_PRICING, _openrouter_price, normalize_model_name
     m = normalize_model_name(model)
+    live = model_catalog().get(m)
+    if live and (live["prompt"] or live["completion"]):
+        return {"prompt": live["prompt"], "completion": live["completion"]}
     return OPENROUTER_PRICING.get(m) or _openrouter_price(m)
+
+
+ESTIMATE_EXPLANATION = """
+**Starting point (measured).** In a timing run on Oct 14 (5 papers per dataset, default models and settings),
+the cost of every stage was recorded. Per question, in thousandths of a dollar:
+
+| Stage | ORKG | DocBench | Vectara / own files |
+|---|---|---|---|
+| Answering | 0.58 | 0.60 | 0.46 |
+| Judge | 1.25 | 3.14 | 3.54 |
+| Image check | 0.09 | 0.42 | 1.62 |
+| Conflict check | 0.02 | 0.23 | 0.49 |
+
+Plus 1.47 per question with a gold answer (correctness judge) and 8 per paper read for the first time
+(figure descriptions).
+
+**Your run.** For each paper: number of planned questions x these numbers, then
+
+- each stage x (price of the model you chose / price of the default model; input and output price 5:1),
+- answering x 0.7 batch, 1.6 agentic, 1.1 hybrid; judge x 0.4 one-shot, 0 off, +40% per allowed search
+  (from earlier runs with each setting; older models, so rough),
+- answering and judge x 1.0 at 2 attempts (+12.5% per extra attempt).
+
+The range shown is half to one and a half times the estimate. It assumes fresh answers: papers already run
+with exactly the same settings reuse stored answers and cost almost nothing; a repeat number always asks
+again. After the run, the billed cost is shown next to it.
+"""
 
 
 def price_ratio(model: str, default: str) -> float:

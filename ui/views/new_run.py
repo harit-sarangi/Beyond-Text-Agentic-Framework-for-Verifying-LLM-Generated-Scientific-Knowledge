@@ -18,7 +18,7 @@ ss = st.session_state
 DEFAULT_MODELS = core.default_models()
 STEPS = {1: "Documents", 2: "Questions", 3: "Settings", 4: "Check and start"}
 
-for key, value in {"nr_step": 1, "nr_selected": [], "nr_upload_report": None, "nr_uploader_n": 0, "nr_qfile_n": 0,
+for key, value in {"nr_step": 1, "nr_table_n": 0, "nr_dl_report": None, "nr_selected": [], "nr_upload_report": None, "nr_uploader_n": 0, "nr_qfile_n": 0,
                    "nr_pq_n": 0, "nr_file_questions": [], "nr_paper_questions": {}, "nr_paper_only": [],
                    "nr_source": "From a dataset", "nr_how": "A number", "nr_half": "A", "nr_n": 5,
                    "nr_order": "Random (same papers every time)", "nr_custom_mode": "none", "nr_typed": "",
@@ -31,7 +31,7 @@ for key, value in {"nr_step": 1, "nr_selected": [], "nr_upload_report": None, "n
 # so every setting is re-stored on each run to keep it while the user switches steps.
 for key in [k for k in list(ss.keys()) if isinstance(k, str) and k.startswith("nr_")
             and not k.startswith(("nr_uploader_", "nr_qfile_", "nr_pqfile_", "nr_table", "nr_go_", "nr_nav_",
-                                  "nr_pq_del_", "nr_pq_clear_", "nr_dl", "nr_only_"))]:
+                                  "nr_pq_del_", "nr_pq_clear_", "nr_dl", "nr_only_", "nr_universal_na"))]:
     ss[key] = ss[key]
 
 
@@ -234,10 +234,14 @@ def step_documents():
                             _docs.clear()
                             _bank.clear()
                             _add(got)
-                            status.update(label=f"Downloaded {len(got)} of {len(new)} papers and added them to the selection",
-                                          state="complete")
+                            ss.nr_dl_report = ("ok", f"Downloaded {len(got)} of {len(new)} papers to data/raw_inputs/vectara "
+                                                     f"(questions added to data/benchmark_queries_vectara.json) and added "
+                                                     f"them to the selection: {', '.join(got)}")
                         except Exception as e:
-                            status.update(label=f"Download failed: {str(e)[:200]}", state="error")
+                            ss.nr_dl_report = ("error", f"Download failed: {str(e)[:200]}")
+                    st.rerun()
+                if ss.nr_dl_report:
+                    (st.success if ss.nr_dl_report[0] == "ok" else st.error)(ss.nr_dl_report[1])
     elif source == "Upload files":
         files = st.file_uploader("PDF, Word (.docx) or a ZIP file with PDF/Word files", type=["pdf", "docx", "zip"],
                                  accept_multiple_files=True, key=f"nr_uploader_{ss.nr_uploader_n}",
@@ -274,19 +278,30 @@ def step_documents():
     st.markdown(f"**{len(sel)} paper{'s' if len(sel) != 1 else ''} selected** — "
                 + ", ".join(f"{k} {v}" for k, v in by_ds.items()))
     table = pd.DataFrame([{"Paper": d.doc_id, "Dataset": corpus.DATASETS[d.dataset],
-                           "Dataset questions": str(d.n_benchmark) if d.n_benchmark else "none (general questions)",
-                           "Read before": "yes" if d.extracted else "no (first reading adds about a minute)"}
+                           "Dataset questions": str(d.n_benchmark) if d.n_benchmark else "none (general)",
+                           "Read before": "yes" if d.extracted else "no"}
                           for d in sel])
-    event = st.dataframe(table, hide_index=True, width="stretch", on_select="rerun", selection_mode="multi-row",
-                         key="nr_table", height=min(38 + 35 * len(sel), 320))
+    event = st.dataframe(
+        table, hide_index=True, width="stretch", on_select="rerun", selection_mode="multi-row",
+        key=f"nr_table_{ss.nr_table_n}", height=min(36 * (len(sel) + 1) + 2, 600),
+        column_config={
+            "Paper": st.column_config.TextColumn("Paper", width="large", help="Hover a long name to see all of it."),
+            "Dataset": st.column_config.TextColumn("Dataset", width="medium"),
+            "Dataset questions": st.column_config.TextColumn("Dataset questions", width="small"),
+            "Read before": st.column_config.TextColumn("Read before", width="small",
+                                                       help="'no': the paper is read first (text, tables, figures); "
+                                                            "this adds about a minute and the figure descriptions."),
+        })
     rows = event.selection.rows if event and event.selection else []
     r1, r2, _ = st.columns([1, 1, 2])
     if r1.button(f"Remove {len(rows)} marked" if rows else "Remove marked", disabled=not rows, width="stretch"):
         drop = {table.iloc[r]["Paper"] for r in rows}
         ss.nr_selected = [i for i in ss.nr_selected if i not in drop]
+        ss.nr_table_n += 1          # a new table: no rows marked any more
         st.rerun()
     if r2.button("Clear selection", width="stretch"):
         ss.nr_selected = []
+        ss.nr_table_n += 1
         st.rerun()
     st.caption("Click rows to mark them for removal.")
 
@@ -303,8 +318,11 @@ def step_questions():
     st.markdown("**A. Standard questions**")
     st.caption(f"Each paper gets its dataset questions if it has any; otherwise the {len(general)} general questions.")
     replaced = ss.nr_custom_mode == "only"
-    st.toggle(f"Also ask the {len(general)} general questions on papers that have dataset questions",
-              key="nr_universal", help=help_text("include_universal"), disabled=replaced or not any_benchmark)
+    label = f"Also ask the {len(general)} general questions on papers that have dataset questions"
+    if replaced or not any_benchmark:
+        st.toggle(label, value=False, disabled=True, key="nr_universal_na", help=help_text("include_universal"))
+    else:
+        st.toggle(label, key="nr_universal", help=help_text("include_universal"))
     if replaced:
         st.caption("Not applicable: in B, 'Instead of the standard questions' is chosen, so no standard questions "
                    "are asked.")
@@ -364,16 +382,14 @@ def step_questions():
     c1, c2 = st.columns(2)
     targets = c1.multiselect("Paper(s)", ids, key="nr_pq_docs", disabled=no_sel,
                              placeholder="Choose papers" if sel else "Select papers in step 1 first")
-    only_these = c1.checkbox("Ask only these questions on these papers (skip all their other questions)",
-                             key="nr_pq_only", disabled=no_sel)
+    c1.caption("After adding, each paper's questions are listed below; switch on 'Only these questions' there if a "
+               "paper should get nothing else.")
     text = c2.text_area("Question(s), one per line", key=f"nr_pq_text_{ss.nr_pq_n}", height=110, disabled=no_sel)
     if c2.button("Add to the chosen papers", type="primary", disabled=no_sel or not targets or not text.strip()):
         for did in targets:
             lst = ss.nr_paper_questions.setdefault(did, [])
             for q in corpus.typed_questions(text, prefix="target"):
                 lst.append({**q, "query_id": f"target_q{len(lst) + 1}"})
-            if only_these and did not in ss.nr_paper_only:
-                ss.nr_paper_only.append(did)
         ss.nr_pq_n += 1          # empties the text box
         st.rerun()
     pf = st.file_uploader("Or upload a file that assigns questions to papers (CSV or JSON with 'doc_id' and 'question')",
@@ -532,15 +548,17 @@ def step_start():
                  "Range": f"${estimates[d.doc_id]['low']:.3f} – ${estimates[d.doc_id]['high']:.3f}"} for d in sel]
         st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch", height=min(38 + 35 * len(rows), 420))
         stage_tot = {k: sum(e["stages"][k] for e in estimates.values()) for k in STAGE_LABEL}
-        st.markdown("**Where the cost goes**")
-        cols = st.columns(len(STAGE_LABEL))
-        for col, (k, label) in zip(cols, STAGE_LABEL.items()):
-            col.metric(label, f"${stage_tot[k]:.3f}",
-                       help=f"Model: {models[STAGE_ROLE_OF[k]]}" + ("" if role_state[STAGE_ROLE_OF[k]][0] else " — not used in this run"))
-        st.caption("Estimated from measured runs and the price of each chosen model; answering and judge settings "
-                   "change it too. It assumes fresh answers: papers already run with exactly the same settings reuse "
-                   "stored answers and cost almost nothing. A repeat number always asks again, so it costs the same "
-                   "as a first run. The real billed cost is shown after the run.")
+        total = sum(stage_tot.values()) or 1.0
+        h1, h2 = st.columns([3, 1], vertical_alignment="bottom")
+        h1.markdown("**Where the cost goes**")
+        with h2.popover("How is this estimated?", icon=":material/info:", width="stretch"):
+            st.markdown(corpus.ESTIMATE_EXPLANATION)
+        st.dataframe(
+            pd.DataFrame([{"Stage": label, "Model": models[STAGE_ROLE_OF[k]] if role_state[STAGE_ROLE_OF[k]][0] else "not used",
+                           "Cost": stage_tot[k], "Share": stage_tot[k] / total} for k, label in STAGE_LABEL.items()]),
+            hide_index=True, width="stretch",
+            column_config={"Cost": st.column_config.NumberColumn("Cost", format="$%.3f", width="small"),
+                           "Share": st.column_config.ProgressColumn("Share", format="percent", min_value=0, max_value=1)})
 
     st.caption("Settings: " + ("all defaults." if not (changed_models or changed_settings)
                                else "changed from default — " + ", ".join(changed_settings + [f"{c} model" for c in changed_models]) + "."))
