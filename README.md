@@ -326,7 +326,7 @@ streamlit run ui/app.py
 * **Evidence:** extracted tables, figure crops (or chart data for native Word charts) and text blocks.
 * **Query Bank:** general, dataset and custom questions.
 
-The human labelling tools are separate from the UI:
+The human labelling tools are **research tools used to produce the human labels reported in the thesis, not part of the framework** (the CLI, UI and MCP never use them); they run on their own:
 `streamlit run experiments/labeling/cmci_labeling.py`, `streamlit run experiments/labeling/judge_labeling.py`, `streamlit run experiments/labeling/figure_labeling.py`
 (the system's verdict or the model names stay hidden until an item is labelled; labels are appended to `labels.jsonl`).
 
