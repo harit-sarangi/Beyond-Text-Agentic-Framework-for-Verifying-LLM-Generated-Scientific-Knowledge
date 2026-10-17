@@ -220,8 +220,9 @@ class BackgroundPipelineRunner:
         query_source = config.get("query_source", "Default Benchmark Queries (Standard)")
         user_custom_queries = config.get("user_custom_queries", [])
         paper_specific_queries = config.get("paper_specific_queries", {})
-        reasoning_model = config.get("reasoning_model", "z-ai/glm-5.3-flash")
-        auditor_model = config.get("auditor_model", "google/gemini-3.8-flash")
+        from src.pipeline_core import MODEL_ROLES, resolve_models
+        models = resolve_models({role: config.get(role) for role in MODEL_ROLES})   # UI choice > .env > default
+        reasoning_model, auditor_model = models["reasoning_model"], models["auditor_model"]
         max_retries = config.get("max_retries", 2)
         from src.pipeline_core import (DEFAULT_AUDIT_MODE, DEFAULT_JUDGE_TOOL_BUDGET, DEFAULT_REASONER_MODE,
                                        DEFAULT_REASONER_TOOL_BUDGET, DEFAULT_SEE_EVIDENCE)
@@ -259,6 +260,7 @@ class BackgroundPipelineRunner:
             "judge_tool_budget": judge_tool_budget if audit_mode == "agentic" else None,
             "verbalize_figures": verbalize_figures,
             "see_evidence": see_evidence,
+            "models": models,
             "include_universal_with_benchmark": include_universal,
             "total_files": total_files,
             "query_source": query_source,
@@ -286,7 +288,8 @@ class BackgroundPipelineRunner:
             self._append_log("4/4 Loading Stage 2 Evaluator...", step="4/4 Initializing Evaluator")
             from src.stage2_evaluation.evaluator import Stage2Evaluator
             from src.stage2_evaluation.evaluation_metrics import wait_for_models
-            evaluator = Stage2Evaluator(base_report_dir=stage2_eval_dir)
+            from src.pipeline_core import build_evaluator
+            evaluator = build_evaluator(stage2_eval_dir, models)
             self._append_log("  Verifying neural evaluation models readiness...")
             wait_for_models(timeout=90.0, logger_fn=lambda msg: self._append_log(msg))
 
@@ -322,7 +325,7 @@ class BackgroundPipelineRunner:
                     from src.pipeline_core import ensure_manifest
                     doc_id, manifest_path = ensure_manifest(
                         file_path, extractor=extractor, verbalize_figures=verbalize_figures,
-                        log=lambda m: self._append_log(m))
+                        log=lambda m: self._append_log(m), vision_model=models["vision_model"])
                 except Exception as e_ext:
                     err_msg = f"Stage 1 Extraction failed: {e_ext}"
                     self._append_log(f"  ❌ {err_msg}")
@@ -418,8 +421,7 @@ class BackgroundPipelineRunner:
                     log=self._append_log,
                     should_stop=eval_stop_cb,
                     progress_callback=eval_step_cb,
-                    models_used={"reasoning_model": reasoning_model,
-                                 "auditor_model": auditor_model if audit_mode != "none" else None},
+                    models_used={**models, "auditor_model": auditor_model if audit_mode != "none" else None},
                 )
                 final_status = run.status
                 stage2_summary = run.summary

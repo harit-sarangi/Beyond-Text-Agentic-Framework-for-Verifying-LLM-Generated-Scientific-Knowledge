@@ -39,7 +39,10 @@ class Stage2Evaluator:
     """
 
     def __init__(self, base_report_dir: str = "reports/Stage_2_Reports", output_dir: str = None,
-                 cmci_adjudicator=None, cmci_adjudication: bool = None, visual_checker=None):
+                 cmci_adjudicator=None, cmci_adjudication: bool = None, visual_checker=None,
+                 answer_judge_model: str = None, visual_support_model: str = None, cmci_model: str = None):
+        """The three evaluation models can be set per run (None = configuration / .env default)."""
+        self._answer_judge_model = answer_judge_model
         self.base_report_dir = output_dir or base_report_dir
         os.makedirs(self.base_report_dir, exist_ok=True)
         # CMCI v2.1 judge: explicit object, else created from config when adjudication is enabled
@@ -49,7 +52,7 @@ class Stage2Evaluator:
             if enabled:
                 try:
                     from src.stage2_evaluation.conflict_adjudicator import ConflictAdjudicator
-                    cmci_adjudicator = ConflictAdjudicator()
+                    cmci_adjudicator = ConflictAdjudicator(model_name=cmci_model)
                 except Exception as e:
                     logger.warning("CMCI adjudicator unavailable (%s); using NLI-only CMCI v2", e)
         self.cmci_adjudicator = cmci_adjudicator
@@ -58,7 +61,7 @@ class Stage2Evaluator:
             from config import config
             if config.evaluation.visual_support:
                 from src.stage2_evaluation.visual_support import VisualSupportChecker
-                visual_checker = VisualSupportChecker()
+                visual_checker = VisualSupportChecker(model_name=visual_support_model)
         self.visual_checker = visual_checker
         self._answer_judge = None   # created on first question that asks for it (DocBench)
 
@@ -66,7 +69,7 @@ class Stage2Evaluator:
     def answer_judge(self):
         if self._answer_judge is None:
             from src.stage2_evaluation.answer_judge import AnswerCorrectnessJudge
-            self._answer_judge = AnswerCorrectnessJudge()
+            self._answer_judge = AnswerCorrectnessJudge(model_name=self._answer_judge_model)
         return self._answer_judge
 
     def evaluate_document(

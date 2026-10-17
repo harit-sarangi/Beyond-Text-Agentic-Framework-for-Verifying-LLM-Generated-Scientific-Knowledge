@@ -34,10 +34,10 @@ if "cfg_include_universal" not in st.session_state:
     st.session_state.cfg_include_universal = False
 if "cfg_audit_mode" not in st.session_state:
     st.session_state.cfg_audit_mode = _core.DEFAULT_AUDIT_MODE
-if "cfg_reasoning_model" not in st.session_state:
-    st.session_state.cfg_reasoning_model = os.getenv("REASONING_LLM_MODEL", _core.DEFAULT_REASONING_MODEL)  # = CLI default
-if "cfg_auditor_model" not in st.session_state:
-    st.session_state.cfg_auditor_model = os.getenv("AUDITOR_LLM_MODEL", _core.DEFAULT_AUDITOR_MODEL)  # = CLI default
+# One setting per model role, starting from the same defaults as the CLI and MCP (.env, else evaluation-based)
+for _role, _model in _core.default_models().items():
+    if f"cfg_{_role}" not in st.session_state:
+        st.session_state[f"cfg_{_role}"] = _model
 if "cfg_reasoner_mode" not in st.session_state:
     st.session_state.cfg_reasoner_mode = _core.DEFAULT_REASONER_MODE
 if "cfg_judge_tool_budget" not in st.session_state:
@@ -100,13 +100,9 @@ def format_estimated_time(seconds: float) -> str:
     return f"~{hours}h {m:02d}m" if m > 0 else f"~{hours}h"
 
 MODEL_LATENCIES = {
-    "google/gemini-2.5-flash": {"r_base": 8.0, "r_per_q": 1.2, "a_base": 1.5, "a_per_q": 0.2},
-    "openai/gpt-4o-mini": {"r_base": 9.0, "r_per_q": 1.4, "a_base": 2.0, "a_per_q": 0.3},
     "google/gemini-3.8-flash": {"r_base": 12.0, "r_per_q": 2.0, "a_base": 3.0, "a_per_q": 0.4},
-    "deepseek/deepseek-chat": {"r_base": 15.0, "r_per_q": 2.2, "a_base": 4.0, "a_per_q": 0.5},
     "z-ai/glm-5.3-flash": {"r_base": 14.0, "r_per_q": 2.5, "a_base": 5.0, "a_per_q": 0.6},
     "qwen/qwen3.8-flash": {"r_base": 18.0, "r_per_q": 3.0, "a_base": 6.0, "a_per_q": 0.8},
-    "qwen/qwen-2.5-72b-instruct": {"r_base": 20.0, "r_per_q": 3.2, "a_base": 7.0, "a_per_q": 0.8},
 }
 
 def get_active_global_custom_queries() -> list:
@@ -198,34 +194,29 @@ with st.sidebar:
             pass
 
     st.markdown("---")
-    st.markdown("### 🤖 Model Selection")
-    from src.utils.cost_tracker import AVAILABLE_MODELS, OPENROUTER_PRICING, normalize_model_name
-    available_models = AVAILABLE_MODELS
-    
-    current_reasoner = normalize_model_name(st.session_state.cfg_reasoning_model)
-    current_auditor = normalize_model_name(st.session_state.cfg_auditor_model)
-    
-    r_idx = available_models.index(current_reasoner) if current_reasoner in available_models else 0
-    a_idx = available_models.index(current_auditor) if current_auditor in available_models else 0
-    
-    reasoning_model = st.selectbox(
-        "Stage 3 Reasoner:",
-        available_models,
-        index=r_idx,
-        key="select_reasoner",
-        help="Model used by ReasoningAgent to synthesize answers from multimodal evidence"
-    )
-    st.session_state.cfg_reasoning_model = reasoning_model
-
-    auditor_model = st.selectbox(
-        "Stage 4 Auditor:",
-        available_models,
-        index=a_idx,
-        key="select_auditor",
-        help="Model used by ConsistencyAuditor to verify and critique answers against evidence"
-    )
-    st.session_state.cfg_auditor_model = auditor_model
-    st.caption("⚡ **Fastest Recommended:** `google/gemini-2.5-flash` (~20-40s per document)")
+    st.markdown("### 🤖 Models")
+    from src.utils.cost_tracker import AVAILABLE_MODELS, normalize_model_name
+    _model_defaults = _core.default_models()
+    _OTHER = "Other… (type an OpenRouter model ID)"
+    chosen_models = {}
+    with st.expander("Model for each role (defaults chosen by evaluation)", expanded=False):
+        st.caption("Defaults were chosen by accuracy against human labels, cost and speed. Any OpenRouter model can "
+                   "be used for any role. CLI: --vision-model, --reasoning-model, --auditor-model, "
+                   "--answer-judge-model, --visual-support-model, --cmci-model.")
+        for _role, _info in _core.MODEL_ROLES.items():
+            _current = normalize_model_name(st.session_state[f"cfg_{_role}"])
+            _options = list(dict.fromkeys([_model_defaults[_role], *AVAILABLE_MODELS, _current])) + [_OTHER]
+            _sel = st.selectbox(_info["label"], _options, index=_options.index(_current), key=f"sel_{_role}",
+                                format_func=lambda m, d=_model_defaults[_role]: f"{m}  (default)" if m == d else m)
+            if _sel == _OTHER:
+                _typed = st.text_input(f"Model ID: {_info['label']}", key=f"txt_{_role}", placeholder="provider/model-name")
+                _sel = _typed.strip() or _current
+            st.session_state[f"cfg_{_role}"] = _sel
+            chosen_models[_role] = _sel
+    reasoning_model, auditor_model = chosen_models["reasoning_model"], chosen_models["auditor_model"]
+    _changed = [r for r in chosen_models if normalize_model_name(chosen_models[r]) != _model_defaults[r]]
+    st.caption("All defaults." if not _changed else "Changed from default: " + ", ".join(
+        f"{_core.MODEL_ROLES[r]['label'].split(' (')[0]} = {chosen_models[r]}" for r in _changed))
 
     # --- Live Calibrated Cost Estimator ---
     st.markdown("### 💰 Cost Estimator")
@@ -973,8 +964,7 @@ if run_clicked:
         "query_source": query_source,
         "user_custom_queries": active_global_user_queries,
         "paper_specific_queries": st.session_state.cfg_paper_specific_queries,
-        "reasoning_model": reasoning_model,
-        "auditor_model": auditor_model,
+        **chosen_models,
         "max_retries": max_retries,
         "verbalize_figures": verbalize_figures,
         "include_universal": include_universal,

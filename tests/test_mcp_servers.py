@@ -28,7 +28,9 @@ def test_both_servers_start_and_list_typed_tools():
     assert {"list_documents", "get_document_overview", "search_evidence", "get_evidence", "get_page_text",
             "count_term", "check_citations", "get_text_blocks", "view_evidence", "view_page"} <= set(data)
     assert {"extract_document", "answer_questions", "verify_answer", "evaluate_answers", "run_full_pipeline"} <= set(pipe)
-    assert pipe["answer_questions"]["arguments"] == ["doc_id", "questions", "reasoner_mode"]
+    assert pipe["answer_questions"]["arguments"] == ["doc_id", "questions", "reasoner_mode", "reasoning_model"]
+    assert {"vision_model", "reasoning_model", "auditor_model", "answer_judge_model", "visual_support_model",
+            "cmci_model"} <= set(pipe["run_full_pipeline"]["arguments"])         # every model role is an option
     assert "offset" in data["get_text_blocks"]["arguments"]           # paged, no whole-manifest dumps
 
 

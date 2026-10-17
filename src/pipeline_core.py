@@ -29,6 +29,54 @@ DEFAULT_SEE_EVIDENCE = True          # agents SEE figure/table images (reasoner:
 DEFAULT_MAX_RETRIES = 2
 
 
+# The six model roles. Defaults are evidence-based (accuracy against human labels, cost, speed);
+# every role can be changed in every mode of execution: CLI flag, UI selection, MCP option, .env.
+# Precedence: explicit choice > environment (.env) > default.
+MODEL_ROLES = {
+    "vision_model": {"label": "Figure descriptions (Stage 1)", "env": "VISION_LLM_MODEL",
+                     "flag": "--vision-model"},
+    "reasoning_model": {"label": "Answering (Stage 3), incl. the agent's looks at images", "env": "REASONING_LLM_MODEL",
+                        "flag": "--reasoning-model"},
+    "auditor_model": {"label": "Judge (Stage 4), incl. seeing cited images", "env": "AUDITOR_LLM_MODEL",
+                      "flag": "--auditor-model"},
+    "answer_judge_model": {"label": "Correctness judge (evaluation, free-text gold answers)", "env": "ANSWER_JUDGE_MODEL",
+                           "flag": "--answer-judge-model"},
+    "visual_support_model": {"label": "Image check of faithfulness (evaluation)", "env": "VISUAL_SUPPORT_MODEL",
+                             "flag": "--visual-support-model"},
+    "cmci_model": {"label": "CMCI conflict check (evaluation)", "env": "CMCI_JUDGE_MODEL", "flag": "--cmci-model"},
+}
+
+
+def default_models() -> dict:
+    """Each role's model from the environment (.env) or the evidence-based default."""
+    from config import config
+    return {"vision_model": config.llm.vision_model,
+            "reasoning_model": os.getenv("REASONING_LLM_MODEL") or DEFAULT_REASONING_MODEL,
+            "auditor_model": os.getenv("AUDITOR_LLM_MODEL") or DEFAULT_AUDITOR_MODEL,
+            "answer_judge_model": config.evaluation.answer_judge_model,
+            "visual_support_model": config.evaluation.visual_support_model,
+            "cmci_model": config.evaluation.cmci_judge_model}
+
+
+def resolve_models(overrides: Optional[dict] = None) -> dict:
+    """The model of every role for one run: explicit choices (CLI / UI / MCP) override the environment,
+    which overrides the defaults. Empty choices are ignored. Recorded in every run's configuration."""
+    from src.utils.cost_tracker import normalize_model_name
+    models = default_models()
+    for role, value in (overrides or {}).items():
+        if role in models and value and str(value).strip():
+            models[role] = str(value).strip()
+    return {role: normalize_model_name(m) for role, m in models.items()}
+
+
+def build_evaluator(base_report_dir: str, models: Optional[dict] = None, **kwargs):
+    """Stage 2 evaluator with the evaluation models of `models` (resolve_models)."""
+    from src.stage2_evaluation.evaluator import Stage2Evaluator
+    m = models or resolve_models()
+    return Stage2Evaluator(base_report_dir=base_report_dir, answer_judge_model=m["answer_judge_model"],
+                           visual_support_model=m["visual_support_model"], cmci_model=m["cmci_model"], **kwargs)
+
+
 def build_reasoner(mode: str = "batch", model_name: str = None, tool_budget: int = 4,
                    see_evidence: bool = DEFAULT_SEE_EVIDENCE):
     """Stage 3 answerer: 'batch' (one prompt for all questions), 'agentic' (one question at a time with
@@ -114,7 +162,8 @@ class DocumentRunResult:
 
 
 def ensure_manifest(file_path: str, extractor=None, verbalize_figures: bool = False,
-                    log: Callable[[str], None] = print, base_dir: str = "data/extracted_modalities") -> tuple[str, str]:
+                    log: Callable[[str], None] = print, base_dir: str = "data/extracted_modalities",
+                    vision_model: Optional[str] = None) -> tuple[str, str]:
     """Returns (doc_id, manifest_path), extracting the file only if no manifest exists yet.
     With `verbalize_figures`, figures without a vision description get one (cached)."""
     doc_id = os.path.splitext(os.path.basename(file_path))[0]
@@ -133,7 +182,11 @@ def ensure_manifest(file_path: str, extractor=None, verbalize_figures: bool = Fa
             json.dump(manifest, f, indent=2)
     if verbalize_figures:
         from src.stage1_extraction.figure_verbalizer import enrich_manifest_figures
-        counts = enrich_manifest_figures(manifest_path)
+        parser = None
+        if vision_model:
+            from src.stage2_evaluation.vision_llm_sidecar import VisionSidecarParser
+            parser = VisionSidecarParser(model_name=vision_model)
+        counts = enrich_manifest_figures(manifest_path, parser=parser)
         log(f"  Stage 1: figure verbalization {counts}")
     return doc_id, manifest_path
 

@@ -200,17 +200,30 @@ OPENROUTER_API_KEY=your_openrouter_api_key
 OPENAI_BASE_URL=https://openrouter.ai/api/v1
 REASONING_LLM_MODEL=z-ai/glm-5.3-flash        # Stage 3 answering
 AUDITOR_LLM_MODEL=google/gemini-3.8-flash     # Stage 4 judge (and default CMCI adjudicator)
-VISION_LLM_MODEL=google/gemini-3.5-flash-lite # figure descriptions
+VISION_LLM_MODEL=openai/gpt-6-luna           # figure descriptions
 # Optional:
-# ANSWER_JUDGE_MODEL=openai/gpt-4o    # correctness judge for free-text gold answers (DocBench)
-# VISUAL_SUPPORT_MODEL=openai/gpt-4o  # image check of faithfulness (independent of answering and judging models)
+# ANSWER_JUDGE_MODEL=qwen/qwen3.8-omni-flash    # correctness judge for free-text gold answers (DocBench)
+# VISUAL_SUPPORT_MODEL=qwen/qwen3.8-omni-flash  # image check of faithfulness
 # VISUAL_SUPPORT=0                    # text-only faithfulness
 # CMCI_JUDGE_MODEL=...                # separate model for CMCI adjudication
 # CMCI_ADJUDICATION=0                 # NLI-only CMCI (v2) instead of v2.2
 # CLIP_SCORE=1                        # raw CLIP image-text score (off: not a thesis metric)
 ```
 
-Answering, judging and the faithfulness image check use models from three different companies, so no model checks its own family's work.
+### 4. Models: six roles, each changeable
+
+Every model role can be changed in every mode of execution: a CLI flag, the UI (Upload page, "Models"), an MCP tool option or the `.env` file. Precedence: explicit choice > `.env` > default. Any OpenRouter model ID works; models not in the price table are priced from OpenRouter's public model list. Every run records all six models in its `run_config.json`.
+
+| Role | Default | Company | `.env` | CLI flag | Why this default |
+|---|---|---|---|---|---|
+| Figure descriptions (Stage 1) | `openai/gpt-6-luna` | OpenAI | `VISION_LLM_MODEL` | `--vision-model` | blind human check: 70% vs 57% correct descriptions (Gemini 3.5 Flash Lite) |
+| Answering (Stage 3), incl. the agent's looks | `z-ai/glm-5.3-flash` | Z.ai | `REASONING_LLM_MODEL` | `--reasoning-model` | best accuracy at the lowest cost on the development set |
+| Judge (Stage 4), incl. seeing cited images | `google/gemini-3.8-flash` | Google | `AUDITOR_LLM_MODEL` | `--auditor-model` | planted-error tests and hand-labelled precision |
+| Correctness judge (evaluation) | `qwen/qwen3.8-omni-flash` | Alibaba | `ANSWER_JUDGE_MODEL` | `--answer-judge-model` | best agreement with human labels on disputed cases (8 models compared) |
+| Image check of faithfulness (evaluation) | `qwen/qwen3.8-omni-flash` | Alibaba | `VISUAL_SUPPORT_MODEL` | `--visual-support-model` | as above; ~10x cheaper than GPT-4o |
+| CMCI conflict check (evaluation) | `google/gemini-3.8-flash` | Google | `CMCI_JUDGE_MODEL` | `--cmci-model` | CMCI v2.2 was validated with it |
+
+Figure descriptions, answering, judging and evaluation come from four different companies, so no model grades its own company's answers. In MCP, `run_full_pipeline` takes all six as options; `extract_document`, `answer_questions`, `verify_answer` and `evaluate_answers` take the models of their stage.
 
 ---
 
@@ -358,7 +371,7 @@ Claude Code picks the servers up from `.mcp.json`. Claude Desktop (`claude_deskt
 ### Reference-based (need a gold answer)
 | Metric | Definition |
 |---|---|
-| Answer correctness | Binary LLM judge (GPT-4o) comparing the answer with the gold answer, citations removed (DocBench) |
+| Answer correctness | Binary LLM judge (default `qwen/qwen3.8-omni-flash`) comparing the answer with the gold answer, citations removed (DocBench) |
 | Label P / R / F1, label accuracy | Labels named in the answer (whole words, synonyms, longest match; quoted evidence and negated mentions ignored) vs the gold label set (ORKG EmpiRE) |
 | Abstention precision / recall | "Not found in the paper" answers vs gold answers that say the information is absent |
 | Exact match | SQuAD-normalised answer equals the gold answer (0 for long-form gold answers by construction) |
@@ -373,7 +386,7 @@ Claude Code picks the servers up from `.mcp.json`. Claude Desktop (`claude_deskt
 |---|---|
 | Citation validity | Share of citations that resolve to real extracted evidence |
 | Evidence alignment | Mean over answer sentences of the best embedding similarity to a cited chunk (a trend indicator, not proof of support) |
-| Faithfulness | Share of answer claims supported by **at least one** cited chunk: NLI entailment (`cross-encoder/nli-deberta-v3-base`); a claim whose numbers all appear in a relevant cited table or figure counts as supported; a claim citing a figure or table that the text cannot confirm is checked against the original **image** by an independent vision model. Also reported: `faithfulness_text` (before the image check) and `faithfulness_nli_only` |
+| Faithfulness | Share of answer claims supported by **at least one** cited chunk: NLI entailment (`cross-encoder/nli-deberta-v3-base`); a claim whose numbers all appear in a relevant cited table or figure counts as supported; a claim citing a figure or table that the text cannot confirm is checked against the original **image** by an independent vision model (default `qwen/qwen3.8-omni-flash`). Also reported: `faithfulness_text` (before the image check) and `faithfulness_nli_only` |
 | Faithfulness (lenient) | Also counts neutral claims close to cited evidence (cosine ≥ 0.40); a heuristic, reported separately |
 | Contradiction rate | Share of claims the most relevant cited chunk contradicts |
 | Citation precision / recall / F1 | ALCE-style, with NLI support: cited chunks that support a claim / claims supported by a cited chunk |

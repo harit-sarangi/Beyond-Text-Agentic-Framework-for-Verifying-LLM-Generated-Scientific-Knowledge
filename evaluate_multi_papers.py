@@ -147,6 +147,7 @@ def run_benchmark(
     reasoner_tool_budget: int = 4,
     judge_tool_budget: int = DEFAULT_JUDGE_TOOL_BUDGET,
     see_evidence: bool = DEFAULT_SEE_EVIDENCE,
+    models: dict = None,
     run_id: str = None,
     shard: str = None,
     custom_mode: str = "only",
@@ -194,10 +195,13 @@ def run_benchmark(
         print(f"❌ No test files found in '{corpus_dir}'. Place your benchmark files there.")
         return
 
-    from src.pipeline_core import build_auditor, build_reasoner
-    reasoning_agent = build_reasoner(reasoner_mode, tool_budget=reasoner_tool_budget, see_evidence=see_evidence)
+    from src.pipeline_core import build_auditor, build_evaluator, build_reasoner, resolve_models
+    models = resolve_models(models)          # explicit flags > .env > evidence-based defaults
+    reasoning_agent = build_reasoner(reasoner_mode, model_name=models["reasoning_model"], tool_budget=reasoner_tool_budget,
+                                     see_evidence=see_evidence)
     # the one-shot auditor also serves as a placeholder for audit_mode='none' (its model name is logged)
-    auditor = build_auditor(audit_mode if audit_mode != "none" else "llm", tool_budget=judge_tool_budget,
+    auditor = build_auditor(audit_mode if audit_mode != "none" else "llm", model_name=models["auditor_model"],
+                            tool_budget=judge_tool_budget,
                             see_evidence=see_evidence)
     extractor = ModalityExtractorEngine()
 
@@ -233,6 +237,7 @@ def run_benchmark(
         "shard": shard,
         "verbalize_figures": verbalize_figures,
         "see_evidence": see_evidence,
+        "models": models,
         "repeat": int(os.getenv("RUN_SEED", "0") or 0),
         "include_universal_with_benchmark": include_universal,
         "total_files": len(files_to_test),
@@ -242,7 +247,7 @@ def run_benchmark(
     with open(os.path.join(stage2_eval_dir, _rc_name(shard_tag)), "w", encoding="utf-8") as f_rc:
         json.dump(run_config_data, f_rc, indent=2)
 
-    stage2_evaluator = Stage2Evaluator(base_report_dir=stage2_eval_dir)
+    stage2_evaluator = build_evaluator(stage2_eval_dir, models)
 
     query_bank = load_queries(custom_query_file=custom_query_file, custom_queries_list=custom_queries_list)
     universal_queries = query_bank.get("_universal_queries") or DEFAULT_UNIVERSAL_QUERIES
@@ -266,7 +271,8 @@ def run_benchmark(
         tracker.reset()
 
         try:
-            doc_id, manifest_path = ensure_manifest(file_path, extractor=extractor, verbalize_figures=verbalize_figures)
+            doc_id, manifest_path = ensure_manifest(file_path, extractor=extractor, verbalize_figures=verbalize_figures,
+                                                    vision_model=models["vision_model"])
             with open(manifest_path, "r", encoding="utf-8") as f:
                 manifest = json.load(f)
         except Exception as e:
@@ -305,8 +311,7 @@ def run_benchmark(
                 auditor=auditor,
                 audit_mode=audit_mode,
                 max_retries=max_retries,
-                models_used={"reasoning_model": reasoning_agent.model_name,
-                             "auditor_model": auditor.model_name if audit_mode != "none" else None},
+                models_used={**models, "auditor_model": models["auditor_model"] if audit_mode != "none" else None},
             )
         except FatalAPIError as e:
             # No further API call can succeed: stop instead of writing a misleading report (F60)
@@ -506,6 +511,11 @@ if __name__ == "__main__":
     parser.add_argument("--repeat", type=int, default=0,
                         help="Repeat number for repeated runs (E7): 1, 2, ... ask the answering and judging models again "
                              "(own cache per repeat); extraction and evaluation stay shared. 0 = normal run")
+    from src.pipeline_core import MODEL_ROLES
+    for role, info in MODEL_ROLES.items():
+        parser.add_argument(info["flag"], dest=role, default=None,
+                            help=f"{info['label']}: any OpenRouter model ID (default: {info['env']} in .env, "
+                                 f"else the evaluation-based default)")
     args = parser.parse_args()
     if args.repeat:
         os.environ["RUN_SEED"] = str(args.repeat)   # inherited by every component (and shard processes)
@@ -524,6 +534,7 @@ if __name__ == "__main__":
         reasoner_tool_budget=args.reasoner_tool_budget,
         judge_tool_budget=args.judge_tool_budget,
         see_evidence=args.see_evidence,
+        models={role: getattr(args, role) for role in MODEL_ROLES},
         run_id=args.run_id,
         shard=args.shard,
         custom_mode=args.custom_mode,

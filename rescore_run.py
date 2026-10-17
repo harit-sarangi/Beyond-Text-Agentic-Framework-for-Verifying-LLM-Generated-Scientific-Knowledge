@@ -42,6 +42,10 @@ def main():
     parser.add_argument("--run", required=True, help="Source Stage 2 run folder")
     parser.add_argument("--label", default="rescored", help="Suffix for the new run folder, e.g. B0")
     parser.add_argument("--extracted-dir", default="data/extracted_modalities")
+    for role in ("answer_judge_model", "visual_support_model", "cmci_model"):
+        from src.pipeline_core import MODEL_ROLES
+        parser.add_argument(MODEL_ROLES[role]["flag"], dest=role, default=None,
+                            help=f"{MODEL_ROLES[role]['label']} (default: .env or evaluation-based default)")
     args = parser.parse_args()
 
     src_run = args.run.rstrip("/\\")
@@ -56,7 +60,10 @@ def main():
 
     config = {**src_config, "run_timestamp": ts, "label": args.label,
               "rescored_from": os.path.basename(src_run),
-              "query_source": f"Re-score of {os.path.basename(src_run)} (answers and audits unchanged)"}
+              "query_source": f"Re-score of {os.path.basename(src_run)} (answers and audits unchanged)",
+              "evaluation_models": {r: v for r, v in __import__("src.pipeline_core", fromlist=["x"]).resolve_models(
+                  {r: getattr(args, r) for r in ("answer_judge_model", "visual_support_model", "cmci_model")}).items()
+                  if r in ("answer_judge_model", "visual_support_model", "cmci_model")}}
     for d in (out_dir, master_dir):
         with open(os.path.join(d, "run_config.json"), "w", encoding="utf-8") as f:
             json.dump(config, f, indent=2)
@@ -65,7 +72,9 @@ def main():
     universal = list(query_bank.get("_universal_queries") or DEFAULT_UNIVERSAL_QUERIES)
     # runs before Oct 16 answered the v1 general questions; only questions a run answered are used
     universal += [q for q in UNIVERSAL_QUERIES_V1 if q["query_id"] not in {u["query_id"] for u in universal}]
-    evaluator = Stage2Evaluator(base_report_dir=out_dir)
+    from src.pipeline_core import build_evaluator, resolve_models
+    models = resolve_models({r: getattr(args, r) for r in ("answer_judge_model", "visual_support_model", "cmci_model")})
+    evaluator = build_evaluator(out_dir, models)
 
     t0 = time.time()
     for trace_path in sorted(glob.glob(os.path.join(src_run, "eval_*", "pipeline_trace.json"))):
