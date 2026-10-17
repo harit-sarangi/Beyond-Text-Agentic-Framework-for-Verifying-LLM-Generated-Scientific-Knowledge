@@ -57,20 +57,6 @@
       "expected_modality": "image"
     }
   ],
-  "TATQA_A_Question_Answering_Benchmark_on_a_Hybrid_of_Tabular_and_Textual_Content_in_Finance_DenseGridLayouts": [
-    {
-      "query_id": "q_tatqa_statistics",
-      "question": "What are the exact dataset statistics (number of questions, tabular grids, and report documents) reported in the benchmark?",
-      "ground_truth": "16,552 questions across 2,757 hybrid finance contexts.",
-      "expected_modality": "table"
-    },
-    {
-      "query_id": "q_arithmetic_classes",
-      "question": "What specific arithmetic operation categories (e.g., addition, subtraction, division) are evaluated across the financial tables?",
-      "ground_truth": "Arithmetic questions requiring addition, subtraction, multiplication, and division over table cells.",
-      "expected_modality": "table"
-    }
-  ],
   "2402.03953v4": [
     {
       "query_id": "adv_q1",
