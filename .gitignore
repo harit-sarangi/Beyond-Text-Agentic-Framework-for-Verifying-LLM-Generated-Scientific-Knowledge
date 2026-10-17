@@ -65,3 +65,4 @@ experiments/judge_validation/*.json
 
 # Figure-model comparison outputs and labels (records repo)
 experiments/figure_models/review/
+data/question_plans/

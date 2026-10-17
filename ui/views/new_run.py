@@ -90,7 +90,9 @@ has_gold_judging = any(q.get("judge_correctness") and q.get("ground_truth") for 
 any_unread = any(not d.extracted for d in sel)
 models = {role: normalize_model_name(ss[f"nr_model_{role}"]) for role in core.MODEL_ROLES}
 need_image = corpus.image_roles(ss.nr_see)
-role_state = {r: corpus.role_used(r, has_gold_judging, ss.nr_audit, ss.nr_verbalize, any_unread) for r in core.MODEL_ROLES}
+gold_replaced = any(d.dataset in ("docbench", "vectara") for d in sel) and not has_gold_judging
+role_state = {r: corpus.role_used(r, has_gold_judging, ss.nr_audit, ss.nr_verbalize, any_unread, gold_replaced)
+              for r in core.MODEL_ROLES}
 
 
 def _info(m):
@@ -99,11 +101,13 @@ def _info(m):
 
 model_problems = [r for r in core.MODEL_ROLES if role_state[r][0] and r in need_image
                   and _info(models[r]) is not None and not _info(models[r]).get("image")]
-factor = corpus.price_factor(models, DEFAULT_MODELS)
-estimates = {d.doc_id: corpus.estimate(d, len(plan[d.doc_id]), factor, ss.nr_retries) for d in sel}
+est_settings = {"reasoner": ss.nr_reasoner, "audit": ss.nr_audit, "judge_budget": ss.nr_judge_budget,
+                "attempts": ss.nr_retries, "verbalize": ss.nr_verbalize}
+estimates = {d.doc_id: corpus.estimate_doc(d, [q for q, _ in plan[d.doc_id]], models, DEFAULT_MODELS, est_settings)
+             for d in sel}
 tot_q = sum(len(p) for p in plan.values())
-tot_sec = sum(e[0] for e in estimates.values())
-tot_lo, tot_hi = sum(e[1] for e in estimates.values()), sum(e[2] for e in estimates.values())
+tot_sec = sum(e["seconds"] for e in estimates.values())
+tot_lo, tot_hi = sum(e["low"] for e in estimates.values()), sum(e["high"] for e in estimates.values())
 changed_models = [GLOSSARY[r]["term"] for r in models if models[r] != DEFAULT_MODELS[r]]
 changed_settings = [lbl for key, lbl, dflt in (
     ("nr_reasoner", "answering", core.DEFAULT_REASONER_MODE), ("nr_audit", "judge", core.DEFAULT_AUDIT_MODE),
@@ -185,8 +189,11 @@ def step_documents():
                              key="nr_order", help="Random uses a fixed seed (2026), so the same choice gives the same papers.")
             chosen = random.Random(2026).sample(pool, n) if order.startswith("Random") else pool[:n]
         elif how == "Evaluation set":
-            half = st.segmented_control("Half", ["A", "B"], key="nr_half", required=True,
-                                        help="The pre-registered evaluation set (seed 2026) has two balanced halves.")
+            st.caption("The evaluation set is the fixed list of papers for the final thesis runs (decided on Oct 16, "
+                       "before any result): 1,162 papers from all four datasets, the 23 development papers left out, "
+                       "split into two balanced halves A and B of 581 papers each. Choosing a half adds this "
+                       "dataset's part of that half.")
+            half = st.segmented_control("Half", ["A", "B"], key="nr_half", required=True)
             want = corpus.evaluation_set().get(ds, {}).get(half, [])
             chosen = [i for i in want if i in docs]
             if want and len(chosen) < len(want):
@@ -295,9 +302,13 @@ def step_questions():
 
     st.markdown("**A. Standard questions**")
     st.caption(f"Each paper gets its dataset questions if it has any; otherwise the {len(general)} general questions.")
+    replaced = ss.nr_custom_mode == "only"
     st.toggle(f"Also ask the {len(general)} general questions on papers that have dataset questions",
-              key="nr_universal", help=help_text("include_universal"), disabled=not any_benchmark)
-    if sel and not any_benchmark:
+              key="nr_universal", help=help_text("include_universal"), disabled=replaced or not any_benchmark)
+    if replaced:
+        st.caption("Not applicable: in B, 'Instead of the standard questions' is chosen, so no standard questions "
+                   "are asked.")
+    elif sel and not any_benchmark:
         st.caption("Not applicable: none of the selected papers has dataset questions, so all of them get the "
                    "general questions anyway.")
     with st.popover(f"Show the {len(general)} general questions"):
@@ -336,10 +347,11 @@ def step_questions():
         if c2.button("Remove file questions", disabled=off):
             ss.nr_file_questions = []
             st.rerun()
-    if not off:
-        st.markdown(f"**{len(custom_all)} question{'s' if len(custom_all) != 1 else ''} for every paper**"
-                    + (": " + "; ".join(q["question"] for q in custom_all[:4]) + (" ..." if len(custom_all) > 4 else "")
-                       if custom_all else ""))
+    if not off and custom_all:
+        st.markdown(f"**{len(custom_all)} question{'s' if len(custom_all) != 1 else ''} for every paper**")
+        with st.container(border=True):
+            for i, q in enumerate(custom_all, 1):
+                st.markdown(f"{i}. {q['question']}")
     if m == "only" and not custom_all:
         st.warning("'Instead of the standard questions' needs at least one question here.")
 
@@ -475,7 +487,10 @@ def step_settings():
 # ------------------------------------------------------------------------------------------------
 # STEP 4 - CHECK AND START
 # ------------------------------------------------------------------------------------------------
-SRC = {"standard": "Standard", "all": "Yours, all papers", "paper": "Yours, this paper"}
+SRC = {"standard": "Standard", "all": "Yours · all papers", "paper": "Yours · this paper"}
+STAGE_ROLE_OF = corpus.STAGE_ROLE
+STAGE_LABEL = {"answering": "Answering", "judge": "Judge", "image_check": "Image check", "cmci": "Conflict check",
+               "correctness": "Correctness judge", "figures": "Figure descriptions"}
 
 
 def step_start():
@@ -499,21 +514,33 @@ def step_start():
                             format_func=lambda i: f"{i}  ·  {corpus.DATASETS[docs[i].dataset]}  ·  {len(plan[i])} questions")
         with st.container(border=True, height=min(60 + 44 * len(plan[pick]), 360)):
             for i, (q, src) in enumerate(plan[pick], 1):
-                c1, c2 = st.columns([10, 2], vertical_alignment="center")
+                c1, c2 = st.columns([7, 3], vertical_alignment="center")
                 c1.markdown(f"{i}. {q.get('question', '')}")
                 with c2:
                     kit.badge(SRC[src], {"standard": "na", "all": "info", "paper": "supported"}[src])
-        rows = [{"Paper": d.doc_id, "Dataset": corpus.DATASETS[d.dataset], "Questions": len(plan[d.doc_id]),
-                 "Time": corpus.fmt_seconds(estimates[d.doc_id][0]),
-                 "Cost": f"${estimates[d.doc_id][1]:.3f} – ${estimates[d.doc_id][2]:.3f}"} for d in sel]
         plan_rows = [{"Paper": did, "No.": i, "Question": q.get("question", ""), "From": SRC[src],
                       "Dataset": corpus.DATASETS[docs[did].dataset]}
                      for did, p in plan.items() for i, (q, src) in enumerate(p, 1)]
-        c1, c2 = st.columns([1, 1])
-        with c1.popover("Cost and time per paper", icon=":material/table:", width="stretch"):
-            st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
-        c2.download_button("Download all questions (CSV)", pd.DataFrame(plan_rows).to_csv(index=False),
-                           file_name="question_plan.csv", mime="text/csv", icon=":material/download:", width="stretch")
+        st.download_button("Download all questions (CSV)", pd.DataFrame(plan_rows).to_csv(index=False),
+                           file_name="question_plan.csv", mime="text/csv", icon=":material/download:")
+
+        st.markdown("**Cost and time per paper**")
+        rows = [{"Paper": d.doc_id, "Dataset": corpus.DATASETS[d.dataset], "Questions": len(plan[d.doc_id]),
+                 "Read before": "yes" if d.extracted else "no",
+                 "Time": corpus.fmt_seconds(estimates[d.doc_id]["seconds"]),
+                 "Cost (estimate)": f"${estimates[d.doc_id]['mid']:.3f}",
+                 "Range": f"${estimates[d.doc_id]['low']:.3f} – ${estimates[d.doc_id]['high']:.3f}"} for d in sel]
+        st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch", height=min(38 + 35 * len(rows), 420))
+        stage_tot = {k: sum(e["stages"][k] for e in estimates.values()) for k in STAGE_LABEL}
+        st.markdown("**Where the cost goes**")
+        cols = st.columns(len(STAGE_LABEL))
+        for col, (k, label) in zip(cols, STAGE_LABEL.items()):
+            col.metric(label, f"${stage_tot[k]:.3f}",
+                       help=f"Model: {models[STAGE_ROLE_OF[k]]}" + ("" if role_state[STAGE_ROLE_OF[k]][0] else " — not used in this run"))
+        st.caption("Estimated from measured runs and the price of each chosen model; answering and judge settings "
+                   "change it too. It assumes fresh answers: papers already run with exactly the same settings reuse "
+                   "stored answers and cost almost nothing. A repeat number always asks again, so it costs the same "
+                   "as a first run. The real billed cost is shown after the run.")
 
     st.caption("Settings: " + ("all defaults." if not (changed_models or changed_settings)
                                else "changed from default — " + ", ".join(changed_settings + [f"{c} model" for c in changed_models]) + "."))
@@ -538,10 +565,15 @@ def step_start():
         if ss.nr_repeat:
             flags.append(f"--repeat {ss.nr_repeat}")
         flags += [f"{core.MODEL_ROLES[r]['flag']} {models[r]}" for r in models if models[r] != DEFAULT_MODELS[r]]
+        plan_path = corpus.save_question_plan(mode, custom_all, {k: v for k, v in ss.nr_paper_questions.items()
+                                                                 if k in ss.nr_selected and v},
+                                              [k for k in ss.nr_paper_only if ss.nr_paper_questions.get(k)])
+        if plan_path:
+            flags.append(f"--question-plan {plan_path}")
         ids = " ".join(d.doc_id for d in sel[:60])
         st.code("python evaluate_multi_papers.py " + " ".join(flags) + (f" --doc-ids {ids}" if ids else ""), language="bash")
         st.caption("The same run from the command line." + (" Only the first 60 paper IDs are listed." if len(sel) > 60 else "")
-                   + (" Your own questions are not included in this command." if mode != "none" or ss.nr_paper_questions else ""))
+                   + (f" Your own questions are saved in {plan_path} and asked exactly as in the UI." if plan_path else ""))
     if start:
         cfg = {
             "files_to_run": [d.path for d in sel],

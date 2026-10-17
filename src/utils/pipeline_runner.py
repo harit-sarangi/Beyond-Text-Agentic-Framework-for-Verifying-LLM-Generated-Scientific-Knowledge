@@ -598,48 +598,8 @@ class BackgroundPipelineRunner:
             self._save_status_to_disk()
 
 
-CUSTOM_ONLY = "Custom Queries Only (Override Benchmark)"
-CUSTOM_ADD = "Add Custom Queries (Combine with Benchmark)"
-
-
-def compose_doc_queries(doc_id, doc_benchmark, query_source, user_custom_queries, paper_specific_queries,
-                        paper_only=()):
-    """The questions one paper gets in a UI run, as [(query, source)] with source in
-    'standard' (dataset or general questions), 'all' (your questions for all papers), 'paper' (for this
-    paper). Shared by the runner and the New run page's question plan, so the preview is what runs.
-    1. standard questions (dataset questions if any, else the general questions; resolved by the caller)
-    2. your questions for all papers: added, or instead of the standard questions
-    3. questions for this paper: added; for papers marked 'only these questions' they replace 1 and 2"""
-    out = [(q, "standard") for q in doc_benchmark]
-    existing_ids = {q.get("query_id") for q in doc_benchmark}
-    if query_source == CUSTOM_ONLY and user_custom_queries:
-        out = [(q, "all") for q in user_custom_queries]
-        existing_ids = {q.get("query_id") for q in user_custom_queries}
-    elif query_source == CUSTOM_ADD and user_custom_queries:
-        for cq in user_custom_queries:
-            raw_id = cq.get("query_id")
-            if raw_id not in existing_ids:
-                out.append((cq, "all"))
-                existing_ids.add(raw_id)
-            else:
-                unique_id = f"{doc_id}::{raw_id}"
-                out.append(({**cq, "query_id": unique_id}, "all"))
-                existing_ids.add(unique_id)
-    targeted = paper_specific_queries.get(doc_id, [])
-    if doc_id in set(paper_only) and targeted:
-        out, existing_ids = [], set()
-    for tq in targeted:
-        raw_id = tq.get("query_id", f"target_q{len(existing_ids)+1}")
-        namespaced_id = f"{doc_id}::{raw_id}"
-        if namespaced_id not in existing_ids and raw_id not in existing_ids:
-            out.append(({**tq, "query_id": namespaced_id}, "paper"))
-            existing_ids.add(namespaced_id)
-        else:
-            suffixed_id = f"{doc_id}::{raw_id}_{len(existing_ids)+1}"
-            out.append(({**tq, "query_id": suffixed_id}, "paper"))
-            existing_ids.add(suffixed_id)
-    return out
-
+# Question plan of a paper (shared with the CLI): moved to src/pipeline_core.py, re-exported here
+from src.pipeline_core import CUSTOM_ADD, CUSTOM_ONLY, compose_doc_queries  # noqa: E402,F401
 
 # Global singleton instance
 pipeline_runner = BackgroundPipelineRunner()

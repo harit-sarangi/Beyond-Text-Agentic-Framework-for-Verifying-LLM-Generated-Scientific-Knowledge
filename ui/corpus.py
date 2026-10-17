@@ -205,17 +205,28 @@ def save_uploads(files, dest: str = UPLOAD_DIR):
 
 
 # ------------------------------------------------------------------------------------------------
-# Cost and time estimate (measured, experiments/timing/results_2026-10-14.json)
+# Cost and time estimate
 # ------------------------------------------------------------------------------------------------
-# per paper: seconds, USD (answering + judging + scoring), questions in that test
-MEASURED = {
-    "orkg": (33.2, 0.0199, 6.0),
-    "docbench": (61.6, 0.0399, 6.8),
-    "vectara": (59.1, 0.0599, 9.8),
+# Measured cost per question in USD by stage, default models, routed answering + one-call judge, 2 attempts
+# (experiments/timing/results_2026-10-14.json, 5 papers per dataset). Correctness judge: per DocBench
+# question with a gold answer (same run). Figure descriptions: per paper read for the first time.
+STAGE_COST = {
+    "orkg": {"answering": 0.00058, "judge": 0.00125, "image_check": 0.00009, "cmci": 0.00002},
+    "docbench": {"answering": 0.00060, "judge": 0.00314, "image_check": 0.00042, "cmci": 0.00023},
+    "vectara": {"answering": 0.00046, "judge": 0.00354, "image_check": 0.00162, "cmci": 0.00049},
 }
-MEASURED["vectara_noq"] = MEASURED["vectara"]
-MEASURED["own"] = MEASURED["vectara"]
-EXTRACTION_SECONDS, EXTRACTION_USD = 60.0, 0.004   # first reading of a paper incl. figure descriptions
+STAGE_COST["vectara_noq"] = STAGE_COST["own"] = STAGE_COST["vectara"]
+CORRECTNESS_PER_GOLD_Q = 0.00147
+FIGURES_PER_NEW_PAPER = 0.008
+SECONDS_PER_Q = {"orkg": 4.6, "docbench": 9.1, "vectara": 6.0, "vectara_noq": 6.0, "own": 6.0}
+FIRST_READING_SECONDS = 60.0
+STAGE_ROLE = {"answering": "reasoning_model", "judge": "auditor_model", "image_check": "visual_support_model",
+              "cmci": "cmci_model", "correctness": "answer_judge_model", "figures": "vision_model"}
+# Relative to routed answering / one-call agentic judge, from all runs so far (notebook 2026-10-11:
+# nominal cost per 100 questions by configuration). Rough, older models; labelled as estimates.
+ANSWERING_MODE = {"routed": 1.0, "batch": 0.7, "agentic": 1.6, "hybrid": 1.1}
+JUDGE_MODE = {"agentic": 1.0, "llm": 0.4, "none": 0.0}
+JUDGE_SEARCH_STEP = 0.4      # each allowed judge search adds about 40% to the judge's cost
 
 
 def _price(model: str):
@@ -224,25 +235,36 @@ def _price(model: str):
     return OPENROUTER_PRICING.get(m) or _openrouter_price(m)
 
 
-def price_factor(models: dict, defaults: dict) -> float:
-    """How much more (or less) the chosen answering and judge models cost than the defaults
-    (blend of input and output price; input usually dominates)."""
-    ratios = []
-    for role in ("reasoning_model", "auditor_model"):
-        p, d = _price(models[role]), _price(defaults[role])
-        if p and d:
-            ratios.append((5 * p["prompt"] + p["completion"]) / max(5 * d["prompt"] + d["completion"], 1e-12))
-    return sum(ratios) / len(ratios) if ratios else 1.0
+def price_ratio(model: str, default: str) -> float:
+    """How much the chosen model costs relative to the default (input and output price blended 5:1)."""
+    p, d = _price(model), _price(default)
+    if not p or not d:
+        return 1.0
+    return (5 * p["prompt"] + p["completion"]) / max(5 * d["prompt"] + d["completion"], 1e-12)
 
 
-def estimate(doc: Doc, n_questions: int, factor: float = 1.0, attempts: int = 2) -> tuple:
-    """(seconds, usd_low, usd_high) for one paper. The measurement used 2 attempts."""
-    sec, usd, q0 = MEASURED[doc.dataset]
-    scale = max(n_questions, 1) / q0
-    sec, usd = sec * scale, usd * scale * factor * (0.75 + 0.125 * attempts)
+def estimate_doc(doc: Doc, queries: list, models: dict, defaults: dict, s: dict) -> dict:
+    """Estimated {"seconds", "low", "high", "stages": {stage: usd}} for one paper with its planned questions.
+    s: reasoner, audit, judge_budget, attempts, verbalize. Assumes nothing is cached (worst case)."""
+    n = max(len(queries), 0)
+    c = STAGE_COST[doc.dataset]
+    ratio = {st: price_ratio(models[r], defaults[r]) for st, r in STAGE_ROLE.items()}
+    retry = 0.75 + 0.125 * s["attempts"]
+    judge_mult = JUDGE_MODE[s["audit"]] * (1 + JUDGE_SEARCH_STEP * s["judge_budget"] if s["audit"] == "agentic" else 1)
+    stages = {
+        "answering": n * c["answering"] * ANSWERING_MODE[s["reasoner"]] * ratio["answering"] * (retry if s["audit"] != "none" else 1),
+        "judge": n * c["judge"] * judge_mult * ratio["judge"] * retry,
+        "image_check": n * c["image_check"] * ratio["image_check"],
+        "cmci": n * c["cmci"] * ratio["cmci"],
+        "correctness": sum(1 for q in queries if q.get("judge_correctness") and q.get("ground_truth"))
+                       * CORRECTNESS_PER_GOLD_Q * ratio["correctness"],
+        "figures": FIGURES_PER_NEW_PAPER * ratio["figures"] if (not doc.extracted and s["verbalize"]) else 0.0,
+    }
+    usd = sum(stages.values())
+    sec = n * SECONDS_PER_Q[doc.dataset] * (ANSWERING_MODE[s["reasoner"]] if s["reasoner"] == "agentic" else 1)
     if not doc.extracted:
-        sec, usd = sec + EXTRACTION_SECONDS, usd + EXTRACTION_USD
-    return sec, usd * 0.5, usd * 1.5
+        sec += FIRST_READING_SECONDS
+    return {"seconds": sec, "low": usd * 0.5, "high": usd * 1.5, "mid": usd, "stages": stages}
 
 
 def fmt_seconds(s: float) -> str:
@@ -304,13 +326,16 @@ def image_roles(see_evidence: bool) -> set:
 
 
 def role_used(role: str, has_gold_judging: bool, audit_mode: str, verbalize_figures: bool,
-              any_unread: bool) -> tuple:
+              any_unread: bool, gold_replaced: bool = False) -> tuple:
     """(used, reason) - whether a model role is used at all with the current question plan and settings.
     has_gold_judging: some planned question has a gold answer judged by the correctness judge (DocBench,
     Vectara questions; not ORKG labels, general or own questions)."""
     if role == "answer_judge_model" and not has_gold_judging:
-        return False, ("only used for DocBench and Vectara questions with gold answers; none are asked in this "
-                       "run (other papers, or the standard questions are replaced)")
+        if gold_replaced:
+            return False, ("your own questions replace the DocBench/Vectara questions that have gold answers "
+                           "(step 2: 'Instead of the standard questions' or 'only these questions'), so there is "
+                           "nothing to compare with")
+        return False, "only used for DocBench and Vectara questions with gold answers; no such paper is selected"
     if role == "auditor_model" and audit_mode == "none":
         return False, "the judge is switched off"
     if role == "vision_model" and not verbalize_figures:
@@ -388,3 +413,22 @@ def full_query_bank() -> dict:
     for f in ("data/benchmark_queries_orkg.json", "data/benchmark_queries_docbench.json"):
         bank.update(_load_json(f, {}))
     return bank
+
+
+def save_question_plan(mode: str, all_papers: list, paper_questions: dict, only_these: list):
+    """Saves your own questions for the CLI (--question-plan) and returns the path; None if there are none.
+    The file name is a hash of the content, so the same questions always give the same file."""
+    if mode == "none":
+        all_papers = []
+    if not all_papers and not paper_questions:
+        return None
+    import hashlib
+    content = {"mode": mode if all_papers else "none", "all_papers": all_papers,
+               "paper_questions": paper_questions, "only_these": only_these}
+    text = json.dumps(content, indent=1, ensure_ascii=False, sort_keys=True)
+    path = f"data/question_plans/plan_{hashlib.sha1(text.encode('utf-8')).hexdigest()[:10]}.json"
+    if not os.path.exists(path):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text)
+    return path

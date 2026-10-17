@@ -151,6 +151,7 @@ def run_benchmark(
     run_id: str = None,
     shard: str = None,
     custom_mode: str = "only",
+    question_plan: str = None,
 ):
     # If dynamic Vectara count requested, download papers and export queries automatically
     if vectara_sample > 0:
@@ -250,6 +251,12 @@ def run_benchmark(
     stage2_evaluator = build_evaluator(stage2_eval_dir, models)
 
     query_bank = load_queries(custom_query_file=custom_query_file, custom_queries_list=custom_queries_list)
+    plan_file = None
+    if question_plan:
+        with open(question_plan, "r", encoding="utf-8") as f:
+            plan_file = json.load(f)
+        print(f"Question plan: {question_plan} ({len(plan_file.get('all_papers', []))} question(s) for all papers, "
+              f"{sum(len(v) for v in plan_file.get('paper_questions', {}).values())} for specific papers)")
     universal_queries = query_bank.get("_universal_queries") or DEFAULT_UNIVERSAL_QUERIES
 
     print("\n" + "=" * 135)
@@ -293,7 +300,15 @@ def run_benchmark(
         # Your own questions (--custom-queries) on every selected paper, as in the UI:
         # 'only' = instead of the paper's benchmark questions, 'add' = in addition to them
         custom = query_bank.get("_custom_queries") or []
-        if custom and custom_mode == "only":
+        if plan_file:
+            # --question-plan (saved by the UI): the same composition as a UI run, incl. questions for
+            # specific papers; own questions for all papers come from the plan, not from --custom-queries
+            from src.pipeline_core import compose_doc_queries, CUSTOM_ADD, CUSTOM_ONLY
+            source = {"add": CUSTOM_ADD, "only": CUSTOM_ONLY}.get(plan_file.get("mode"), "")
+            doc_queries = [q for q, _ in compose_doc_queries(
+                doc_id, doc_queries, source, plan_file.get("all_papers", []),
+                plan_file.get("paper_questions", {}), plan_file.get("only_these", []))]
+        elif custom and custom_mode == "only":
             doc_queries = list(custom)
         elif custom and custom_mode == "add":
             have = {q.get("query_id") for q in doc_queries}
@@ -487,6 +502,9 @@ if __name__ == "__main__":
     parser.add_argument("--max-retries", type=int, default=2, help="Max Stage 4 audit retries per paper")
     parser.add_argument("--queries-file", type=str, default=None, help="Path to custom query file (.json, .csv, or .txt) to evaluate")
     parser.add_argument("--custom-queries", nargs="+", default=None, help="One or more custom question strings to run directly")
+    parser.add_argument("--question-plan", default=None,
+                        help="JSON file saved by the UI (New run, step 4): your questions for all papers (add/only) "
+                             "and for specific papers, asked exactly as in a UI run")
     parser.add_argument("--custom-mode", choices=["only", "add"], default="only",
                         help="With --custom-queries: 'only' asks just your questions on every selected paper (UI: Custom Queries Only), "
                              "'add' asks them in addition to the paper's benchmark questions (UI: Combine with Benchmark)")
@@ -538,4 +556,5 @@ if __name__ == "__main__":
         run_id=args.run_id,
         shard=args.shard,
         custom_mode=args.custom_mode,
+        question_plan=args.question_plan,
     )
