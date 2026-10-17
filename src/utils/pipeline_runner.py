@@ -234,6 +234,10 @@ class BackgroundPipelineRunner:
         # Same defaults as the CLI, so UI and CLI runs of the same papers are comparable
         verbalize_figures = config.get("verbalize_figures", True)
         include_universal = config.get("include_universal", False)
+        # Repeat number (= CLI --repeat): fresh answers/judgements in their own cache namespace
+        repeat = int(config.get("repeat", 0) or 0)
+        previous_seed = os.environ.get("RUN_SEED")
+        os.environ["RUN_SEED"] = str(repeat)
         run_timestamp = self._state["run_timestamp"]
         stage2_eval_dir = self._state["report_dir"]
         total_files = len(files_to_run)
@@ -262,6 +266,7 @@ class BackgroundPipelineRunner:
             "see_evidence": see_evidence,
             "models": models,
             "include_universal_with_benchmark": include_universal,
+            "repeat": repeat,
             "total_files": total_files,
             "query_source": query_source,
             "exceptions": run_exceptions
@@ -611,6 +616,10 @@ class BackgroundPipelineRunner:
             self._append_log(f"❌ PIPELINE ERROR: {e}")
 
         finally:
+            if previous_seed is None:
+                os.environ.pop("RUN_SEED", None)
+            else:
+                os.environ["RUN_SEED"] = previous_seed
             with self._lock:
                 self._state["is_running"] = False
                 self._state["is_paused"] = False

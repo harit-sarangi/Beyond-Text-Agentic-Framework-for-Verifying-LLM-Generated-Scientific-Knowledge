@@ -4,7 +4,80 @@ headless = true
 enableCORS = false
 enableXsrfProtection = false
 enableStaticServing = true
+maxUploadSize = 500
 
 [browser]
 gatherUsageStats = false
 
+# Theme (UI redesign, Oct 17 2026): calm research look, light and dark mode.
+# Switch with the menu at the top right (Settings -> Theme: Light / Dark / System).
+# Verdict colours (green = supported/correct, orange = not supported/wrong, red = contradicted,
+# gray = not applicable) are always shown together with a word, never by colour alone.
+[theme]
+font = "IBM Plex Sans:https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap"
+headingFont = "Source Serif 4:https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap"
+codeFont = "IBM Plex Mono:https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap"
+baseFontSize = 15
+baseRadius = "medium"
+buttonRadius = "medium"
+showWidgetBorder = true
+showSidebarBorder = true
+linkUnderline = false
+
+[theme.light]
+primaryColor = "#0E6B66"
+backgroundColor = "#F7F6F2"
+secondaryBackgroundColor = "#EDEBE5"
+textColor = "#1B1E23"
+borderColor = "#D6D3CA"
+linkColor = "#0B5E59"
+codeBackgroundColor = "#EDEBE5"
+dataframeHeaderBackgroundColor = "#EDEBE5"
+greenColor = "#0E7A55"
+greenTextColor = "#0A5C40"
+greenBackgroundColor = "#DCF0E6"
+orangeColor = "#C2610F"
+orangeTextColor = "#8F4407"
+orangeBackgroundColor = "#FBE7D4"
+redColor = "#B42335"
+redTextColor = "#8E1A28"
+redBackgroundColor = "#F7DCE0"
+blueColor = "#1F5FAD"
+blueTextColor = "#174A87"
+blueBackgroundColor = "#DFE9F7"
+grayColor = "#6B6F76"
+grayTextColor = "#474B52"
+grayBackgroundColor = "#E8E6E0"
+chartCategoricalColors = ["#0E6B66", "#C2610F", "#1F5FAD", "#7A5AA6", "#8E1A28", "#6B6F76"]
+
+[theme.light.sidebar]
+backgroundColor = "#EFEDE7"
+
+[theme.dark]
+primaryColor = "#3FB5AB"
+backgroundColor = "#131518"
+secondaryBackgroundColor = "#1D2025"
+textColor = "#E7E5DF"
+borderColor = "#30353C"
+linkColor = "#5FCAC0"
+codeBackgroundColor = "#1D2025"
+dataframeHeaderBackgroundColor = "#1D2025"
+greenColor = "#3DBE8B"
+greenTextColor = "#7FDDB5"
+greenBackgroundColor = "#123528"
+orangeColor = "#E8913F"
+orangeTextColor = "#F4B072"
+orangeBackgroundColor = "#3A2513"
+redColor = "#E5606F"
+redTextColor = "#F49AA4"
+redBackgroundColor = "#3E1A20"
+blueColor = "#5B95DB"
+blueTextColor = "#9CC0EE"
+blueBackgroundColor = "#172A42"
+grayColor = "#9A9EA6"
+grayTextColor = "#C3C6CC"
+grayBackgroundColor = "#2A2D33"
+chartCategoricalColors = ["#3FB5AB", "#E8913F", "#5B95DB", "#A58BD0", "#E5606F", "#9A9EA6"]
+
+[theme.dark.sidebar]
+backgroundColor = "#17191D"

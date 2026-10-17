@@ -1,15 +1,14 @@
 """
 Beyond Text: Agentic Framework for Verifying LLM-Generated Scientific Knowledge
 
-Main Streamlit Application Entry Point.
-Run with: streamlit run ui/app.py
+Classic home page (kept until the new Home page is built). Entry point: ui/app.py
 """
 import streamlit as st
 import os
 import sys
 
 # Add project root to path
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 st.set_page_config(
     page_title="Beyond Text - Agentic Verification Framework",
@@ -17,42 +16,6 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="expanded"
 )
-
-# Custom CSS for dark theme consistent with existing reports
-st.markdown("""
-<style>
-    .main { background-color: #0f1117; }
-    .stApp { background-color: #0f1117; }
-    .metric-card {
-        background: #1e2130;
-        border: 1px solid #2d3148;
-        border-radius: 10px;
-        padding: 16px 20px;
-        text-align: center;
-    }
-    .metric-value {
-        font-size: 28px;
-        font-weight: 700;
-        margin-top: 4px;
-    }
-    .metric-label {
-        font-size: 12px;
-        text-transform: uppercase;
-        color: #9ca3af;
-        letter-spacing: 0.5px;
-    }
-    .stage-badge {
-        display: inline-block;
-        padding: 4px 12px;
-        border-radius: 20px;
-        font-size: 12px;
-        font-weight: 700;
-    }
-    .stage-pass { background: #064e3b; color: #34d399; }
-    .stage-fail { background: #4c0519; color: #fda4af; }
-    .stage-running { background: #1e1b4b; color: #a5b4fc; }
-</style>
-""", unsafe_allow_html=True)
 
 from src.utils.ui_common import render_sidebar_status
 render_sidebar_status()
@@ -72,7 +35,7 @@ st.markdown("---")
 
 col1, col2, col3, col4 = st.columns(4)
 with col1:
-    st.page_link("pages/1_upload.py", label="Upload & Process", icon="📄")
+    st.page_link("views/new_run.py", label="New run", icon=":material/play_circle:")
 with col2:
     st.page_link("pages/3_dashboard.py", label="Results Dashboard", icon="📊")
 with col3:
