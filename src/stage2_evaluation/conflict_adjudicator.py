@@ -20,6 +20,14 @@ from src.utils.json_parser import safe_parse_llm_json
 from src.utils.llm_cache import LLMCache
 
 PROMPT_VERSION = "cmci-adjudicator-v1"
+# v2 (Oct 17, F68): derived values are not conflicts. The remaining false alarms on real papers were
+# differences, relative gains and averages stated in the text but not literally in the table.
+PROMPT_VERSION_DERIVED = "cmci-adjudicator-v2"
+DERIVED_RULE = (
+    "- A value in one piece that is DERIVED from values in the other (a difference such as 'improves by "
+    "2.7 points', a relative change, a ratio, a sum or an average) is NOT a conflict just because the "
+    "derived number is not printed in the other piece. It is a CONFLICT only if the arithmetic clearly "
+    "does not hold (e.g. 'improves by 10 points' when the cited values differ by 2).\n")
 VERDICTS = ("CONFLICT", "SCOPE_DIFFERENCE", "NOT_ADDRESSED", "CONSISTENT")
 
 SYSTEM_PROMPT = (
@@ -45,7 +53,12 @@ SYSTEM_PROMPT = (
 class ConflictAdjudicator:
     """LLM judge for CMCI v2.1 candidate conflicts (deterministic, cached, cost-tracked)."""
 
-    def __init__(self, model_name: str = None, client=None):
+    def __init__(self, model_name: str = None, client=None, derived_rule: bool = True):
+        """derived_rule: v2 prompt (derived values are not conflicts, F68); False = v1 as validated before."""
+        self.derived_rule = derived_rule
+        self.prompt_version = PROMPT_VERSION_DERIVED if derived_rule else PROMPT_VERSION
+        self.system_prompt = SYSTEM_PROMPT.replace("Only answer CONFLICT if", DERIVED_RULE + "Only answer CONFLICT if") \
+            if derived_rule else SYSTEM_PROMPT
         self.model_name = model_name or config.evaluation.cmci_judge_model
         self._client = client
         self.cache = LLMCache()
@@ -65,7 +78,7 @@ class ConflictAdjudicator:
         )
         payload = {
             "model": self.model_name,
-            "messages": [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user}],
+            "messages": [{"role": "system", "content": self.system_prompt}, {"role": "user", "content": user}],
             "response_format": {"type": "json_object"},
             "temperature": 0.0,
             # Reasoning models spend completion tokens on thinking first: cap the thinking and
@@ -73,7 +86,7 @@ class ConflictAdjudicator:
             "max_tokens": 2048,
             "extra_body": {"reasoning": {"max_tokens": 1024}},
         }
-        key = json.dumps({"prompt_version": PROMPT_VERSION, **payload}, sort_keys=True)
+        key = json.dumps({"prompt_version": self.prompt_version, **payload}, sort_keys=True)
         cached = self.cache.get(key)
         if cached:
             result = json.loads(cached)
@@ -97,7 +110,7 @@ class ConflictAdjudicator:
                 "statement_b": parsed.get("statement_b", ""),
                 "rationale": parsed.get("rationale", ""),
                 "model": self.model_name,
-                "prompt_version": PROMPT_VERSION,
+                "prompt_version": self.prompt_version,
             }
             if getattr(response, "usage", None):
                 result["usage"] = {
