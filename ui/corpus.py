@@ -346,6 +346,8 @@ def parse_questions(name: str, data: bytes, prefix: str = "own") -> tuple:
                             "question": q}
                     if row.get("ground_truth") or row.get("answer"):
                         item["ground_truth"] = row.get("ground_truth") or row.get("answer")
+                    if row.get("doc_id") or row.get("paper"):
+                        item["doc_id"] = row.get("doc_id") or row.get("paper")
                     out.append(item)
         elif low.endswith(".txt"):
             out = typed_questions(text, prefix)

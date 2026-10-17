@@ -220,6 +220,7 @@ class BackgroundPipelineRunner:
         query_source = config.get("query_source", "Default Benchmark Queries (Standard)")
         user_custom_queries = config.get("user_custom_queries", [])
         paper_specific_queries = config.get("paper_specific_queries", {})
+        paper_only = set(config.get("paper_only_questions", []))   # papers asked only their own questions
         from src.pipeline_core import MODEL_ROLES, resolve_models
         models = resolve_models({role: config.get(role) for role in MODEL_ROLES})   # UI choice > .env > default
         reasoning_model, auditor_model = models["reasoning_model"], models["auditor_model"]
@@ -384,8 +385,11 @@ class BackgroundPipelineRunner:
                 else:
                     doc_queries = list(doc_benchmark)
 
-                # 3. Add paper-specific queries targeted specifically at this paper
+                # 3. Add paper-specific queries targeted specifically at this paper; for papers marked
+                #    "only these questions" they replace the standard questions
                 targeted_for_this_doc = paper_specific_queries.get(doc_id, [])
+                if doc_id in paper_only and targeted_for_this_doc:
+                    doc_queries, existing_ids = [], set()
                 for tq in targeted_for_this_doc:
                     raw_id = tq.get("query_id", f"target_q{len(existing_ids)+1}")
                     namespaced_id = f"{doc_id}::{raw_id}"
