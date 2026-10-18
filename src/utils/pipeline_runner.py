@@ -330,6 +330,14 @@ class BackgroundPipelineRunner:
         start_aborted = False
         try:
             try:
+                # The app may still be loading the scoring models it preloads at start-up: wait for it, so
+                # torch/transformers are never imported by two threads at once (F53)
+                from src.stage2_evaluation import evaluation_metrics as _em
+                if _em.get_warmup_status()["is_warming"]:
+                    self._append_log("Waiting for the scoring models (the app has been loading them since it "
+                                     "started)...", step="Waiting for the scoring models")
+                    if not _em.wait_for_preload(should_stop=lambda: bool(self._state.get("should_stop"))):
+                        raise _StopRequested()
                 gate()
                 self._append_log("1/4 Loading Reasoning Agent...", step="1/4 Initializing Reasoner")
                 from src.pipeline_core import build_auditor, build_reasoner

@@ -14,6 +14,12 @@ import streamlit as st
 
 st.set_page_config(page_title="Beyond Text", page_icon=":material/fact_check:", layout="wide")
 
+# Load the scoring models once in the background when the app opens (runs wait for it; see
+# evaluation_metrics.start_background_preload). Switch off with UI_PRELOAD_MODELS=0 in .env.
+if os.getenv("UI_PRELOAD_MODELS", "1") != "0":
+    from src.stage2_evaluation.evaluation_metrics import start_background_preload
+    start_background_preload()
+
 pages = [
     st.Page("pages/0_home.py", title="Home", icon=":material/home:", default=True),
     st.Page("views/new_run.py", title="New run", icon=":material/play_circle:", url_path="new-run"),

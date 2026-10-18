@@ -442,15 +442,55 @@ _EVAL_MODELS = [
 ]
 
 
+# App preload (Oct 18, revisits F53). The Streamlit app loads the scoring models once, in ONE background
+# thread, when it opens. A UI run that starts meanwhile WAITS for that thread (wait_for_preload) before it
+# imports anything heavy, so torch/transformers are never imported by two threads at once (the F53 deadlock).
+# Only the app calls start_background_preload(); the CLI and the MCP server load on first use as before.
+_preload = {"state": "off", "thread": None, "error": None, "started": None, "seconds": None}
+_preload_lock = threading.Lock()
+
+
+def start_background_preload() -> bool:
+    """Starts loading the scoring models in one background thread (once per process). False if already started."""
+    import time as _t
+    with _preload_lock:
+        if _preload["state"] != "off":
+            return False
+        _preload.update(state="loading", started=_t.time())
+
+        def _work():
+            try:
+                warmup_evaluation_models()
+                _preload["state"] = "ready"
+            except Exception as e:          # runs then load the models themselves, as before
+                _preload.update(state="failed", error=str(e)[:300])
+            _preload["seconds"] = round(_t.time() - _preload["started"], 1)
+
+        _preload["thread"] = threading.Thread(target=_work, name="model-preload", daemon=True)
+        _preload["thread"].start()
+        return True
+
+
+def wait_for_preload(should_stop=None, poll: float = 0.5) -> bool:
+    """Blocks while the app's preload is running. False if `should_stop()` became True meanwhile."""
+    t = _preload.get("thread")
+    while t is not None and t.is_alive():
+        if should_stop is not None and should_stop():
+            return False
+        t.join(poll)
+    return True
+
+
 def get_warmup_status() -> dict:
-    """Which evaluation models are already loaded in this process (for the UI badge)."""
+    """Which evaluation models are loaded in this process, and the state of the app's preload (UI badge)."""
     loaded = [name for name, ref in _EVAL_MODELS if ref() not in (None, False)]
-    return {"mode": "on_demand", "loaded": loaded, "is_ready": len(loaded) == len(_EVAL_MODELS),
-            "is_warming": False}
+    return {"mode": "preload" if _preload["state"] != "off" else "on_demand", "loaded": loaded,
+            "is_ready": len(loaded) == len(_EVAL_MODELS), "is_warming": _preload["state"] == "loading",
+            "preload": {k: v for k, v in _preload.items() if k != "thread"}}
 
 
 def start_async_model_warmup():
-    """No-op (kept for compatibility): models load on first use, see the note above."""
+    """Kept for compatibility; the app uses start_background_preload()."""
     return None
 
 

@@ -81,3 +81,30 @@ def test_stop_during_startup(runner):
     runner.stop()
     s = _wait(runner)
     assert runner.calls == [] and s["current_step"] == "Stopped by User"
+
+
+def _fake_preload(monkeypatch, seconds):
+    import threading
+    t = threading.Thread(target=time.sleep, args=(seconds,), daemon=True)
+    monkeypatch.setitem(em._preload, "state", "loading")
+    monkeypatch.setitem(em._preload, "thread", t)
+    t.start()
+    return t
+
+
+def test_run_waits_for_app_preload_then_processes_papers(runner, monkeypatch):
+    t = _fake_preload(monkeypatch, 1.0)
+    assert runner.start(CFG)
+    time.sleep(0.3)
+    assert runner.calls == [] and runner.get_status()["current_step"] == "Waiting for the scoring models"
+    s = _wait(runner)
+    assert not t.is_alive() and runner.calls == ["a", "b", "c"] and s["current_step"] == "Completed"
+
+
+def test_stop_while_waiting_for_preload(runner, monkeypatch):
+    _fake_preload(monkeypatch, 5.0)
+    assert runner.start(CFG)
+    time.sleep(0.3)
+    runner.stop()
+    s = _wait(runner)
+    assert runner.calls == [] and s["current_step"] == "Stopped by User"

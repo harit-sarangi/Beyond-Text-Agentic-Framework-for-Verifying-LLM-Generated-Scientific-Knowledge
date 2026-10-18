@@ -97,6 +97,8 @@ def live_view():
                     text=f"{done_all} of {run.total} papers processed"
                          + (f" — now: {run.current}" + (f" ({run.current_step})" if run.current_step else "")
                             if run.status in ("running", "paused", "stopping") and run.current else ""))
+        if run.source == "UI" and run.status in ("running", "paused", "stopping"):
+            kit.models_status_caption()
         m1, m2, m3, m4, m5 = st.columns(5)
         m1.metric("Done", tot["done"])
         m2.metric("Failed", tot["failed"], help="Papers that failed are skipped; the run continues with the next one.")

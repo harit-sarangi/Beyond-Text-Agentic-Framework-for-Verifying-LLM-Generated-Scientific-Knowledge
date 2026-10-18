@@ -73,3 +73,21 @@ def run_banner():
                     f"{s.get('current_index', 0)} of {s.get('total_docs', 0)} "
                     f"(`{s.get('current_doc', '')}`), {s.get('current_step', '')}")
         c2.page_link("views/live_run.py", label="Open live run", icon=":material/monitoring:")
+
+
+def models_status_caption():
+    """One line on the scoring models the app preloads (ready, loading, or loaded by the first run)."""
+    from src.stage2_evaluation.evaluation_metrics import get_warmup_status
+    w = get_warmup_status()
+    p = w.get("preload", {})
+    if w["is_ready"]:
+        st.caption(":material/check_circle: Scoring models loaded — a run starts right away"
+                   + (f" (loaded in {p['seconds']:.0f} s when the app opened)." if p.get("seconds") else "."))
+    elif w["is_warming"]:
+        st.caption(":material/hourglass_top: Scoring models are loading in the background (about 20–40 s after the "
+                   "app opens). A run started now waits for them, then begins.")
+    elif p.get("state") == "failed":
+        st.caption(":material/info: Preloading the scoring models failed; the first run loads them itself "
+                   f"({p.get('error', '')[:120]}).")
+    else:
+        st.caption(":material/info: Scoring models load when the first run starts.")

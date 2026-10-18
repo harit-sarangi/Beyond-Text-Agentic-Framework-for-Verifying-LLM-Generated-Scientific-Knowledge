@@ -621,6 +621,7 @@ def step_start():
         st.warning(f"The estimate (up to ${tot_hi:.2f}) may exceed the budget left this week (${bud['left']:.2f}). "
                    "If the budget runs out, the run stops; finished papers are kept.")
 
+    kit.models_status_caption()
     c1, c2 = st.columns([1, 2], vertical_alignment="center")
     start = c1.button("Start run", type="primary", disabled=bool(blockers), width="stretch", icon=":material/play_arrow:")
     with c2.popover("Command for the terminal", icon=":material/terminal:"):
