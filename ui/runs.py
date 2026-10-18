@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 
 REPORTS = os.path.join("reports", "Stage_2_Reports")
-LOG_FILE = os.path.join("logs", "pipeline.log")
+LOG_FILE = os.path.join(os.getenv("PIPELINE_LOG_DIR", "logs"), "pipeline.log")
 QUIET_MINUTES = 15          # a command-line run without any new file for this long counts as interrupted
 
 

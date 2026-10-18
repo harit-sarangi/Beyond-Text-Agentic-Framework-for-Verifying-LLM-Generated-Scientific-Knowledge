@@ -16,8 +16,9 @@ from typing import Dict, Any, List, Optional
 
 logger = logging.getLogger("doc_agent.pipeline_runner")
 
-STATUS_FILE = "logs/pipeline_status.json"
-LOG_FILE = "logs/pipeline.log"
+_LOG_DIR = os.getenv("PIPELINE_LOG_DIR", "logs")         # tests point this to a temporary folder
+STATUS_FILE = os.path.join(_LOG_DIR, "pipeline_status.json")
+LOG_FILE = os.path.join(_LOG_DIR, "pipeline.log")
 
 
 def _in_streamlit_app() -> bool:

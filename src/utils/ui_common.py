@@ -5,23 +5,8 @@ from src.utils.pipeline_runner import pipeline_runner
 
 def render_sidebar_status():
     """Renders persistent background status indicators in the Streamlit sidebar."""
-    # Evaluation models load on first use inside a run (no background warm-up thread: it could
-    # deadlock with the run's own imports). The badge only reports what is already loaded.
-    from src.stage2_evaluation.evaluation_metrics import get_warmup_status
-    w_status = get_warmup_status()
-    if w_status.get("is_ready"):
-        st.sidebar.markdown("""
-        <div style="background:#064e3b;border:1px solid #059669;border-radius:8px;padding:6px 10px;margin-bottom:12px;">
-            <div style="color:#6ee7b7;font-size:11px;font-weight:600;">🟢 Evaluation models loaded</div>
-        </div>
-        """, unsafe_allow_html=True)
-    else:
-        st.sidebar.markdown("""
-        <div style="background:#1e293b;border:1px solid #475569;border-radius:8px;padding:6px 10px;margin-bottom:12px;">
-            <div style="color:#cbd5e1;font-size:11px;font-weight:600;">⚪ Evaluation models load on first use</div>
-        </div>
-        """, unsafe_allow_html=True)
-
+    # (The 'evaluation models loaded' badge was removed on Oct 18: the app preloads the models in seconds
+    # and New run / Live run show their state.)
     if pipeline_runner.is_running():
         status = pipeline_runner.get_status()
         doc = status.get('current_doc', 'Processing')
