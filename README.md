@@ -275,6 +275,7 @@ python check_api_budget.py
 | `--vectara-sample N` | Download and run the top-N Vectara papers |
 | `--queries-file`, `--custom-queries` | Your own questions (JSON/CSV/TXT file, or strings) |
 | `--custom-mode {only,add}` | With your own questions: ask only them (default) or add them to the benchmark questions |
+| `--run-id ID` (existing) | Continues that run in its folder: papers already finished are skipped; refused if the settings or the code version differ from the recorded ones. `--no-resume` processes every paper again |
 | `--question-plan FILE` | Your questions for all papers and for specific papers, saved by the UI (New run, step 4); asked exactly as in a UI run and recorded in `run_config.json` |
 | `--run-id`, `--shard I/K` | Used by `run_parallel.py` |
 

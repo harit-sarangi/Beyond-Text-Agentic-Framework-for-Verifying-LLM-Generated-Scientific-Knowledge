@@ -31,7 +31,8 @@ for key, value in {"nr_step": 1, "nr_table_n": 0, "nr_dl_report": None, "nr_sele
 # so every setting is re-stored on each run to keep it while the user switches steps.
 for key in [k for k in list(ss.keys()) if isinstance(k, str) and k.startswith("nr_")
             and not k.startswith(("nr_uploader_", "nr_qfile_", "nr_pqfile_", "nr_table", "nr_go_", "nr_nav_",
-                                  "nr_pq_del_", "nr_pq_clear_", "nr_dl", "nr_only_", "nr_universal_na"))]:
+                                  "nr_pq_del_", "nr_pq_clear_", "nr_dl", "nr_only_", "nr_universal_na",
+                                  "nr_copied_dismiss"))]:
     ss[key] = ss[key]
 
 
@@ -160,6 +161,13 @@ summaries = {
 kit.header("New run", "Choose the papers, choose the questions, check the settings, and start. "
            "The defaults are the settings used for the thesis results.", eyebrow="Run the framework")
 kit.run_banner()
+if ss.get("nr_copied_from"):
+    c1, c2 = st.columns([6, 1], vertical_alignment="center")
+    c1.info(f"Filled in from run {ss.nr_copied_from}: its papers, questions, settings and models. Change what you "
+            "need, then start — this becomes a new run.", icon=":material/content_copy:")
+    if c2.button("Dismiss", key="nr_copied_dismiss"):
+        del ss["nr_copied_from"]
+        st.rerun()
 
 nav, main = st.columns([1, 3.3], gap="large")
 with nav:
