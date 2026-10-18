@@ -321,6 +321,8 @@ RUN_MCP_E2E=1 python -m pytest tests/test_mcp_servers.py   # MCP run = CLI run (
 streamlit run ui/app.py
 ```
 
+**Environment used for the thesis results:** WSL2 (Ubuntu 24.04), Python 3.13.9, exact package versions in `requirements-lock.txt` (`python3.13 -m venv ~/venvs/thesis && ~/venvs/thesis/bin/pip install -r requirements-lock.txt`; keep the environment inside the Linux file system, not on a Windows drive, or start-up takes minutes). Every run records its environment (Python, key package versions, GPU, code commit) in `run_config.json` → `environment`.
+
 Light and dark mode: menu at the top right → Settings → Theme. The UI is being redesigned page by page (Oct 2026); pages not yet redesigned open their previous version.
 
 * **New run** (four steps): (1) papers from a dataset (a number, an evaluation-set half, or by ID), your own files (PDF, Word or a ZIP; every file is checked and invalid ones are listed) or a search, plus downloading Vectara papers from arXiv; (2) questions: the standard ones (dataset questions, or the 8 general questions), your questions for all papers (added or instead) and questions for specific papers (optionally only those); (3) settings and the model for each of the six roles (any OpenRouter model; roles not used in the run are greyed out; text-only models are blocked for roles that need images); (4) the exact questions per paper, a cost and time estimate per paper and per stage, the weekly budget, and the same run as a terminal command (`--question-plan` carries your own questions).

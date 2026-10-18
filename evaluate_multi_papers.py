@@ -255,6 +255,7 @@ def run_benchmark(
         "doc_ids": [os.path.splitext(os.path.basename(f))[0] for f in files_to_test],   # in run order
         "question_plan": question_plan,       # file with your own questions (UI-saved), None if not used
         "question_plan_content": plan_file,
+        "environment": __import__("src.utils.environment", fromlist=["x"]).environment_info(),
         "exceptions": run_exceptions
     }
     with open(os.path.join(stage2_eval_dir, _rc_name(shard_tag)), "w", encoding="utf-8") as f_rc:
@@ -478,6 +479,7 @@ def run_benchmark(
 
     run_config_data.update({
         "end_time": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "environment": __import__("src.utils.environment", fromlist=["x"]).environment_info(),   # now with GPU
         "total_duration_seconds": int(total_benchmark_time),
         "total_duration_formatted": formatted_duration,
         "total_cost_usd": round(total_cost_all, 6),

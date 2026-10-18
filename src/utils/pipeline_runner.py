@@ -315,6 +315,7 @@ class BackgroundPipelineRunner:
             "repeat": repeat,
             "total_files": total_files,
             "doc_ids": [os.path.splitext(os.path.basename(f))[0] for f in files_to_run],   # in run order
+            "environment": __import__("src.utils.environment", fromlist=["x"]).environment_info(),
             "query_source": query_source,
             "exceptions": run_exceptions
         }
@@ -580,6 +581,7 @@ class BackgroundPipelineRunner:
 
             run_config_data.update({
                 "end_time": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                "environment": __import__("src.utils.environment", fromlist=["x"]).environment_info(),   # now with GPU
                 "total_duration_seconds": total_duration_sec,
                 "total_duration_formatted": formatted_duration,
                 "total_cost_usd": round(total_run_cost, 6),
