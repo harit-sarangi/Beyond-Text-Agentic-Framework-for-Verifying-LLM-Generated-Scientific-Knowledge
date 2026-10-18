@@ -495,8 +495,9 @@ class BackgroundPipelineRunner:
                 stage2_summary = run.summary
                 last_error = run.error
 
-                if run.status == "STOPPED" or not self._check_pause_and_stop():
-                    break
+                stop_now = run.status == "STOPPED" or not self._check_pause_and_stop()
+                if stop_now and not stage2_summary:
+                    break           # stopped in the middle of this paper: it is not done
 
                 if stage2_summary:
                     prec = stage2_summary["spatial_localization"]["retrieval_precision"]
@@ -583,6 +584,9 @@ class BackgroundPipelineRunner:
                         self._state["results"].append(result_entry)
                         self._state["progress"] = idx / total_files
                     self._save_status_to_disk()
+
+                if stop_now:
+                    break           # the paper finished as the stop arrived: counted above, then stop
 
             # Record final run summary metrics into run_config.json
             run_end_time = time.time()

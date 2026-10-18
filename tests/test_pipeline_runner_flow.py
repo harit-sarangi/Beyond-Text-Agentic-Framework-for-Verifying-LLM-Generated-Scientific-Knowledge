@@ -148,3 +148,11 @@ def test_continue_a_stopped_run_in_its_folder(runner, tmp_path):
     cfg = json.load(open(os.path.join(folder, "run_config.json"), encoding="utf-8"))
     assert cfg["doc_ids"] == ["a", "b", "c"] and cfg["outcome"] == "completed"
     assert [x["outcome"] for x in cfg["sessions"]] == ["stopped_by_user", "completed"]
+
+
+def test_paper_finishing_as_stop_arrives_is_counted(runner):
+    runner.hook.append(lambda n: runner.stop() if n == 2 else None)   # stop while paper 2 is being processed
+    assert runner.start(CFG)
+    s = _wait(runner)
+    assert runner.calls == ["a", "b"] and len(s["results"]) == 2       # b finished (summary) -> counted
+    assert s["current_step"] == "Stopped by User"

@@ -106,3 +106,26 @@ def test_any_model_is_priced(monkeypatch):
     t = ct.CostTracker()
     t.log_call("new/model", {"prompt_tokens": 1000, "completion_tokens": 500})
     assert abs(t.billed_cost_usd - (1000 * 1e-6 + 500 * 2e-6)) < 1e-12
+
+
+class _EmptyExtractor:
+    def __init__(self, modalities):
+        self.modalities = modalities
+
+    def process_file(self, path):
+        return {"modalities": self.modalities}
+
+
+def test_ensure_manifest_refuses_file_without_readable_content(tmp_path):
+    import pytest
+    from src.pipeline_core import ensure_manifest
+    with pytest.raises(ValueError, match="no readable content"):
+        ensure_manifest("broken.pdf", extractor=_EmptyExtractor({"text": [], "tables": [], "images": []}),
+                        log=lambda m: None, base_dir=str(tmp_path))
+
+
+def test_ensure_manifest_accepts_file_with_text(tmp_path):
+    from src.pipeline_core import ensure_manifest
+    doc_id, path = ensure_manifest("paper.pdf", extractor=_EmptyExtractor({"text": [{"id": "txt_1"}]}),
+                                   log=lambda m: None, base_dir=str(tmp_path))
+    assert doc_id == "paper" and path.endswith("extracted_manifest.json")

@@ -180,6 +180,13 @@ def ensure_manifest(file_path: str, extractor=None, verbalize_figures: bool = Fa
         os.makedirs(os.path.dirname(manifest_path), exist_ok=True)
         with open(manifest_path, "w", encoding="utf-8") as f:
             json.dump(manifest, f, indent=2)
+    # A file without any readable content (empty, damaged, or a scan without a text layer) fails here,
+    # before any API call: otherwise every question would be "answered" about nothing (found Oct 18)
+    with open(manifest_path, encoding="utf-8") as f:
+        mods = json.load(f).get("modalities", {})
+    if not any(mods.get(k) for k in ("text", "tables", "images")):
+        raise ValueError("no readable content: no text, tables or figures could be extracted (empty or damaged "
+                         "file, or a scanned PDF without a text layer)")
     if verbalize_figures:
         from src.stage1_extraction.figure_verbalizer import enrich_manifest_figures
         parser = None

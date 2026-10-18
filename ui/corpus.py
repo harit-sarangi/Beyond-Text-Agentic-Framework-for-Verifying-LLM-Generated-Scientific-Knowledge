@@ -135,7 +135,18 @@ def check_file(name: str, data: bytes) -> str:
     if len(data) > MAX_FILE_MB * 1024 * 1024:
         return f"larger than {MAX_FILE_MB} MB"
     if low.endswith(".pdf"):
-        return "" if b"%PDF-" in data[:1024] else "not a real PDF (the content is something else)"
+        if b"%PDF-" not in data[:1024]:
+            return "not a real PDF (the content is something else)"
+        try:
+            import fitz
+            with fitz.open(stream=data, filetype="pdf") as doc:
+                if doc.page_count == 0:
+                    return "the PDF has no pages"
+                if not any(doc[i].get_text().strip() for i in range(min(doc.page_count, 5))):
+                    return "no text in the PDF (a scan without a text layer?): the framework needs text to work with"
+        except Exception:
+            return "the PDF is damaged and cannot be opened"
+        return ""
     if low.endswith(".docx"):
         try:
             with zipfile.ZipFile(io.BytesIO(data)) as z:
