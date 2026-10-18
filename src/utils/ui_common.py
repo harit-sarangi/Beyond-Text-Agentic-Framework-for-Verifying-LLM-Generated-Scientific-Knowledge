@@ -39,7 +39,7 @@ def render_sidebar_status():
 
         c1, c2 = st.sidebar.columns(2)
         with c1:
-            st.page_link("pages/2_pipeline.py", label="Live Monitor", icon="⚡")
+            st.page_link("views/live_run.py", label="Live run", icon=":material/monitoring:")
         with c2:
             if st.button("⏹️ Stop", key="sb_stop_btn", type="secondary", use_container_width=True):
                 pipeline_runner.stop()

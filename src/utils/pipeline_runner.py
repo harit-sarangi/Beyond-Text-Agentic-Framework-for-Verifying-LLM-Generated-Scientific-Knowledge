@@ -269,6 +269,7 @@ class BackgroundPipelineRunner:
             "include_universal_with_benchmark": include_universal,
             "repeat": repeat,
             "total_files": total_files,
+            "doc_ids": [os.path.splitext(os.path.basename(f))[0] for f in files_to_run],   # in run order
             "query_source": query_source,
             "exceptions": run_exceptions
         }

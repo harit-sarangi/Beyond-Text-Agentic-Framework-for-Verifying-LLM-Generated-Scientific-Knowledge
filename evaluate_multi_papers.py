@@ -252,6 +252,7 @@ def run_benchmark(
         "include_universal_with_benchmark": include_universal,
         "total_files": len(files_to_test),
         "query_source": "CLI Benchmark Execution",
+        "doc_ids": [os.path.splitext(os.path.basename(f))[0] for f in files_to_test],   # in run order
         "question_plan": question_plan,       # file with your own questions (UI-saved), None if not used
         "question_plan_content": plan_file,
         "exceptions": run_exceptions
@@ -276,9 +277,23 @@ def run_benchmark(
     from src.utils import cost_ledger
     openrouter_before = cost_ledger.openrouter_usage() if not shard else None
 
+    def _progress(**update):
+        """Live progress for the UI's Live run page (bookkeeping only; no effect on results)."""
+        prog = run_config_data.setdefault("progress", {"current": None, "done": []})
+        done = update.pop("done", None)
+        if done:
+            prog["done"].append(done)
+        prog.update(update, updated_at=datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
+        try:
+            with open(os.path.join(stage2_eval_dir, _rc_name(shard_tag)), "w", encoding="utf-8") as f_p:
+                json.dump(run_config_data, f_p, indent=2)
+        except OSError:
+            pass
+
     for idx, file_path in enumerate(files_to_test, 1):
         filename = os.path.basename(file_path)
         print(f"[{idx}/{len(files_to_test)}] Processing: {filename}")
+        _progress(current=os.path.splitext(filename)[0], current_index=idx)
         doc_start_time = time.time()
         tracker.reset()
 
@@ -295,6 +310,8 @@ def run_benchmark(
                 "status": "STAGE_1_FAIL", "attempts": 0, "tokens": 0, "cost_usd": 0.0,
                 "precision": 0.0, "modality_acc": 0.0, "time_sec": round(time.time() - doc_start_time, 2)
             })
+            _progress(current=None, done={"doc_id": os.path.splitext(filename)[0], "status": "STAGE_1_FAIL",
+                                          "seconds": round(time.time() - doc_start_time, 1), "error": str(e)[:300]})
             continue
 
         n_txt = len(manifest["modalities"].get("text", []))
@@ -372,6 +389,8 @@ def run_benchmark(
             "time_sec": doc_duration
         })
         print(f"  Completed in {doc_duration}s | Status: {final_status} | Tokens: {summary['total_tokens']:,} | Cost: ${summary['total_cost_usd']:.5f}\n")
+        _progress(current=None, done={"doc_id": doc_id, "status": final_status, "seconds": doc_duration,
+                                      **({"error": str(run.error)[:300]} if run.error else {})})
 
         # Record into run_history.jsonl for trend tracking
         try:

@@ -1,0 +1,202 @@
+"""Runs on disk for the Live run page (no Streamlit code here): UI runs and command-line runs alike.
+
+A run is a folder reports/Stage_2_Reports/Stage_2_Report_<run id> with run_config.json (written at the
+start; command-line runs also rewrite it after every paper with a 'progress' record) and one
+eval_<paper>/eval_summary.json per finished paper."""
+import glob
+import json
+import os
+import time
+from dataclasses import dataclass, field
+from datetime import datetime
+
+REPORTS = os.path.join("reports", "Stage_2_Reports")
+LOG_FILE = os.path.join("logs", "pipeline.log")
+QUIET_MINUTES = 15          # a command-line run without any new file for this long counts as interrupted
+
+
+def _load(path, default=None):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return default
+
+
+def _ts(text):
+    try:
+        return datetime.strptime(text, "%Y-%m-%d %H:%M:%S").timestamp()
+    except Exception:
+        return None
+
+
+@dataclass
+class Run:
+    run_id: str
+    folder: str
+    source: str                     # "UI" or "command line"
+    config: dict
+    doc_ids: list
+    total: int
+    summaries: dict                 # doc_id -> eval_summary
+    progress: dict                  # command-line progress record (may be empty)
+    status: str                     # running / paused / finished / stopped / interrupted
+    started: float = None
+    ended: float = None
+    last_activity: float = None
+    current: str = None
+    current_step: str = None
+    note: str = ""
+    exceptions: list = field(default_factory=list)
+
+
+def _merged_config(folder):
+    """run_config.json, plus the per-shard files of parallel runs (run_config_shard*.json)."""
+    files = sorted(glob.glob(os.path.join(folder, "run_config*.json")))
+    configs = [c for c in (_load(f, {}) for f in files) if c]
+    if not configs:
+        return {}
+    merged = dict(configs[0])
+    if len(configs) > 1:
+        merged["doc_ids"] = [d for c in configs for d in c.get("doc_ids", [])]
+        merged["total_files"] = sum(c.get("total_files", 0) for c in configs)
+        merged["exceptions"] = [e for c in configs for e in c.get("exceptions", [])]
+        done = [d for c in configs for d in (c.get("progress") or {}).get("done", [])]
+        merged["progress"] = {"done": done, "current": next((c["progress"].get("current") for c in configs
+                                                            if (c.get("progress") or {}).get("current")), None)}
+        if any("end_time" not in c for c in configs):
+            merged.pop("end_time", None)
+    return merged
+
+
+def load_run(folder, runner_state=None) -> Run:
+    cfg = _merged_config(folder)
+    run_id = os.path.basename(folder).replace("Stage_2_Report_", "")
+    summaries = {}
+    for f in glob.glob(os.path.join(folder, "eval_*", "eval_summary.json")):
+        s = _load(f)
+        if s:
+            summaries[s.get("doc_id") or os.path.basename(os.path.dirname(f))[5:]] = s
+    files = glob.glob(os.path.join(folder, "**", "*"), recursive=True)
+    last = max((os.path.getmtime(f) for f in files), default=os.path.getmtime(folder))
+    source = "command line" if cfg.get("query_source") == "CLI Benchmark Execution" else "UI"
+    doc_ids = cfg.get("doc_ids") or sorted(summaries)
+    run = Run(run_id=run_id, folder=folder, source=source, config=cfg, doc_ids=doc_ids,
+              total=cfg.get("total_files") or len(doc_ids), summaries=summaries, progress=cfg.get("progress") or {},
+              status="finished", started=_ts(cfg.get("start_time")), ended=_ts(cfg.get("end_time")),
+              last_activity=last, exceptions=cfg.get("exceptions", []))
+    live_ui = runner_state and runner_state.get("run_timestamp") == run_id and runner_state.get("is_running")
+    if live_ui:
+        run.status = "paused" if runner_state.get("is_paused") else "running"
+        run.current = runner_state.get("current_doc")
+        run.current_step = runner_state.get("current_step")
+    elif cfg.get("stopped"):
+        run.status = "stopped"
+        run.note = f"Stopped at {cfg.get('stopped_at_doc')}: {cfg['stopped']}"
+    elif run.ended:
+        run.status = "finished"
+    elif runner_state and runner_state.get("run_timestamp") == run_id and \
+            runner_state.get("current_step") in ("Stopped by User", "Interrupted / Stopped"):
+        run.status = "stopped"
+        run.note = "Stopped by the user."
+    elif time.time() - last < QUIET_MINUTES * 60:
+        run.status = "running"
+        run.current = run.progress.get("current")
+    else:
+        run.status = "interrupted"
+        run.note = (f"No activity for more than {QUIET_MINUTES} minutes and no end recorded. Run the same command "
+                    "again to continue; finished papers are reused.")
+    return run
+
+
+def recent_runs(limit=15, runner_state=None):
+    folders = sorted(glob.glob(os.path.join(REPORTS, "Stage_2_Report_*")), key=os.path.getmtime, reverse=True)
+    return [load_run(f, runner_state) for f in folders[:limit]]
+
+
+# ------------------------------------------------------------------------------------------------
+def paper_rows(run: Run, datasets: dict) -> list:
+    """One row per paper of the run, in run order: state, judge result, time, cost."""
+    done = {d["doc_id"]: d for d in run.progress.get("done", [])}
+    failed = {e.get("doc_id", "").replace(".pdf", ""): e for e in run.exceptions}
+    rows = []
+    for i, did in enumerate(run.doc_ids, 1):
+        s = run.summaries.get(did)
+        d = done.get(did, {})
+        if s:
+            cost = s.get("cost_summary", {})
+            info = s.get("run_info", {})
+            corr = (s.get("answer_correctness") or {}).get("accuracy")
+            state = "done"
+            judge = {"PASS": "all answers accepted", "FAIL": "some answers rejected",
+                     "NO_AUDIT": "no judge", "AUDIT_ERROR": "judge error"}.get(info.get("final_status"),
+                                                                             info.get("final_status") or "")
+            rows.append({"No.": i, "Paper": did, "Dataset": datasets.get(did, ""), "State": state, "Judge": judge,
+                         "Attempts": info.get("attempts"), "Questions": len(s.get("spatial_grounding_details", [])) or None,
+                         "Correct": None if corr is None else corr / 100 if corr > 1 else corr,
+                         "Faithfulness": (s.get("reference_free_evaluation") or {}).get("avg_faithfulness"),
+                         "Time (s)": d.get("seconds"), "Billed": cost.get("billed_cost_usd"),
+                         "Nominal": cost.get("total_cost_usd"), "Note": d.get("error", "")})
+        elif did in failed or d.get("status") in ("STAGE_1_FAIL", "ERROR"):
+            e = failed.get(did, d)
+            rows.append({"No.": i, "Paper": did, "Dataset": datasets.get(did, ""), "State": "failed",
+                         "Judge": "", "Note": f"{e.get('stage', 'failed')}: {str(e.get('error', ''))[:160]}"})
+        elif did == run.current and run.status in ("running", "paused"):
+            rows.append({"No.": i, "Paper": did, "Dataset": datasets.get(did, ""), "State": "in progress",
+                         "Note": run.current_step or ""})
+        else:
+            rows.append({"No.": i, "Paper": did, "Dataset": datasets.get(did, ""),
+                         "State": "waiting" if run.status in ("running", "paused") else "not run"})
+    return rows
+
+
+def totals(run: Run, rows: list) -> dict:
+    n_done = sum(1 for r in rows if r["State"] == "done")
+    n_failed = sum(1 for r in rows if r["State"] == "failed")
+    end = run.ended or (time.time() if run.status in ("running", "paused") else run.last_activity)
+    elapsed = (end - run.started) if run.started and end else None
+    secs = [r["Time (s)"] for r in rows if r.get("Time (s)")]
+    per_paper = (sum(secs) / len(secs)) if secs else (elapsed / n_done if elapsed and n_done else None)
+    remaining = run.total - n_done - n_failed
+    return {"done": n_done, "failed": n_failed, "remaining": max(remaining, 0), "elapsed": elapsed,
+            "eta": per_paper * remaining if per_paper and run.status in ("running", "paused") else None,
+            "billed": sum(r.get("Billed") or 0 for r in rows), "nominal": sum(r.get("Nominal") or 0 for r in rows)}
+
+
+def events(run: Run, rows: list) -> list:
+    """Plain-language event feed, newest first: (time text, kind, message)."""
+    out = []
+    if run.started:
+        out.append((run.started, "info", f"Run {run.run_id} started from the {run.source} with {run.total} papers."))
+    for r in rows:
+        s = run.summaries.get(r["Paper"])
+        t = _ts((s or {}).get("evaluated_at")) if s else None
+        if r["State"] == "done":
+            extra = f" · {r['Questions']} questions" if r.get("Questions") else ""
+            extra += f" · {r['Time (s)']:.0f} s" if r.get("Time (s)") else ""
+            extra += f" · ${r['Billed']:.3f} billed" if r.get("Billed") is not None else ""
+            kind = "supported" if r["Judge"] == "all answers accepted" else "unsupported"
+            out.append((t or 0, kind, f"Paper {r['No.']} of {run.total} finished: {r['Paper']} — {r['Judge']}{extra}."))
+        elif r["State"] == "failed":
+            out.append((t or run.last_activity or 0, "contradicted",
+                        f"Paper {r['No.']} of {run.total} failed and was skipped: {r['Paper']} — {r.get('Note', '')}"))
+    if run.status in ("running", "paused") and run.current:
+        out.append((time.time(), "info", f"Now working on {run.current}" + (f": {run.current_step}" if run.current_step else "")))
+    if run.status == "finished" and run.ended:
+        out.append((run.ended, "supported", f"Run finished: {sum(1 for r in rows if r['State'] == 'done')} papers done, "
+                                            f"{sum(1 for r in rows if r['State'] == 'failed')} failed."))
+    if run.status in ("stopped", "interrupted"):
+        out.append((run.last_activity or 0, "unsupported", run.note))
+    out.sort(key=lambda e: e[0], reverse=True)
+    return [(datetime.fromtimestamp(t).strftime("%d %b %H:%M:%S") if t else "", k, m) for t, k, m in out]
+
+
+def log_tail(n=200, contains=""):
+    try:
+        with open(LOG_FILE, encoding="utf-8", errors="replace") as f:
+            lines = f.readlines()
+    except OSError:
+        return [], 0
+    if contains.strip():
+        lines = [l for l in lines if contains.lower() in l.lower()]
+    return lines[-n:], len(lines)

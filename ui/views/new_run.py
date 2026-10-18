@@ -605,7 +605,7 @@ def step_start():
             "see_evidence": ss.nr_see, "repeat": ss.nr_repeat,
         }
         if pipeline_runner.start(cfg):
-            st.switch_page("pages/2_pipeline.py")
+            st.switch_page("views/live_run.py")
         else:
             st.error("A run is already in progress.")
 

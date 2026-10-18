@@ -72,4 +72,4 @@ def run_banner():
         c1.markdown(f"**{'Run paused' if paused else 'A run is in progress'}** — paper "
                     f"{s.get('current_index', 0)} of {s.get('total_docs', 0)} "
                     f"(`{s.get('current_doc', '')}`), {s.get('current_step', '')}")
-        c2.page_link("pages/2_pipeline.py", label="Open live run", icon=":material/monitoring:")
+        c2.page_link("views/live_run.py", label="Open live run", icon=":material/monitoring:")
