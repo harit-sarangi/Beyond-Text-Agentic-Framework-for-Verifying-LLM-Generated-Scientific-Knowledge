@@ -1,4 +1,5 @@
 import argparse
+import sys
 import os
 import glob
 import json
@@ -144,6 +145,8 @@ def _record_outcome(outcome: str, error: str = None):
     progress = data.get("progress") or {}
     data.update(outcome=outcome, end_time=datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
                 stopped_at_doc=progress.get("current"), **({"error": error[:500]} if error else {}))
+    if data.get("sessions"):
+        data["sessions"][-1].update(ended=data["end_time"], outcome=outcome)
     try:
         with open(_ACTIVE_RUN["path"], "w", encoding="utf-8") as f:
             json.dump(data, f, indent=2)
@@ -170,6 +173,7 @@ def run_benchmark(
     shard: str = None,
     custom_mode: str = "only",
     question_plan: str = None,
+    resume: bool = True,
 ):
     # If dynamic Vectara count requested, download papers and export queries automatically
     if vectara_sample > 0:
@@ -246,13 +250,15 @@ def run_benchmark(
     os.makedirs(stage2_eval_dir, exist_ok=True)
     os.makedirs(master_report_dir, exist_ok=True)
 
+    query_bank_preview = load_queries(custom_query_file=custom_query_file, custom_queries_list=custom_queries_list) \
+        if (custom_query_file or custom_queries_list) else {}
     plan_file = None
     if question_plan:
         with open(question_plan, "r", encoding="utf-8") as f:
             plan_file = json.load(f)
         print(f"Question plan: {question_plan} ({len(plan_file.get('all_papers', []))} question(s) for all papers, "
               f"{sum(len(v) for v in plan_file.get('paper_questions', {}).values())} for specific papers)")
-    run_config_data = {
+    new_config = {
         "run_timestamp": run_timestamp,
         "start_time": run_start_iso,
         "reasoning_model": reasoning_agent.model_name,
@@ -274,8 +280,40 @@ def run_benchmark(
         "question_plan": question_plan,       # file with your own questions (UI-saved), None if not used
         "question_plan_content": plan_file,
         "environment": __import__("src.utils.environment", fromlist=["x"]).environment_info(),
+        "custom_queries": [q.get("question") for q in (query_bank_preview.get("_custom_queries") or [])] or None,
+        "custom_mode": custom_mode if query_bank_preview.get("_custom_queries") else None,
+        "command": " ".join(sys.argv) if sys.argv and sys.argv[0].endswith("evaluate_multi_papers.py") else None,
         "exceptions": run_exceptions
     }
+    # Continuing an existing run folder (same --run-id): same settings and code version only; finished papers
+    # are skipped (they keep their results), so the run stays one complete result
+    from src.utils import run_resume
+    existing = run_resume.load_config(stage2_eval_dir, _rc_name(shard_tag))
+    done_before = set()
+    if existing and resume:
+        diffs = run_resume.settings_differences(existing, new_config)
+        problem = run_resume.code_version_problem(existing.get("environment"), new_config["environment"])
+        if diffs or problem:
+            print(f"\n❌ Cannot continue run '{run_timestamp}':"
+                  + (f" different settings ({', '.join(diffs)})." if diffs else "")
+                  + (f" {problem}." if problem else "")
+                  + "\n   Start a new run with another --run-id, or use the recorded settings."
+                  + (f"\n   Recorded command: {existing['command']}" if existing.get("command") else ""))
+            raise SystemExit(3)
+        done_before = run_resume.done_doc_ids(stage2_eval_dir)
+        run_config_data = existing
+        for k in ("end_time", "outcome", "stopped", "stopped_at_doc", "error"):
+            run_config_data.pop(k, None)
+        run_config_data["environment"] = new_config["environment"]
+        run_config_data["exceptions"] = run_exceptions
+        run_config_data["doc_ids"] = list(dict.fromkeys(existing.get("doc_ids", []) + new_config["doc_ids"]))
+        run_config_data["total_files"] = len(run_config_data["doc_ids"])
+        n_skip = sum(1 for d in new_config["doc_ids"] if d in done_before)
+        print(f"Continuing run '{run_timestamp}': {n_skip} of {len(new_config['doc_ids'])} papers already done "
+              f"(skipped), {len(new_config['doc_ids']) - n_skip} to do.")
+    else:
+        run_config_data = new_config
+    run_resume.start_session(run_config_data)
     with open(os.path.join(stage2_eval_dir, _rc_name(shard_tag)), "w", encoding="utf-8") as f_rc:
         json.dump(run_config_data, f_rc, indent=2)
     _ACTIVE_RUN.update(path=os.path.join(stage2_eval_dir, _rc_name(shard_tag)), data=run_config_data)
@@ -312,6 +350,9 @@ def run_benchmark(
 
     for idx, file_path in enumerate(files_to_test, 1):
         filename = os.path.basename(file_path)
+        if os.path.splitext(filename)[0] in done_before:
+            print(f"[{idx}/{len(files_to_test)}] Done earlier in this run, skipped: {filename}")
+            continue
         print(f"[{idx}/{len(files_to_test)}] Processing: {filename}")
         _progress(current=os.path.splitext(filename)[0], current_index=idx)
         doc_start_time = time.time()
@@ -375,6 +416,7 @@ def run_benchmark(
             print(f"\n  STOPPED at {doc_id}: {e}\n  Fix the API key / spending limit and re-run; finished papers are cached.")
             run_config_data.update({"stopped": str(e)[:300], "stopped_at_doc": doc_id, "outcome": "stopped_api",
                                     "end_time": datetime.now().strftime("%Y-%m-%d %H:%M:%S")})
+            run_config_data["sessions"][-1].update(ended=run_config_data["end_time"], outcome="stopped_api")
             if not shard:
                 cost_ledger.record_run(stage2_eval_dir, "pipeline_cli", run_config_data, time.time() - benchmark_start_time,
                                        openrouter_before, status="stopped", note=str(e)[:200])
@@ -508,7 +550,10 @@ def run_benchmark(
         "failed_files": len(run_exceptions),
         "exceptions": run_exceptions,
         "outcome": "completed",
+        "completed_files_total": len(__import__("src.utils.run_resume", fromlist=["x"]).done_doc_ids(stage2_eval_dir)),
     })
+    run_config_data["sessions"][-1].update(ended=run_config_data["end_time"], outcome="completed",
+                                           processed=len(corpus_results))
 
     try:
         with open(os.path.join(stage2_eval_dir, _rc_name(shard_tag)), "w", encoding="utf-8") as f_rc:
@@ -561,6 +606,7 @@ def _run_from_args(args):
         shard=args.shard,
         custom_mode=args.custom_mode,
         question_plan=args.question_plan,
+        resume=args.resume,
     )
 
 
@@ -573,6 +619,9 @@ if __name__ == "__main__":
     parser.add_argument("--max-retries", type=int, default=2, help="Max Stage 4 audit retries per paper")
     parser.add_argument("--queries-file", type=str, default=None, help="Path to custom query file (.json, .csv, or .txt) to evaluate")
     parser.add_argument("--custom-queries", nargs="+", default=None, help="One or more custom question strings to run directly")
+    parser.add_argument("--no-resume", dest="resume", action="store_false",
+                        help="With an existing --run-id: process every paper again instead of skipping the papers "
+                             "already finished in that run folder (default: skip them, i.e. continue the run)")
     parser.add_argument("--question-plan", default=None,
                         help="JSON file saved by the UI (New run, step 4): your questions for all papers (add/only) "
                              "and for specific papers, asked exactly as in a UI run")
