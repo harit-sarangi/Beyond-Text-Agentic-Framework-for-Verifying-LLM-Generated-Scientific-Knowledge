@@ -180,17 +180,20 @@ def run_benchmark(
         files_to_test.extend(glob.glob(os.path.join(corpus_dir, ext)))
         files_to_test.extend(glob.glob(os.path.join(corpus_dir, "**", ext), recursive=True))
 
-    # De-duplicate file paths and normalize
-    files_to_test = sorted(list(set(os.path.abspath(f) for f in files_to_test)))
+    # De-duplicate by document ID (the same paper can sit in several folders, e.g. pool_A and eval_A;
+    # it is run once, from the first path in sorted order)
+    by_id = {}
+    for f in sorted(set(os.path.abspath(f) for f in files_to_test)):
+        by_id.setdefault(os.path.splitext(os.path.basename(f))[0], f)
+    files_to_test = sorted(by_id.values())
 
-    # Optional filter by document ID
+    # Optional filter by document ID (exact IDs; a part of an ID no longer matches other papers)
     if target_docs:
-        filtered = []
-        for f in files_to_test:
-            fname = os.path.splitext(os.path.basename(f))[0]
-            if any(td in fname for td in target_docs):
-                filtered.append(f)
-        files_to_test = filtered
+        wanted = set(target_docs)
+        files_to_test = [f for f in files_to_test if os.path.splitext(os.path.basename(f))[0] in wanted]
+        missing = wanted - {os.path.splitext(os.path.basename(f))[0] for f in files_to_test}
+        if missing:
+            print(f"⚠️ Not found in '{corpus_dir}': {', '.join(sorted(missing))}")
 
     if not files_to_test:
         print(f"❌ No test files found in '{corpus_dir}'. Place your benchmark files there.")
@@ -225,6 +228,12 @@ def run_benchmark(
     os.makedirs(stage2_eval_dir, exist_ok=True)
     os.makedirs(master_report_dir, exist_ok=True)
 
+    plan_file = None
+    if question_plan:
+        with open(question_plan, "r", encoding="utf-8") as f:
+            plan_file = json.load(f)
+        print(f"Question plan: {question_plan} ({len(plan_file.get('all_papers', []))} question(s) for all papers, "
+              f"{sum(len(v) for v in plan_file.get('paper_questions', {}).values())} for specific papers)")
     run_config_data = {
         "run_timestamp": run_timestamp,
         "start_time": run_start_iso,
@@ -243,6 +252,8 @@ def run_benchmark(
         "include_universal_with_benchmark": include_universal,
         "total_files": len(files_to_test),
         "query_source": "CLI Benchmark Execution",
+        "question_plan": question_plan,       # file with your own questions (UI-saved), None if not used
+        "question_plan_content": plan_file,
         "exceptions": run_exceptions
     }
     with open(os.path.join(stage2_eval_dir, _rc_name(shard_tag)), "w", encoding="utf-8") as f_rc:
@@ -251,12 +262,6 @@ def run_benchmark(
     stage2_evaluator = build_evaluator(stage2_eval_dir, models)
 
     query_bank = load_queries(custom_query_file=custom_query_file, custom_queries_list=custom_queries_list)
-    plan_file = None
-    if question_plan:
-        with open(question_plan, "r", encoding="utf-8") as f:
-            plan_file = json.load(f)
-        print(f"Question plan: {question_plan} ({len(plan_file.get('all_papers', []))} question(s) for all papers, "
-              f"{sum(len(v) for v in plan_file.get('paper_questions', {}).values())} for specific papers)")
     universal_queries = query_bank.get("_universal_queries") or DEFAULT_UNIVERSAL_QUERIES
 
     print("\n" + "=" * 135)

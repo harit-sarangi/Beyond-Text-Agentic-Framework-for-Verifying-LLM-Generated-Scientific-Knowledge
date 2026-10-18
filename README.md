@@ -275,6 +275,7 @@ python check_api_budget.py
 | `--vectara-sample N` | Download and run the top-N Vectara papers |
 | `--queries-file`, `--custom-queries` | Your own questions (JSON/CSV/TXT file, or strings) |
 | `--custom-mode {only,add}` | With your own questions: ask only them (default) or add them to the benchmark questions |
+| `--question-plan FILE` | Your questions for all papers and for specific papers, saved by the UI (New run, step 4); asked exactly as in a UI run and recorded in `run_config.json` |
 | `--run-id`, `--shard I/K` | Used by `run_parallel.py` |
 
 **Extraction is reused.** If `data/extracted_modalities/<doc>/extracted_manifest.json` exists, extraction is skipped (delete it to re-extract; re-extract whenever the extractor code changes). Each run saves a copy of the extractions it used.
@@ -320,7 +321,9 @@ RUN_MCP_E2E=1 python -m pytest tests/test_mcp_servers.py   # MCP run = CLI run (
 streamlit run ui/app.py
 ```
 
-* **Upload & Process:** choose documents and questions (benchmark, general or your own), see a cost and time estimate and start a run. Settings with the CLI defaults: describe figures, also ask the general questions, Stage 3 answering mode, Stage 4 judge and its searches per answer, agents see figures and tables as images.
+Light and dark mode: menu at the top right → Settings → Theme. The UI is being redesigned page by page (Oct 2026); pages not yet redesigned open their previous version.
+
+* **New run** (four steps): (1) papers from a dataset (a number, an evaluation-set half, or by ID), your own files (PDF, Word or a ZIP; every file is checked and invalid ones are listed) or a search, plus downloading Vectara papers from arXiv; (2) questions: the standard ones (dataset questions, or the 8 general questions), your questions for all papers (added or instead) and questions for specific papers (optionally only those); (3) settings and the model for each of the six roles (any OpenRouter model; roles not used in the run are greyed out; text-only models are blocked for roles that need images); (4) the exact questions per paper, a cost and time estimate per paper and per stage, the weekly budget, and the same run as a terminal command (`--question-plan` carries your own questions).
 * **Pipeline:** live status, logs, pause/resume/stop.
 * **Dashboard / Comparison:** per-run and cross-run results, per-paper reports with every question's answer, citations, judge feedback and metrics.
 * **Evidence:** extracted tables, figure crops (or chart data for native Word charts) and text blocks.
