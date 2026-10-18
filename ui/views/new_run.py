@@ -82,10 +82,29 @@ sel = [docs[i] for i in ss.nr_selected]
 mode = ss.nr_custom_mode
 custom_all = [] if mode == "none" else (corpus.typed_questions(ss.nr_typed, prefix="own") + list(ss.nr_file_questions))
 QUERY_SOURCE = {"none": "Default Benchmark Queries (Standard)", "add": CUSTOM_ADD, "only": CUSTOM_ONLY}[mode]
-plan = {d.doc_id: compose_doc_queries(
-            d.doc_id, core.resolve_doc_queries(d.doc_id, bank, general, include_universal_with_benchmark=ss.nr_universal),
-            QUERY_SOURCE, custom_all, ss.nr_paper_questions, ss.nr_paper_only)
-        for d in sel}
+plan, repeats = {}, {}
+for d in sel:
+    repeats[d.doc_id] = []
+    plan[d.doc_id] = compose_doc_queries(
+        d.doc_id, core.resolve_doc_queries(d.doc_id, bank, general, include_universal_with_benchmark=ss.nr_universal),
+        QUERY_SOURCE, custom_all, ss.nr_paper_questions, ss.nr_paper_only, skipped=repeats[d.doc_id])
+n_repeats = sum(len(v) for v in repeats.values())
+
+
+def repeat_note(source: str):
+    """Tells which of your questions are skipped because the paper already gets them."""
+    hits = [(did, q, where) for did, lst in repeats.items() for q, src, where in lst if src == source]
+    if not hits:
+        return
+    papers = {did for did, _, _ in hits}
+    with st.container(border=True):
+        st.markdown(f":material/content_copy: **{len(hits)} repeated question{'s' if len(hits) != 1 else ''} "
+                    f"will be skipped** on {len(papers)} paper{'s' if len(papers) != 1 else ''} — each question is "
+                    "asked once per paper.")
+        for did, q, where in hits[:8]:
+            st.caption(f"`{did}`: \"{q.get('question', '')}\" is already in {core.SOURCE_LABEL[where]}.")
+        if len(hits) > 8:
+            st.caption(f"... and {len(hits) - 8} more (see step 4).")
 has_gold_judging = any(q.get("judge_correctness") and q.get("ground_truth") for p in plan.values() for q, _ in p)
 any_unread = any(not d.extracted for d in sel)
 models = {role: normalize_model_name(ss[f"nr_model_{role}"]) for role in core.MODEL_ROLES}
@@ -126,7 +145,8 @@ if pipeline_runner.is_running():
 
 summaries = {
     1: f"{len(sel)} paper{'s' if len(sel) != 1 else ''}" if sel else "none yet",
-    2: f"{tot_q} question{'s' if tot_q != 1 else ''}" if sel else "–",
+    2: (f"{tot_q} question{'s' if tot_q != 1 else ''}" + (f", {n_repeats} repeat{'s' if n_repeats != 1 else ''} skipped"
+                                                            if n_repeats else "")) if sel else "–",
     3: "defaults" if not (changed_models or changed_settings) else f"{len(changed_models) + len(changed_settings)} changed",
     4: "ready" if not blockers else f"{len(blockers)} to fix",
 }
@@ -370,6 +390,7 @@ def step_questions():
         with st.container(border=True):
             for i, q in enumerate(custom_all, 1):
                 st.markdown(f"{i}. {q['question']}")
+        repeat_note("all")
     if m == "only" and not custom_all:
         st.warning("'Instead of the standard questions' needs at least one question here.")
 
@@ -419,6 +440,7 @@ def step_questions():
         if unknown:
             st.warning("Skipped rows for papers that are not selected: " + ", ".join(unknown[:15])
                        + (" ..." if len(unknown) > 15 else ""))
+    repeat_note("paper")
     assigned = [(did, lst) for did, lst in ss.nr_paper_questions.items() if lst and did in ss.nr_selected]
     if assigned:
         st.markdown(f"**{sum(len(l) for _, l in assigned)} question(s) for {len(assigned)} paper(s)**")
@@ -534,6 +556,10 @@ def step_start():
                 c1.markdown(f"{i}. {q.get('question', '')}")
                 with c2:
                     kit.badge(SRC[src], {"standard": "na", "all": "info", "paper": "supported"}[src])
+        if repeats.get(pick):
+            st.caption(f"Skipped on this paper as repeats ({len(repeats[pick])}): "
+                       + "; ".join(f"\"{q.get('question', '')}\" (already in {core.SOURCE_LABEL[w]})"
+                                   for q, _, w in repeats[pick]))
         plan_rows = [{"Paper": did, "No.": i, "Question": q.get("question", ""), "From": SRC[src],
                       "Dataset": corpus.DATASETS[docs[did].dataset]}
                      for did, p in plan.items() for i, (q, src) in enumerate(p, 1)]

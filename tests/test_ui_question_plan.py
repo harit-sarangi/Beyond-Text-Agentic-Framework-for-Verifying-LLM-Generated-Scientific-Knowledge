@@ -32,3 +32,20 @@ def test_only_these_questions_for_one_paper():
 def test_paper_question_ids_are_namespaced():
     q, _ = compose_doc_queries("p1", STD, "", [], PAPER)[-1]
     assert q["query_id"] == "p1::target_q1"
+
+
+def test_repeated_questions_are_asked_once():
+    skipped = []
+    mine = [{"query_id": "own_q1", "question": "standard 1"}, {"query_id": "file_q1", "question": "Mine"},
+            {"query_id": "own_q2", "question": "  mine?  "}]
+    paper = {"p1": [{"query_id": "target_q1", "question": "MINE."}, {"query_id": "target_q2", "question": "New one?"}]}
+    plan = compose_doc_queries("p1", STD, CUSTOM_ADD, mine, paper, skipped=skipped)
+    assert [q["question"] for q, _ in plan] == ["Standard 1?", "Standard 2?", "Mine", "New one?"]
+    assert [(q["question"], src, where) for q, src, where in skipped] == [
+        ("standard 1", "all", "standard"), ("  mine?  ", "all", "all"), ("MINE.", "paper", "all")]
+
+
+def test_standard_questions_never_removed():
+    dup_std = STD + [{"query_id": "q3", "question": "Standard 1?"}]      # a dataset that repeats itself
+    plan = compose_doc_queries("p2", dup_std, "Default Benchmark Queries (Standard)", [], {})
+    assert len(plan) == 3

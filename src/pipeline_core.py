@@ -216,22 +216,51 @@ CUSTOM_ONLY = "Custom Queries Only (Override Benchmark)"
 CUSTOM_ADD = "Add Custom Queries (Combine with Benchmark)"
 
 
+def question_key(text: str) -> str:
+    """Wording key of a question for spotting repeats: lower case, single spaces, no final punctuation."""
+    import re
+    return re.sub(r"\s+", " ", str(text or "")).strip().lower().rstrip(" ?.!:;")
+
+
+SOURCE_LABEL = {"standard": "the standard questions", "all": "your questions for all papers",
+                "paper": "this paper's own questions"}
+
+
 def compose_doc_queries(doc_id, doc_benchmark, query_source, user_custom_queries, paper_specific_queries,
-                        paper_only=()):
+                        paper_only=(), skipped=None):
     """The questions one paper gets in a UI run, as [(query, source)] with source in
     'standard' (dataset or general questions), 'all' (your questions for all papers), 'paper' (for this
     paper). Shared by the UI runner, the CLI (--question-plan) and the New run page's preview, so the
     preview is what runs and UI and CLI ask the same questions.
     1. standard questions (dataset questions if any, else the general questions; resolved by the caller)
     2. your questions for all papers: added, or instead of the standard questions
-    3. questions for this paper: added; for papers marked 'only these questions' they replace 1 and 2"""
+    3. questions for this paper: added; for papers marked 'only these questions' they replace 1 and 2
+    Your own questions (2, 3) that repeat a question already in the list (same wording, ignoring case,
+    spaces and final punctuation) are skipped and reported in `skipped` as (question, source, where it
+    already is). The standard questions are never changed."""
     out = [(q, "standard") for q in doc_benchmark]
     existing_ids = {q.get("query_id") for q in doc_benchmark}
+    seen = {question_key(q.get("question")): "standard" for q in doc_benchmark}
+
+    def repeat(q, src):
+        key = question_key(q.get("question"))
+        if key in seen:
+            if skipped is not None:
+                skipped.append((q, src, seen[key]))
+            return True
+        seen[key] = src
+        return False
+
     if query_source == CUSTOM_ONLY and user_custom_queries:
-        out = [(q, "all") for q in user_custom_queries]
-        existing_ids = {q.get("query_id") for q in user_custom_queries}
+        out, existing_ids, seen = [], set(), {}
+        for cq in user_custom_queries:
+            if not repeat(cq, "all"):
+                out.append((cq, "all"))
+                existing_ids.add(cq.get("query_id"))
     elif query_source == CUSTOM_ADD and user_custom_queries:
         for cq in user_custom_queries:
+            if repeat(cq, "all"):
+                continue
             raw_id = cq.get("query_id")
             if raw_id not in existing_ids:
                 out.append((cq, "all"))
@@ -242,8 +271,10 @@ def compose_doc_queries(doc_id, doc_benchmark, query_source, user_custom_queries
                 existing_ids.add(unique_id)
     targeted = paper_specific_queries.get(doc_id, [])
     if doc_id in set(paper_only) and targeted:
-        out, existing_ids = [], set()
+        out, existing_ids, seen = [], set(), {}
     for tq in targeted:
+        if repeat(tq, "paper"):
+            continue
         raw_id = tq.get("query_id", f"target_q{len(existing_ids)+1}")
         namespaced_id = f"{doc_id}::{raw_id}"
         if namespaced_id not in existing_ids and raw_id not in existing_ids:
