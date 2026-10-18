@@ -222,7 +222,7 @@ def question_key(text: str) -> str:
     return re.sub(r"\s+", " ", str(text or "")).strip().lower().rstrip(" ?.!:;")
 
 
-SOURCE_LABEL = {"standard": "the standard questions", "all": "your questions for all papers",
+SOURCE_LABEL = {"standard": "the dataset/general questions", "all": "your questions for all papers",
                 "paper": "this paper's own questions"}
 
 

@@ -72,6 +72,7 @@ def _reset_models():
 docs = _docs()
 bank = _bank()
 general = bank.get("_universal_queries") or core.DEFAULT_UNIVERSAL_QUERIES
+GENERAL_KEYS = {core.question_key(q.get("question")) for q in general}
 cat = _catalog()
 
 # ================================================================================================
@@ -137,7 +138,7 @@ blockers = []
 if not sel:
     blockers.append((1, "Select at least one paper."))
 if mode == "only" and not custom_all:
-    blockers.append((2, "'Instead of the standard questions' is chosen, but no questions are entered."))
+    blockers.append((2, "'Instead of the dataset/general questions' is chosen, but no questions are entered."))
 if model_problems:
     blockers.append((3, "A model that cannot read images is chosen for a role that needs images."))
 if pipeline_runner.is_running():
@@ -335,8 +336,21 @@ def step_questions():
                "The exact list per paper is shown in step 4.")
     any_benchmark = any(d.n_benchmark for d in sel)
 
-    st.markdown("**A. Standard questions**")
-    st.caption(f"Each paper gets its dataset questions if it has any; otherwise the {len(general)} general questions.")
+    st.markdown("**A. Dataset questions and general questions**")
+    st.caption(f"A paper from ORKG, DocBench or Vectara gets the questions of its dataset (with gold answers). "
+               f"A paper without dataset questions (your own files, Vectara without questions) gets the "
+               f"{len(general)} general questions. Nothing else needs to be set for this.")
+    if sel:
+        groups = {}
+        for d in sel:
+            n_gen = sum(1 for q, src in plan[d.doc_id] if src == "standard" and core.question_key(q.get("question")) in GENERAL_KEYS)
+            n_ds = sum(1 for q, src in plan[d.doc_id] if src == "standard") - n_gen
+            what = ", ".join(x for x in (f"{n_ds} dataset questions" if n_ds else "",
+                                         f"{n_gen} general questions" if n_gen else "") if x) or "none (replaced in B or C)"
+            groups.setdefault((corpus.DATASETS[d.dataset], what), []).append(d.doc_id)
+        st.dataframe(pd.DataFrame([{"Papers": ds, "Count": len(ids), "Get from A (per paper)": what}
+                                   for (ds, what), ids in groups.items()]),
+                     hide_index=True, width="stretch")
     replaced = ss.nr_custom_mode == "only"
     label = f"Also ask the {len(general)} general questions on papers that have dataset questions"
     if replaced or not any_benchmark:
@@ -344,7 +358,7 @@ def step_questions():
     else:
         st.toggle(label, key="nr_universal", help=help_text("include_universal"))
     if replaced:
-        st.caption("Not applicable: in B, 'Instead of the standard questions' is chosen, so no standard questions "
+        st.caption("Not applicable: in B, 'Instead of the dataset/general questions' is chosen, so none of them "
                    "are asked.")
     elif sel and not any_benchmark:
         st.caption("Not applicable: none of the selected papers has dataset questions, so all of them get the "
@@ -356,10 +370,10 @@ def step_questions():
     st.divider()
     st.markdown("**B. Your questions for all selected papers**")
     m = st.segmented_control("Use", ["none", "add", "only"], key="nr_custom_mode", required=True,
-                             format_func={"none": "None", "add": "Add to the standard questions",
-                                          "only": "Instead of the standard questions"}.get)
+                             format_func={"none": "None", "add": "Add to the dataset/general questions",
+                                          "only": "Instead of the dataset/general questions"}.get)
     st.caption({"none": "Greyed out: choose 'Add' or 'Instead' to ask your own questions on every paper.",
-                "add": "Every paper gets its standard questions plus the questions below.",
+                "add": "Every paper gets its dataset or general questions (A) plus the questions below.",
                 "only": "Every paper gets only the questions below: dataset and general questions are skipped, so "
                         "there are no gold answers to compare with (reference-free scores only)."}[m])
     off = m == "none"
@@ -392,7 +406,7 @@ def step_questions():
                 st.markdown(f"{i}. {q['question']}")
         repeat_note("all")
     if m == "only" and not custom_all:
-        st.warning("'Instead of the standard questions' needs at least one question here.")
+        st.warning("'Instead of the dataset/general questions' needs at least one question here.")
 
     st.divider()
     st.markdown("**C. Questions for specific papers**")
@@ -525,7 +539,15 @@ def step_settings():
 # ------------------------------------------------------------------------------------------------
 # STEP 4 - CHECK AND START
 # ------------------------------------------------------------------------------------------------
-SRC = {"standard": "Standard", "all": "Yours · all papers", "paper": "Yours · this paper"}
+SRC = {"dataset": "Dataset", "general": "General", "all": "Yours · all papers", "paper": "Yours · this paper"}
+SRC_KIND = {"dataset": "na", "general": "na", "all": "info", "paper": "supported"}
+
+
+def tag(q, src):
+    """'standard' questions are shown as Dataset or General questions."""
+    if src != "standard":
+        return src
+    return "general" if core.question_key(q.get("question")) in GENERAL_KEYS else "dataset"
 STAGE_ROLE_OF = corpus.STAGE_ROLE
 STAGE_LABEL = {"answering": "Answering", "judge": "Judge", "image_check": "Image check", "cmci": "Conflict check",
                "correctness": "Correctness judge", "figures": "Figure descriptions"}
@@ -555,12 +577,12 @@ def step_start():
                 c1, c2 = st.columns([7, 3], vertical_alignment="center")
                 c1.markdown(f"{i}. {q.get('question', '')}")
                 with c2:
-                    kit.badge(SRC[src], {"standard": "na", "all": "info", "paper": "supported"}[src])
+                    kit.badge(SRC[tag(q, src)], SRC_KIND[tag(q, src)])
         if repeats.get(pick):
             st.caption(f"Skipped on this paper as repeats ({len(repeats[pick])}): "
                        + "; ".join(f"\"{q.get('question', '')}\" (already in {core.SOURCE_LABEL[w]})"
                                    for q, _, w in repeats[pick]))
-        plan_rows = [{"Paper": did, "No.": i, "Question": q.get("question", ""), "From": SRC[src],
+        plan_rows = [{"Paper": did, "No.": i, "Question": q.get("question", ""), "From": SRC[tag(q, src)],
                       "Dataset": corpus.DATASETS[docs[did].dataset]}
                      for did, p in plan.items() for i, (q, src) in enumerate(p, 1)]
         st.download_button("Download all questions (CSV)", pd.DataFrame(plan_rows).to_csv(index=False),
