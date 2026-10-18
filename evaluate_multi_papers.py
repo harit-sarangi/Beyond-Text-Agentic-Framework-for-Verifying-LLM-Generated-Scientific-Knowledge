@@ -613,7 +613,7 @@ if __name__ == "__main__":
         _run_from_args(args)
     except KeyboardInterrupt:
         _record_outcome("stopped_by_user")
-        print("\nStopped by you (Ctrl+C). Finished papers are kept; run the same command again to continue.")
+        print("\nStopped by User (Ctrl+C). Finished papers are kept; run the same command again to continue.")
         raise SystemExit(130)
     except Exception as e:
         _record_outcome("failed", f"{type(e).__name__}: {e}")

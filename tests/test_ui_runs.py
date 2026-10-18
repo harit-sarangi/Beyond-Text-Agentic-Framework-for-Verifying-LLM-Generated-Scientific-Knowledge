@@ -66,7 +66,7 @@ def _outcome(tmp_path, outcome, **extra):
 def test_outcomes_are_named_plainly(tmp_path):
     run, text = _outcome(tmp_path / "a", "stopped_by_user", stopped_at_doc="p3")
     assert run.status == "stopped" and run.stop_kind == "user"
-    assert text.startswith("You stopped the run (at p3). 2 of 4 papers were processed")
+    assert text.startswith("Stopped by User (at p3). 2 of 4 papers were processed")
     run, text = _outcome(tmp_path / "b", "completed")
     assert run.status == "finished" and "1 failed" in text            # p2 failed and was skipped
     run, text = _outcome(tmp_path / "c", "stopped_api", stopped="402 key limit exceeded")
