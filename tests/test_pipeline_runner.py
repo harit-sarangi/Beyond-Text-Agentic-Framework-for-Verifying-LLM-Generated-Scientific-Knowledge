@@ -109,3 +109,42 @@ def test_running_entry_from_a_closed_app_is_interrupted(tmp_path, monkeypatch):
     runner = pr.BackgroundPipelineRunner()          # a new app process finds the old entry
     assert runner.is_running() is False
     assert runner.get_status()["current_step"] == "Interrupted / Stopped"
+
+
+def test_start_after_stop_is_queued_and_runs_never_overlap(monkeypatch, tmp_path):
+    import threading
+    import time
+    import src.utils.pipeline_runner as pr
+    monkeypatch.setattr(pr, "STATUS_FILE", str(tmp_path / "status.json"))
+    monkeypatch.chdir(tmp_path)
+    active, overlaps, finished = [], [], []
+
+    def fake_worker(self, config):            # slow startup ("loading models"), then honours the stop
+        active.append(config["name"])
+        import os
+        os.makedirs(self._state["report_dir"], exist_ok=True)   # a real run creates its folder at once
+        if len(active) > 1:
+            overlaps.append(list(active))
+        time.sleep(0.6)
+        with self._lock:
+            stopped = self._state.get("should_stop")
+            self._state.update(is_running=False, current_step="Stopped by User" if stopped else "Completed")
+        self._save_status_to_disk()            # as the real worker does at the end
+        finished.append((config["name"], self._state["run_timestamp"]))
+        active.remove(config["name"])
+
+    monkeypatch.setattr(pr.BackgroundPipelineRunner, "_run_worker", fake_worker)
+    runner = pr.BackgroundPipelineRunner()
+    assert runner.start({"name": "first", "files_to_run": []})
+    time.sleep(0.1)
+    runner.stop()                                # stopped while still "loading"
+    assert runner.start({"name": "second", "files_to_run": []}) is True    # queued, not refused
+    assert runner.queued() and runner.get_status()["queued"]
+    assert runner.start({"name": "third", "files_to_run": []}) is False    # only one run can wait
+    for _ in range(40):
+        if len(finished) == 2:
+            break
+        time.sleep(0.1)
+    assert [f[0] for f in finished] == ["first", "second"] and not overlaps
+    assert finished[0][1] != finished[1][1]      # own run folder each
+    assert runner.get_status()["current_step"] == "Completed" and not runner.queued()

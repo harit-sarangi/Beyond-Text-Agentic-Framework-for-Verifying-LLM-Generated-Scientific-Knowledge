@@ -40,6 +40,7 @@ class BackgroundPipelineRunner:
     def __init__(self):
         self._lock = threading.Lock()
         self._thread: Optional[threading.Thread] = None
+        self._queued: Optional[Dict[str, Any]] = None      # a run started while a stopped run was finishing
         self._active_clients: list = []
         self._state: Dict[str, Any] = {
             "is_running": False,
@@ -158,6 +159,7 @@ class BackgroundPipelineRunner:
             if not (self._thread and self._thread.is_alive()):
                 self._load_status_from_disk()
             st = dict(self._state)
+            st["queued"] = self._queued is not None
             if st.get("is_running") and st.get("start_timestamp", 0) > 0:
                 st["elapsed_seconds"] = int(time.time() - st["start_timestamp"])
             return st
@@ -201,13 +203,38 @@ class BackgroundPipelineRunner:
             time.sleep(0.5)
 
     def start(self, config: Dict[str, Any]) -> bool:
-        """Starts the pipeline in a background thread."""
+        """Starts the pipeline in a background thread. If a stopped run is still finishing (e.g. loading the
+        scoring models), the new run is queued and starts as soon as it has ended - runs never overlap, so
+        neither can overwrite the other's status. Returns False if a run is really running or one is queued."""
         with self._lock:
-            if self._thread and self._thread.is_alive() and self._state.get("is_running", False):
-                return False  # Already running
+            if self._thread and self._thread.is_alive():
+                if self._queued is not None or not self._state.get("should_stop"):
+                    return False  # already running (not stopping), or a run is already queued
+                self._queued = config
+                old = self._thread
+                threading.Thread(target=self._start_after, args=(old,), daemon=True).start()
+                return True
+        self._start_now(config)
+        return True
 
+    def queued(self) -> bool:
+        """A run waits for a stopped run to finish."""
+        return self._queued is not None
+
+    def _start_after(self, old: threading.Thread):
+        old.join()
+        with self._lock:
+            config, self._queued = self._queued, None
+        if config is not None:
+            self._start_now(config)
+
+    def _start_now(self, config: Dict[str, Any]):
+        with self._lock:
             now = datetime.now()
-            run_timestamp = now.strftime("%Y-%m-%d_%H-%M-%S")
+            run_timestamp, n = now.strftime("%Y-%m-%d_%H-%M-%S"), 1
+            while os.path.exists(os.path.join("reports", "Stage_2_Reports", f"Stage_2_Report_{run_timestamp}")):
+                n += 1                                   # two runs started within the same second
+                run_timestamp = f"{now.strftime('%Y-%m-%d_%H-%M-%S')}_{n}"
             self._state = {
                 "is_running": True,
                 "is_paused": False,
@@ -228,10 +255,9 @@ class BackgroundPipelineRunner:
                 "config": config
             }
 
+            self._thread = threading.Thread(target=self._run_worker, args=(config,), daemon=True)
         self._save_status_to_disk()
-        self._thread = threading.Thread(target=self._run_worker, args=(config,), daemon=True)
         self._thread.start()
-        return True
 
     def _run_worker(self, config: Dict[str, Any]):
         """Worker thread executing the entire verification pipeline."""
@@ -328,8 +354,8 @@ class BackgroundPipelineRunner:
             from src.pipeline_core import build_evaluator
             evaluator = build_evaluator(stage2_eval_dir, models)
             self._append_log("  Verifying neural evaluation models readiness...")
-            wait_for_models(timeout=90.0, logger_fn=lambda msg: self._append_log(msg),
-                            should_stop=lambda: bool(self._state.get("should_stop")))
+            # not interrupted by Stop: the models stay loaded in the app and the next run needs them anyway
+            wait_for_models(timeout=90.0, logger_fn=lambda msg: self._append_log(msg))
             gate()
 
             from evaluate_multi_papers import load_queries

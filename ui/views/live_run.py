@@ -44,6 +44,8 @@ if not all_runs:
 
 active = [r for r in all_runs if r.status in ("running", "paused", "stopping")]
 ids = [r.run_id for r in all_runs]
+if ss.get("lr_run_next") in ids:            # a queued run has started: follow it
+    ss.lr_run = ss.pop("lr_run_next")
 if ss.get("lr_run") not in ids:
     ss.lr_run = (active[0] if active else all_runs[0]).run_id
 c1, c2 = st.columns([3, 1], vertical_alignment="bottom")
@@ -56,6 +58,10 @@ c2.page_link("views/new_run.py", label="Start a new run", icon=":material/play_c
 @st.fragment(run_every=4 if active else None)
 def live_view():
     run = runs.load_run(next(r.folder for r in all_runs if r.run_id == ss.lr_run), pipeline_runner.get_status())
+    now = pipeline_runner.get_status()
+    if run.status not in ("running", "paused", "stopping") and now.get("is_running")             and now.get("run_timestamp") not in (None, "", run.run_id):
+        ss.lr_run_next = now["run_timestamp"]      # the run that was queued behind this one has started
+        st.rerun(scope="app")
     rows = runs.paper_rows(run, _datasets())
     tot = runs.totals(run, rows)
     label, kind, explanation = STATUS[run.status]
@@ -68,6 +74,9 @@ def live_view():
             st.markdown(f"**{run.run_id}** — started from the {run.source}"
                         + (f" on {datetime.fromtimestamp(run.started):%a %d %b, %H:%M}" if run.started else ""))
             st.caption(explanation + (f" {run.note}" if run.note else ""))
+            if pipeline_runner.queued():
+                st.info("A new run is queued. It starts automatically as soon as this run has stopped, and it "
+                        "reuses the scoring models loaded here.", icon=":material/schedule:")
         with h2:
             if run.source == "UI" and run.status in ("running", "paused"):
                 b1, b2 = st.columns(2)

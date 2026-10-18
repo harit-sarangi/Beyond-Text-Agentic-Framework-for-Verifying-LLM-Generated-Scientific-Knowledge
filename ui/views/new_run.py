@@ -141,7 +141,9 @@ if mode == "only" and not custom_all:
     blockers.append((2, "'Instead of the dataset/general questions' is chosen, but no questions are entered."))
 if model_problems:
     blockers.append((3, "A model that cannot read images is chosen for a role that needs images."))
-if pipeline_runner.is_running():
+if pipeline_runner.queued():
+    blockers.append((4, "A run is already queued: it starts as soon as the stopped run has finished."))
+elif pipeline_runner.is_running():
     blockers.append((4, "Another run is in progress. Wait for it, or stop it on the live run page."))
 
 summaries = {
@@ -652,7 +654,10 @@ def step_start():
             "audit_mode": ss.nr_audit, "reasoner_mode": ss.nr_reasoner, "judge_tool_budget": ss.nr_judge_budget,
             "see_evidence": ss.nr_see, "repeat": ss.nr_repeat,
         }
+        stopping = pipeline_runner.get_status().get("should_stop") and pipeline_runner._thread is not None             and pipeline_runner._thread.is_alive()
         if pipeline_runner.start(cfg):
+            if stopping:
+                st.toast("Queued: the run starts as soon as the stopped run has finished.")
             st.switch_page("views/live_run.py")
         else:
             st.error("A run is already in progress.")
