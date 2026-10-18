@@ -233,7 +233,10 @@ class BackgroundPipelineRunner:
         with self._lock:
             now = datetime.now()
             run_timestamp, n = now.strftime("%Y-%m-%d_%H-%M-%S"), 1
-            while os.path.exists(os.path.join("reports", "Stage_2_Reports", f"Stage_2_Report_{run_timestamp}")):
+            if config.get("continue_run"):              # continue an existing run in its own folder
+                run_timestamp = config["continue_run"]
+            while not config.get("continue_run") and \
+                    os.path.exists(os.path.join("reports", "Stage_2_Reports", f"Stage_2_Report_{run_timestamp}")):
                 n += 1                                   # two runs started within the same second
                 run_timestamp = f"{now.strftime('%Y-%m-%d_%H-%M-%S')}_{n}"
             self._state = {
@@ -264,9 +267,9 @@ class BackgroundPipelineRunner:
         """Worker thread executing the entire verification pipeline."""
         files_to_run = config.get("files_to_run", [])
         query_source = config.get("query_source", "Default Benchmark Queries (Standard)")
-        user_custom_queries = config.get("user_custom_queries", [])
-        paper_specific_queries = config.get("paper_specific_queries", {})
-        paper_only = set(config.get("paper_only_questions", []))   # papers asked only their own questions
+        user_custom_queries = config.get("user_custom_queries") or []
+        paper_specific_queries = config.get("paper_specific_queries") or {}
+        paper_only = set(config.get("paper_only_questions") or [])   # papers asked only their own questions
         from src.pipeline_core import MODEL_ROLES, resolve_models
         models = resolve_models({role: config.get(role) for role in MODEL_ROLES})   # UI choice > .env > default
         reasoning_model, auditor_model = models["reasoning_model"], models["auditor_model"]
@@ -299,7 +302,7 @@ class BackgroundPipelineRunner:
         run_exceptions = []
 
         os.makedirs(stage2_eval_dir, exist_ok=True)
-        run_config_data = {
+        new_config = {
             "run_timestamp": run_timestamp,
             "start_time": run_start_iso,
             "reasoning_model": reasoning_model,
@@ -318,8 +321,26 @@ class BackgroundPipelineRunner:
             "doc_ids": [os.path.splitext(os.path.basename(f))[0] for f in files_to_run],   # in run order
             "environment": __import__("src.utils.environment", fromlist=["x"]).environment_info(),
             "query_source": query_source,
+            # everything needed to continue this run or copy it into New run
+            "files_to_run": [os.path.abspath(f) for f in files_to_run],
+            "user_custom_queries": user_custom_queries,
+            "paper_specific_queries": paper_specific_queries,
+            "paper_only_questions": sorted(paper_only),
             "exceptions": run_exceptions
         }
+        from src.utils import run_resume
+        if config.get("continue_run"):
+            # same folder, recorded settings (built by run_resume.ui_continue_config); papers done earlier
+            # are not in files_to_run; the paper list of the run is kept
+            run_config_data = run_resume.load_config(stage2_eval_dir) or new_config
+            for k in ("end_time", "outcome", "stopped", "stopped_at_doc", "error"):
+                run_config_data.pop(k, None)
+            run_config_data["environment"] = new_config["environment"]
+            run_config_data["exceptions"] = run_exceptions
+            self._append_log(f"Continuing run {run_timestamp}: {len(files_to_run)} paper(s) left to do.")
+        else:
+            run_config_data = new_config
+        run_resume.start_session(run_config_data)
         with open(os.path.join(stage2_eval_dir, "run_config.json"), "w", encoding="utf-8") as f:
             json.dump(run_config_data, f, indent=2)
 
@@ -601,7 +622,10 @@ class BackgroundPipelineRunner:
                 # how the run ended (Live run page): completed / stopped_by_user / stopped_api / failed
                 "outcome": "stopped_by_user" if self._state.get("should_stop") else "completed",
                 "stopped_at_doc": self._state.get("current_doc") if self._state.get("should_stop") else None,
+                "completed_files_total": len(run_resume.done_doc_ids(stage2_eval_dir)),
             })
+            run_config_data["sessions"][-1].update(ended=run_config_data["end_time"], outcome=run_config_data["outcome"],
+                                                   processed=len(self._state.get("results", [])))
 
             # Save updated run_config.json in stage2_eval_dir
             try:
@@ -661,6 +685,9 @@ class BackgroundPipelineRunner:
                 "error": str(e)[:500], "stopped_at_doc": self._state.get("current_doc"),
                 "exceptions": run_exceptions,
             })
+            if run_config_data.get("sessions"):
+                run_config_data["sessions"][-1].update(ended=run_config_data["end_time"],
+                                                       outcome=run_config_data["outcome"])
             try:
                 with open(os.path.join(stage2_eval_dir, "run_config.json"), "w", encoding="utf-8") as f_rc:
                     json.dump(run_config_data, f_rc, indent=2)

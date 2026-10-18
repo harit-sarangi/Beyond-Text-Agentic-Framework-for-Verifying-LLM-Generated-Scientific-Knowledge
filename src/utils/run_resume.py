@@ -68,3 +68,49 @@ def start_session(cfg: dict) -> dict:
     sessions = cfg.setdefault("sessions", [])
     sessions.append({"started": datetime.now().strftime("%Y-%m-%d %H:%M:%S")})
     return sessions[-1]
+
+
+UI_INPUT_KEYS = ("query_source", "user_custom_queries", "paper_specific_queries", "paper_only_questions")
+
+
+def ui_continue_config(run_dir: str, path_of=None) -> tuple:
+    """(runner config, problems, papers left) to continue a UI run in its own folder with its recorded settings.
+    path_of(doc_id) -> file path for runs that did not record their files. Problems are plain sentences;
+    the run must not be continued while there are any."""
+    from src.utils.environment import environment_info
+    cfg = load_config(run_dir)
+    problems = []
+    if not cfg:
+        return None, ["the run has no run_config.json"], 0
+    if cfg.get("query_source") == "CLI Benchmark Execution":
+        return None, ["it was started from the command line: continue it there with the same command"], 0
+    problem = code_version_problem(cfg.get("environment"), environment_info())
+    if problem:
+        problems.append(problem)
+    if cfg.get("query_source", "").startswith(("Add Custom", "Custom Queries")) and "user_custom_queries" not in cfg:
+        problems.append("your questions of this run were not recorded (runs before Oct 18)")
+    done = done_doc_ids(run_dir)
+    paths = dict(zip(cfg.get("doc_ids", []), cfg.get("files_to_run") or [None] * len(cfg.get("doc_ids", []))))
+    todo, missing = [], []
+    for did in cfg.get("doc_ids", []):
+        if did in done:
+            continue
+        p = paths.get(did) or (path_of(did) if path_of else None)
+        if p and os.path.exists(p):
+            todo.append(p)
+        else:
+            missing.append(did)
+    if missing:
+        problems.append(f"{len(missing)} paper file(s) not found: {', '.join(missing[:5])}")
+    if not todo and not missing:
+        problems.append("every paper of this run is done")
+    run_id = os.path.basename(run_dir).replace("Stage_2_Report_", "")
+    config = {"continue_run": run_id, "files_to_run": todo, **(cfg.get("models") or {}),
+              "max_retries": cfg.get("max_retries"), "verbalize_figures": cfg.get("verbalize_figures"),
+              "include_universal": cfg.get("include_universal_with_benchmark"), "audit_mode": cfg.get("audit_mode"),
+              "reasoner_mode": cfg.get("reasoner_mode"), "judge_tool_budget": cfg.get("judge_tool_budget") or 0,
+              "see_evidence": cfg.get("see_evidence"), "repeat": cfg.get("repeat", 0),
+              **{k: cfg.get(k) for k in UI_INPUT_KEYS if k in cfg}}
+    if cfg.get("reasoner_tool_budget") is not None:
+        config["reasoner_tool_budget"] = cfg["reasoner_tool_budget"]
+    return config, problems, len(todo)

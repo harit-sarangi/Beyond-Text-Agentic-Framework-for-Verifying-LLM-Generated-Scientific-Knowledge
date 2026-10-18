@@ -33,7 +33,8 @@ def runner(monkeypatch, tmp_path):
     import evaluate_multi_papers as emp
     monkeypatch.setattr(emp, "load_queries", lambda *a, **k: {"_universal_queries": [
         {"query_id": "g1", "question": "What is the main claim?"}]})
-    monkeypatch.setattr(core, "ensure_manifest", lambda path, **k: (path.split("/")[-1][:-4], path))
+    monkeypatch.setattr(core, "ensure_manifest",
+                        lambda path, **k: (__import__("os").path.splitext(__import__("os").path.basename(path))[0], path))
     import generate_master_report as gmr
     monkeypatch.setattr(gmr, "generate_master_dashboard", lambda *a, **k: None)
     calls = []
@@ -121,3 +122,29 @@ def test_outcome_recorded_in_run_config(runner):
     assert runner.start(CFG)
     s = _wait(runner)
     assert json.load(open(s["report_dir"] + "/run_config.json", encoding="utf-8"))["outcome"] == "completed"
+
+
+def test_continue_a_stopped_run_in_its_folder(runner, tmp_path):
+    import json
+    import os
+    from src.utils import run_resume
+    os.makedirs("papers", exist_ok=True)
+    for name in ("a", "b", "c"):
+        open(f"papers/{name}.pdf", "w").close()
+    runner.hook.append(lambda n: runner.stop() if n == 1 else None)
+    assert runner.start(CFG)
+    s = _wait(runner)
+    folder = s["report_dir"]
+    os.makedirs(os.path.join(folder, "eval_a"), exist_ok=True)          # paper a finished (the stand-in run_document
+    with open(os.path.join(folder, "eval_a", "eval_summary.json"), "w") as f:   # does not write summaries itself)
+        json.dump({"doc_id": "a"}, f)
+    config, problems, left = run_resume.ui_continue_config(folder)
+    assert problems == [] and left == 2
+    runner.hook.clear()
+    runner.calls.clear()
+    assert runner.start(config)
+    s2 = _wait(runner)
+    assert runner.calls == ["b", "c"] and s2["report_dir"] == folder           # same run folder, only papers left
+    cfg = json.load(open(os.path.join(folder, "run_config.json"), encoding="utf-8"))
+    assert cfg["doc_ids"] == ["a", "b", "c"] and cfg["outcome"] == "completed"
+    assert [x["outcome"] for x in cfg["sessions"]] == ["stopped_by_user", "completed"]
