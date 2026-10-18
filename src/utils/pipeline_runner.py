@@ -597,7 +597,10 @@ class BackgroundPipelineRunner:
                 "total_tokens": total_run_tokens,
                 "completed_files": completed_count,
                 "failed_files": len(run_exceptions),
-                "exceptions": run_exceptions
+                "exceptions": run_exceptions,
+                # how the run ended (Live run page): completed / stopped_by_user / stopped_api / failed
+                "outcome": "stopped_by_user" if self._state.get("should_stop") else "completed",
+                "stopped_at_doc": self._state.get("current_doc") if self._state.get("should_stop") else None,
             })
 
             # Save updated run_config.json in stage2_eval_dir
@@ -651,6 +654,18 @@ class BackgroundPipelineRunner:
 
         except Exception as e:
             logger.exception("Background pipeline execution error")
+            from src.utils.llm_client import FatalAPIError
+            run_config_data.update({
+                "end_time": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                "outcome": "stopped_api" if isinstance(e, FatalAPIError) else "failed",
+                "error": str(e)[:500], "stopped_at_doc": self._state.get("current_doc"),
+                "exceptions": run_exceptions,
+            })
+            try:
+                with open(os.path.join(stage2_eval_dir, "run_config.json"), "w", encoding="utf-8") as f_rc:
+                    json.dump(run_config_data, f_rc, indent=2)
+            except Exception:
+                pass
             with self._lock:
                 self._state["is_running"] = False
                 self._state["is_paused"] = False

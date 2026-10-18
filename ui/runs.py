@@ -47,6 +47,7 @@ class Run:
     current: str = None
     current_step: str = None
     note: str = ""
+    stop_kind: str = ""             # "user" or "api" for stopped runs
     exceptions: list = field(default_factory=list)
 
 
@@ -94,15 +95,21 @@ def load_run(folder, runner_state=None) -> Run:
         run.status = "paused" if runner_state.get("is_paused") else "running"
         run.current = runner_state.get("current_doc")
         run.current_step = runner_state.get("current_step")
-    elif cfg.get("stopped"):
-        run.status = "stopped"
-        run.note = f"Stopped at {cfg.get('stopped_at_doc')}: {cfg['stopped']}"
-    elif run.ended:
+    elif cfg.get("outcome") == "completed":
         run.status = "finished"
+    elif cfg.get("outcome") == "stopped_by_user":
+        run.status, run.stop_kind = "stopped", "user"
+    elif cfg.get("outcome") == "stopped_api" or cfg.get("stopped"):
+        run.status, run.stop_kind = "stopped", "api"
+        run.note = str(cfg.get("stopped") or cfg.get("error") or "")[:300]
+    elif cfg.get("outcome") == "failed":
+        run.status = "failed"
+        run.note = str(cfg.get("error") or "")[:300]
     elif runner_state and runner_state.get("run_timestamp") == run_id and \
             runner_state.get("current_step") in ("Stopped by User", "Interrupted / Stopped"):
-        run.status = "stopped"
-        run.note = "Stopped by the user."
+        run.status, run.stop_kind = "stopped", "user"      # UI runs from before outcomes were recorded
+    elif run.ended:                 # runs from before outcomes were recorded (Oct 18)
+        run.status = "finished"
     elif time.time() - last < QUIET_MINUTES * 60:
         run.status = "running"
         run.current = run.progress.get("current")
@@ -204,3 +211,32 @@ def log_tail(n=200, contains=""):
     if contains.strip():
         lines = [l for l in lines if contains.lower() in l.lower()]
     return lines[-n:], len(lines)
+
+
+def outcome_text(run: Run, tot: dict) -> str:
+    """Plain sentence on how the run stands or ended, with the numbers."""
+    done, failed, total = tot["done"], tot["failed"], run.total
+    processed = done + failed
+    where = f" (at {run.config.get('stopped_at_doc')})" if run.config.get("stopped_at_doc") else ""
+    if run.status == "finished":
+        if failed:
+            return (f"All {total} papers were processed: {done} done, {failed} failed and "
+                    f"{'was' if failed == 1 else 'were'} skipped (see the Papers tab).")
+        return f"All {total} paper{'s were' if total != 1 else ' was'} processed."
+    if run.status == "stopped" and run.stop_kind == "user":
+        return (f"Stopped by User{where}. {processed} of {total} papers were processed; the rest were not run. "
+                "Finished papers are kept.")
+    if run.status == "stopped":
+        return (f"The run stopped{where} because the API refused further calls (invalid key or weekly budget used "
+                f"up): {run.note} {processed} of {total} papers were processed and are kept; start the same run "
+                "again after fixing it, finished papers are reused.")
+    if run.status == "failed":
+        return (f"The run stopped because of an error{where}: {run.note} {processed} of {total} papers were "
+                "processed and are kept.")
+    if run.status == "interrupted":
+        return f"{run.note} {processed} of {total} papers were processed."
+    if run.status == "stopping":
+        return "Stop was requested; the run ends at the next safe point (after the step it is on)."
+    if run.status == "paused":
+        return "Paused from the UI. Resume to continue with the next step."
+    return "Working now. This page refreshes itself every few seconds."

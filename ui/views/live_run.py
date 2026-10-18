@@ -20,6 +20,7 @@ STATUS = {   # status -> (label, badge kind, plain explanation)
     "finished": ("Finished", "supported", "All papers were processed."),
     "stopped": ("Stopped", "contradicted", "The run was stopped before the end. Finished papers are kept."),
     "interrupted": ("Interrupted", "unsupported", "The run ended without finishing (closed window, crash or restart)."),
+    "failed": ("Failed", "contradicted", "The run itself stopped because of an error."),
 }
 
 
@@ -65,6 +66,8 @@ def live_view():
     rows = runs.paper_rows(run, _datasets())
     tot = runs.totals(run, rows)
     label, kind, explanation = STATUS[run.status]
+    if run.status == "stopped":
+        label = "Stopped by User" if run.stop_kind == "user" else "Stopped: API problem"
 
     # --- status card -----------------------------------------------------------------------------
     with st.container(border=True):
@@ -73,7 +76,7 @@ def live_view():
             kit.badge(label, kind)
             st.markdown(f"**{run.run_id}** — started from the {run.source}"
                         + (f" on {datetime.fromtimestamp(run.started):%a %d %b, %H:%M}" if run.started else ""))
-            st.caption(explanation + (f" {run.note}" if run.note else ""))
+            st.caption(runs.outcome_text(run, tot))
             if pipeline_runner.queued():
                 st.info("A new run is queued. It starts automatically as soon as this run has stopped, and it "
                         "reuses the scoring models loaded here.", icon=":material/schedule:")

@@ -133,6 +133,24 @@ def _rc_name(shard_tag):
     return f"run_config_{shard_tag}.json" if shard_tag else "run_config.json"
 
 
+_ACTIVE_RUN = {}      # run_config of the run in progress, so Ctrl+C or a crash can record how it ended
+
+
+def _record_outcome(outcome: str, error: str = None):
+    """Writes how the run ended into its run_config.json (Live run page); bookkeeping only."""
+    if not _ACTIVE_RUN.get("path") or _ACTIVE_RUN["data"].get("outcome"):
+        return
+    data = _ACTIVE_RUN["data"]
+    progress = data.get("progress") or {}
+    data.update(outcome=outcome, end_time=datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                stopped_at_doc=progress.get("current"), **({"error": error[:500]} if error else {}))
+    try:
+        with open(_ACTIVE_RUN["path"], "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=2)
+    except OSError:
+        pass
+
+
 def run_benchmark(
     corpus_dir: str = "data/raw_inputs",
     max_retries: int = 2,
@@ -260,6 +278,7 @@ def run_benchmark(
     }
     with open(os.path.join(stage2_eval_dir, _rc_name(shard_tag)), "w", encoding="utf-8") as f_rc:
         json.dump(run_config_data, f_rc, indent=2)
+    _ACTIVE_RUN.update(path=os.path.join(stage2_eval_dir, _rc_name(shard_tag)), data=run_config_data)
 
     stage2_evaluator = build_evaluator(stage2_eval_dir, models)
 
@@ -354,7 +373,8 @@ def run_benchmark(
         except FatalAPIError as e:
             # No further API call can succeed: stop instead of writing a misleading report (F60)
             print(f"\n  STOPPED at {doc_id}: {e}\n  Fix the API key / spending limit and re-run; finished papers are cached.")
-            run_config_data.update({"stopped": str(e)[:300], "stopped_at_doc": doc_id})
+            run_config_data.update({"stopped": str(e)[:300], "stopped_at_doc": doc_id, "outcome": "stopped_api",
+                                    "end_time": datetime.now().strftime("%Y-%m-%d %H:%M:%S")})
             if not shard:
                 cost_ledger.record_run(stage2_eval_dir, "pipeline_cli", run_config_data, time.time() - benchmark_start_time,
                                        openrouter_before, status="stopped", note=str(e)[:200])
@@ -486,7 +506,8 @@ def run_benchmark(
         "total_tokens": total_tokens_all,
         "completed_files": len(corpus_results),
         "failed_files": len(run_exceptions),
-        "exceptions": run_exceptions
+        "exceptions": run_exceptions,
+        "outcome": "completed",
     })
 
     try:
@@ -518,6 +539,30 @@ def run_benchmark(
         print(f"✅ Master Evaluation Dashboard updated: {output_html}")
     except Exception as e:
         print(f"⚠️ Could not generate master dashboard automatically: {e}")
+
+
+def _run_from_args(args):
+    run_benchmark(
+        corpus_dir=args.corpus_dir,
+        max_retries=args.max_retries,
+        vectara_sample=args.vectara_sample,
+        target_docs=args.doc_ids,
+        custom_query_file=args.queries_file,
+        custom_queries_list=args.custom_queries,
+        audit_mode=args.audit,
+        verbalize_figures=args.verbalize_figures,
+        include_universal=args.include_universal,
+        reasoner_mode=args.reasoner,
+        reasoner_tool_budget=args.reasoner_tool_budget,
+        judge_tool_budget=args.judge_tool_budget,
+        see_evidence=args.see_evidence,
+        models={role: getattr(args, role) for role in MODEL_ROLES},
+        run_id=args.run_id,
+        shard=args.shard,
+        custom_mode=args.custom_mode,
+        question_plan=args.question_plan,
+    )
+
 
 if __name__ == "__main__":
     import argparse
@@ -564,23 +609,12 @@ if __name__ == "__main__":
     if args.repeat:
         os.environ["RUN_SEED"] = str(args.repeat)   # inherited by every component (and shard processes)
 
-    run_benchmark(
-        corpus_dir=args.corpus_dir,
-        max_retries=args.max_retries,
-        vectara_sample=args.vectara_sample,
-        target_docs=args.doc_ids,
-        custom_query_file=args.queries_file,
-        custom_queries_list=args.custom_queries,
-        audit_mode=args.audit,
-        verbalize_figures=args.verbalize_figures,
-        include_universal=args.include_universal,
-        reasoner_mode=args.reasoner,
-        reasoner_tool_budget=args.reasoner_tool_budget,
-        judge_tool_budget=args.judge_tool_budget,
-        see_evidence=args.see_evidence,
-        models={role: getattr(args, role) for role in MODEL_ROLES},
-        run_id=args.run_id,
-        shard=args.shard,
-        custom_mode=args.custom_mode,
-        question_plan=args.question_plan,
-    )
+    try:
+        _run_from_args(args)
+    except KeyboardInterrupt:
+        _record_outcome("stopped_by_user")
+        print("\nStopped by you (Ctrl+C). Finished papers are kept; run the same command again to continue.")
+        raise SystemExit(130)
+    except Exception as e:
+        _record_outcome("failed", f"{type(e).__name__}: {e}")
+        raise

@@ -54,4 +54,22 @@ def test_finished_and_stopped(tmp_path):
 
 def test_stopped_by_budget(tmp_path):
     run = runs.load_run(str(_make_run(tmp_path, stopped="402 key limit exceeded", stopped_at_doc="p3")))
-    assert run.status == "stopped" and "p3" in run.note
+    assert run.status == "stopped" and run.stop_kind == "api"
+    assert "(at p3)" in runs.outcome_text(run, runs.totals(run, runs.paper_rows(run, {})))
+
+
+def _outcome(tmp_path, outcome, **extra):
+    run = runs.load_run(str(_make_run(tmp_path, outcome=outcome, end_time="2026-10-19 03:00:00", **extra)))
+    return run, runs.outcome_text(run, runs.totals(run, runs.paper_rows(run, {})))
+
+
+def test_outcomes_are_named_plainly(tmp_path):
+    run, text = _outcome(tmp_path / "a", "stopped_by_user", stopped_at_doc="p3")
+    assert run.status == "stopped" and run.stop_kind == "user"
+    assert text.startswith("You stopped the run (at p3). 2 of 4 papers were processed")
+    run, text = _outcome(tmp_path / "b", "completed")
+    assert run.status == "finished" and "1 failed" in text            # p2 failed and was skipped
+    run, text = _outcome(tmp_path / "c", "stopped_api", stopped="402 key limit exceeded")
+    assert run.stop_kind == "api" and "API refused" in text and "402" in text
+    run, text = _outcome(tmp_path / "d", "failed", error="KeyError: 'x'")
+    assert run.status == "failed" and "error" in text and "KeyError" in text

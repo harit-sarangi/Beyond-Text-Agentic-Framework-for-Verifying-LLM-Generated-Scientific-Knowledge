@@ -108,3 +108,16 @@ def test_stop_while_waiting_for_preload(runner, monkeypatch):
     runner.stop()
     s = _wait(runner)
     assert runner.calls == [] and s["current_step"] == "Stopped by User"
+
+
+def test_outcome_recorded_in_run_config(runner):
+    import json
+    runner.hook.append(lambda n: runner.stop() if n == 1 else None)
+    assert runner.start(CFG)
+    s = _wait(runner)
+    cfg = json.load(open(s["report_dir"] + "/run_config.json", encoding="utf-8"))
+    assert cfg["outcome"] == "stopped_by_user" and cfg["end_time"]
+    runner.hook.clear()
+    assert runner.start(CFG)
+    s = _wait(runner)
+    assert json.load(open(s["report_dir"] + "/run_config.json", encoding="utf-8"))["outcome"] == "completed"
