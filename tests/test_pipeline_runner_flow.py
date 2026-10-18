@@ -1,0 +1,83 @@
+"""The real UI runner worker from start to end, with stand-ins for everything expensive (models, extraction,
+answering, scoring, API). Guards the control flow: a normal run processes every paper; a stop between papers
+ends the run; a stop during startup processes none."""
+import time
+from types import SimpleNamespace
+
+import pytest
+
+import src.pipeline_core as core
+import src.stage2_evaluation.evaluation_metrics as em
+import src.utils.cost_ledger as ledger
+import src.utils.pipeline_runner as pr
+
+SUMMARY = {"spatial_localization": {"retrieval_precision": 100.0},
+           "modality_verification": {"accuracy_rate": 100.0},
+           "reference_free_evaluation": {"avg_evidence_alignment": 50.0, "avg_faithfulness": 60.0,
+                                         "avg_citation_f1": 70.0, "avg_cmci": 0.0}}
+
+
+@pytest.fixture
+def runner(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(pr, "STATUS_FILE", str(tmp_path / "status.json"))
+    monkeypatch.setattr(pr, "LOG_FILE", str(tmp_path / "pipeline.log"))
+    monkeypatch.setattr(core, "build_reasoner", lambda *a, **k: object())
+    monkeypatch.setattr(core, "build_auditor", lambda *a, **k: object())
+    monkeypatch.setattr(core, "build_evaluator", lambda *a, **k: object())
+    monkeypatch.setattr(em, "wait_for_models", lambda *a, **k: True)
+    monkeypatch.setattr(ledger, "openrouter_usage", lambda: None)
+    monkeypatch.setattr(ledger, "record_run", lambda *a, **k: None)
+    import src.stage1_extraction.extractor as ex
+    monkeypatch.setattr(ex, "ModalityExtractorEngine", lambda *a, **k: object())
+    import evaluate_multi_papers as emp
+    monkeypatch.setattr(emp, "load_queries", lambda *a, **k: {"_universal_queries": [
+        {"query_id": "g1", "question": "What is the main claim?"}]})
+    monkeypatch.setattr(core, "ensure_manifest", lambda path, **k: (path.split("/")[-1][:-4], path))
+    import generate_master_report as gmr
+    monkeypatch.setattr(gmr, "generate_master_dashboard", lambda *a, **k: None)
+    calls = []
+
+    def fake_run_document(**kw):
+        calls.append(kw["doc_id"])
+        if hook:
+            hook[0](len(calls))
+        return SimpleNamespace(status="PASS", summary=SUMMARY, error=None)
+
+    hook = []
+    monkeypatch.setattr(core, "run_document", fake_run_document)
+    r = pr.BackgroundPipelineRunner()
+    r.calls, r.hook = calls, hook
+    return r
+
+
+def _wait(r):
+    r._thread.join(30)
+    assert not r._thread.is_alive()
+    return r.get_status()
+
+
+CFG = {"files_to_run": ["papers/a.pdf", "papers/b.pdf", "papers/c.pdf"], "audit_mode": "agentic",
+       "reasoner_mode": "routed"}
+
+
+def test_normal_run_processes_every_paper(runner):
+    assert runner.start(CFG)
+    s = _wait(runner)
+    assert runner.calls == ["a", "b", "c"]
+    assert s["current_step"] == "Completed" and len(s["results"]) == 3 and not s["is_running"]
+
+
+def test_stop_between_papers(runner):
+    runner.hook.append(lambda n: runner.stop() if n == 1 else None)
+    assert runner.start(CFG)
+    s = _wait(runner)
+    assert runner.calls == ["a"]
+    assert s["current_step"] == "Stopped by User" and not s["is_running"]
+
+
+def test_stop_during_startup(runner):
+    assert runner.start(CFG)
+    runner.stop()
+    s = _wait(runner)
+    assert runner.calls == [] and s["current_step"] == "Stopped by User"

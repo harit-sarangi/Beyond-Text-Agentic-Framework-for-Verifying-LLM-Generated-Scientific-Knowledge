@@ -328,45 +328,45 @@ class BackgroundPipelineRunner:
 
         start_aborted = False
         try:
-          try:
-            gate()
-            self._append_log("1/4 Loading Reasoning Agent...", step="1/4 Initializing Reasoner")
-            from src.pipeline_core import build_auditor, build_reasoner
-            from src.utils.cost_tracker import tracker, normalize_model_name
-            reasoning_agent = build_reasoner(reasoner_mode, normalize_model_name(reasoning_model), reasoner_tool_budget,
-                                             see_evidence=see_evidence)
+            try:
+                gate()
+                self._append_log("1/4 Loading Reasoning Agent...", step="1/4 Initializing Reasoner")
+                from src.pipeline_core import build_auditor, build_reasoner
+                from src.utils.cost_tracker import tracker, normalize_model_name
+                reasoning_agent = build_reasoner(reasoner_mode, normalize_model_name(reasoning_model), reasoner_tool_budget,
+                                                 see_evidence=see_evidence)
 
-            gate()
-            self._append_log(f"2/4 Loading Stage 4 judge ({audit_mode})...", step="2/4 Initializing Auditor")
-            auditor = build_auditor(audit_mode if audit_mode != "none" else "llm",
-                                    normalize_model_name(auditor_model), judge_tool_budget,
-                                    see_evidence=see_evidence)
+                gate()
+                self._append_log(f"2/4 Loading Stage 4 judge ({audit_mode})...", step="2/4 Initializing Auditor")
+                auditor = build_auditor(audit_mode if audit_mode != "none" else "llm",
+                                        normalize_model_name(auditor_model), judge_tool_budget,
+                                        see_evidence=see_evidence)
 
-            gate()
-            self._append_log("3/4 Loading Modality Extractor...", step="3/4 Initializing Extractor")
-            from src.stage1_extraction.extractor import ModalityExtractorEngine
-            extractor = ModalityExtractorEngine()
+                gate()
+                self._append_log("3/4 Loading Modality Extractor...", step="3/4 Initializing Extractor")
+                from src.stage1_extraction.extractor import ModalityExtractorEngine
+                extractor = ModalityExtractorEngine()
 
-            gate()
-            self._append_log("4/4 Loading Stage 2 Evaluator...", step="4/4 Initializing Evaluator")
-            from src.stage2_evaluation.evaluator import Stage2Evaluator
-            from src.stage2_evaluation.evaluation_metrics import wait_for_models
-            from src.pipeline_core import build_evaluator
-            evaluator = build_evaluator(stage2_eval_dir, models)
-            self._append_log("  Verifying neural evaluation models readiness...")
-            # not interrupted by Stop: the models stay loaded in the app and the next run needs them anyway
-            wait_for_models(timeout=90.0, logger_fn=lambda msg: self._append_log(msg))
-            gate()
+                gate()
+                self._append_log("4/4 Loading Stage 2 Evaluator...", step="4/4 Initializing Evaluator")
+                from src.stage2_evaluation.evaluator import Stage2Evaluator
+                from src.stage2_evaluation.evaluation_metrics import wait_for_models
+                from src.pipeline_core import build_evaluator
+                evaluator = build_evaluator(stage2_eval_dir, models)
+                self._append_log("  Verifying neural evaluation models readiness...")
+                # not interrupted by Stop: the models stay loaded in the app and the next run needs them anyway
+                wait_for_models(timeout=90.0, logger_fn=lambda msg: self._append_log(msg))
+                gate()
 
-            from evaluate_multi_papers import load_queries
-            query_bank = load_queries()
-            from src.pipeline_core import DEFAULT_UNIVERSAL_QUERIES
-            universal_queries = query_bank.get("_universal_queries") or DEFAULT_UNIVERSAL_QUERIES
+                from evaluate_multi_papers import load_queries
+                query_bank = load_queries()
+                from src.pipeline_core import DEFAULT_UNIVERSAL_QUERIES
+                universal_queries = query_bank.get("_universal_queries") or DEFAULT_UNIVERSAL_QUERIES
 
-            self._append_log(f"Pipeline ready. Beginning verification of {total_files} documents...", step="Pipeline Ready")
-          except _StopRequested:
-            start_aborted = True
-            self._append_log("⏹️ Run stopped during startup; no paper was processed.", step="Stopping...")
+                self._append_log(f"Pipeline ready. Beginning verification of {total_files} documents...", step="Pipeline Ready")
+            except _StopRequested:
+                start_aborted = True
+                self._append_log("⏹️ Run stopped during startup; no paper was processed.", step="Stopping...")
 
             total_files = len(files_to_run)
 
