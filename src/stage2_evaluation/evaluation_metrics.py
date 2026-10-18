@@ -454,11 +454,14 @@ def start_async_model_warmup():
     return None
 
 
-def warmup_evaluation_models(logger_fn=None):
-    """Loads the evaluation models synchronously in the calling thread."""
+def warmup_evaluation_models(logger_fn=None, should_stop=None):
+    """Loads the evaluation models synchronously in the calling thread. With `should_stop`, loading
+    ends before the next model when it returns True (a UI run stopped during startup); returns False then."""
     for name, loader in (("SentenceTransformer (embeddings)", _get_embedder),
                          ("DeBERTa-v3 (NLI)", _get_nli_pipeline),
                          ("BERTScore (RoBERTa-large)", _get_bert_scorer)):
+        if should_stop is not None and should_stop():
+            return False
         try:
             if logger_fn:
                 logger_fn(f"  Loading {name}...")
@@ -469,10 +472,10 @@ def warmup_evaluation_models(logger_fn=None):
     return True
 
 
-def wait_for_models(timeout: float = 90.0, logger_fn=None) -> bool:
+def wait_for_models(timeout: float = 90.0, logger_fn=None, should_stop=None) -> bool:
     """Compatibility wrapper: loads the models now, in the caller's thread (no waiting on
     another thread, hence no timeout)."""
-    return warmup_evaluation_models(logger_fn=logger_fn)
+    return warmup_evaluation_models(logger_fn=logger_fn, should_stop=should_stop)
 
 
 

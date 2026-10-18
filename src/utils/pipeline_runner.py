@@ -20,6 +20,20 @@ STATUS_FILE = "logs/pipeline_status.json"
 LOG_FILE = "logs/pipeline.log"
 
 
+def _in_streamlit_app() -> bool:
+    """True inside the Streamlit app. Only the app owns UI runs; other processes that import this module
+    (CLI runs, the MCP server, tests) must never change the status of the app's run."""
+    try:
+        from streamlit import runtime
+        return runtime.exists()
+    except Exception:
+        return False
+
+
+class _StopRequested(Exception):
+    """Raised at a startup checkpoint when the user stopped the run."""
+
+
 class BackgroundPipelineRunner:
     """Manages background verification pipeline execution with thread-safe status tracking."""
 
@@ -46,8 +60,9 @@ class BackgroundPipelineRunner:
             "report_dir": "",
             "config": {}
         }
-        # Try loading previous status from disk if idle
-        self._load_status_from_disk()
+        # Try loading previous status from disk if idle (at app start: a 'running' entry is an older app's run)
+        if self._load_status_from_disk(at_start=_in_streamlit_app()):
+            self._save_status_to_disk()
 
     def _append_log(self, msg: str, step: str = None):
         timestamp = datetime.now().strftime("%H:%M:%S")
@@ -80,21 +95,24 @@ class BackgroundPipelineRunner:
         except Exception as e:
             logger.debug(f"Failed to save status file: {e}")
 
-    def _load_status_from_disk(self):
+    def _load_status_from_disk(self, at_start: bool = False):
         if os.path.exists(STATUS_FILE):
             try:
                 with open(STATUS_FILE, "r", encoding="utf-8") as f:
                     disk_state = json.load(f)
-                    if disk_state.get("is_running"):
-                        start_ts = disk_state.get("start_timestamp", 0)
-                        # If process was interrupted or no thread is running
-                        if start_ts and (time.time() - start_ts > 1800):
-                            disk_state["is_running"] = False
-                            disk_state["is_paused"] = False
-                            disk_state["current_step"] = "Interrupted / Stopped"
+                    # UI runs live in a thread of the app process: at app start, a 'running' entry is the run
+                    # of an app that was closed or crashed -> interrupted (it would otherwise block new runs)
+                    interrupted = at_start and disk_state.get("is_running")
+                    if interrupted:
+                        disk_state["is_running"] = False
+                        disk_state["is_paused"] = False
+                        disk_state["should_stop"] = False
+                        disk_state["current_step"] = "Interrupted / Stopped"
                     self._state.update(disk_state)
+                    return bool(interrupted)
             except Exception:
                 pass
+        return False
 
     def is_running(self) -> bool:
         with self._lock:
@@ -167,7 +185,8 @@ class BackgroundPipelineRunner:
             self._state["current_step"] = "Stopping..."
             if not (self._thread and self._thread.is_alive()):
                 self._state["is_running"] = False
-        self._append_log("⏹️ Stop signal requested by user. Pipeline halted immediately.", step="Stopping...")
+        self._append_log("⏹️ Stop requested by the user: the run stops at the next safe point (after the step it is on).",
+                         step="Stopping...")
         self._save_status_to_disk()
         self._abort_active_clients()
 
@@ -276,29 +295,42 @@ class BackgroundPipelineRunner:
         with open(os.path.join(stage2_eval_dir, "run_config.json"), "w", encoding="utf-8") as f:
             json.dump(run_config_data, f, indent=2)
 
+        def gate():
+            """Startup checkpoint: waits while paused, ends the startup when stopped."""
+            if not self._check_pause_and_stop():
+                raise _StopRequested()
+
+        start_aborted = False
         try:
+          try:
+            gate()
             self._append_log("1/4 Loading Reasoning Agent...", step="1/4 Initializing Reasoner")
             from src.pipeline_core import build_auditor, build_reasoner
             from src.utils.cost_tracker import tracker, normalize_model_name
             reasoning_agent = build_reasoner(reasoner_mode, normalize_model_name(reasoning_model), reasoner_tool_budget,
                                              see_evidence=see_evidence)
 
+            gate()
             self._append_log(f"2/4 Loading Stage 4 judge ({audit_mode})...", step="2/4 Initializing Auditor")
             auditor = build_auditor(audit_mode if audit_mode != "none" else "llm",
                                     normalize_model_name(auditor_model), judge_tool_budget,
                                     see_evidence=see_evidence)
 
+            gate()
             self._append_log("3/4 Loading Modality Extractor...", step="3/4 Initializing Extractor")
             from src.stage1_extraction.extractor import ModalityExtractorEngine
             extractor = ModalityExtractorEngine()
 
+            gate()
             self._append_log("4/4 Loading Stage 2 Evaluator...", step="4/4 Initializing Evaluator")
             from src.stage2_evaluation.evaluator import Stage2Evaluator
             from src.stage2_evaluation.evaluation_metrics import wait_for_models
             from src.pipeline_core import build_evaluator
             evaluator = build_evaluator(stage2_eval_dir, models)
             self._append_log("  Verifying neural evaluation models readiness...")
-            wait_for_models(timeout=90.0, logger_fn=lambda msg: self._append_log(msg))
+            wait_for_models(timeout=90.0, logger_fn=lambda msg: self._append_log(msg),
+                            should_stop=lambda: bool(self._state.get("should_stop")))
+            gate()
 
             from evaluate_multi_papers import load_queries
             query_bank = load_queries()
@@ -306,10 +338,13 @@ class BackgroundPipelineRunner:
             universal_queries = query_bank.get("_universal_queries") or DEFAULT_UNIVERSAL_QUERIES
 
             self._append_log(f"Pipeline ready. Beginning verification of {total_files} documents...", step="Pipeline Ready")
+          except _StopRequested:
+            start_aborted = True
+            self._append_log("⏹️ Run stopped during startup; no paper was processed.", step="Stopping...")
 
             total_files = len(files_to_run)
 
-            for idx, file_path in enumerate(files_to_run, 1):
+            for idx, file_path in enumerate([] if start_aborted else files_to_run, 1):
                 # Check for pause or stop request
                 if not self._check_pause_and_stop():
                     break

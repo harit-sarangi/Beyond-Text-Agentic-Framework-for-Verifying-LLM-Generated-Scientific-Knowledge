@@ -15,6 +15,8 @@ ss = st.session_state
 STATUS = {   # status -> (label, badge kind, plain explanation)
     "running": ("Running", "info", "Working now. This page refreshes itself every few seconds."),
     "paused": ("Paused", "unsupported", "Paused from the UI. Resume to continue with the next step."),
+    "stopping": ("Stopping…", "contradicted", "Stop was requested. The run ends at the next safe point, after the step "
+                                             "it is on (loading a model or finishing the current paper's step)."),
     "finished": ("Finished", "supported", "All papers were processed."),
     "stopped": ("Stopped", "contradicted", "The run was stopped before the end. Finished papers are kept."),
     "interrupted": ("Interrupted", "unsupported", "The run ended without finishing (closed window, crash or restart)."),
@@ -40,7 +42,7 @@ if not all_runs:
     st.page_link("views/new_run.py", label="Start a new run", icon=":material/play_circle:")
     st.stop()
 
-active = [r for r in all_runs if r.status in ("running", "paused")]
+active = [r for r in all_runs if r.status in ("running", "paused", "stopping")]
 ids = [r.run_id for r in all_runs]
 if ss.get("lr_run") not in ids:
     ss.lr_run = (active[0] if active else all_runs[0]).run_id
@@ -85,7 +87,7 @@ def live_view():
         st.progress(min(done_all / run.total, 1.0) if run.total else 0.0,
                     text=f"{done_all} of {run.total} papers processed"
                          + (f" — now: {run.current}" + (f" ({run.current_step})" if run.current_step else "")
-                            if run.status in ("running", "paused") and run.current else ""))
+                            if run.status in ("running", "paused", "stopping") and run.current else ""))
         m1, m2, m3, m4, m5 = st.columns(5)
         m1.metric("Done", tot["done"])
         m2.metric("Failed", tot["failed"], help="Papers that failed are skipped; the run continues with the next one.")

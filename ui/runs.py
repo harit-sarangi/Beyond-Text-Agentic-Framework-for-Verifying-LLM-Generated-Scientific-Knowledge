@@ -86,7 +86,11 @@ def load_run(folder, runner_state=None) -> Run:
               status="finished", started=_ts(cfg.get("start_time")), ended=_ts(cfg.get("end_time")),
               last_activity=last, exceptions=cfg.get("exceptions", []))
     live_ui = runner_state and runner_state.get("run_timestamp") == run_id and runner_state.get("is_running")
-    if live_ui:
+    if live_ui and runner_state.get("should_stop"):
+        run.status = "stopping"
+        run.current = runner_state.get("current_doc")
+        run.current_step = runner_state.get("current_step")
+    elif live_ui:
         run.status = "paused" if runner_state.get("is_paused") else "running"
         run.current = runner_state.get("current_doc")
         run.current_step = runner_state.get("current_step")
@@ -141,19 +145,19 @@ def paper_rows(run: Run, datasets: dict) -> list:
             e = failed.get(did, d)
             rows.append({"No.": i, "Paper": did, "Dataset": datasets.get(did, ""), "State": "failed",
                          "Judge": "", "Note": f"{e.get('stage', 'failed')}: {str(e.get('error', ''))[:160]}"})
-        elif did == run.current and run.status in ("running", "paused"):
+        elif did == run.current and run.status in ("running", "paused", "stopping"):
             rows.append({"No.": i, "Paper": did, "Dataset": datasets.get(did, ""), "State": "in progress",
                          "Note": run.current_step or ""})
         else:
             rows.append({"No.": i, "Paper": did, "Dataset": datasets.get(did, ""),
-                         "State": "waiting" if run.status in ("running", "paused") else "not run"})
+                         "State": "waiting" if run.status in ("running", "paused", "stopping") else "not run"})
     return rows
 
 
 def totals(run: Run, rows: list) -> dict:
     n_done = sum(1 for r in rows if r["State"] == "done")
     n_failed = sum(1 for r in rows if r["State"] == "failed")
-    end = run.ended or (time.time() if run.status in ("running", "paused") else run.last_activity)
+    end = run.ended or (time.time() if run.status in ("running", "paused", "stopping") else run.last_activity)
     elapsed = (end - run.started) if run.started and end else None
     secs = [r["Time (s)"] for r in rows if r.get("Time (s)")]
     per_paper = (sum(secs) / len(secs)) if secs else (elapsed / n_done if elapsed and n_done else None)
@@ -180,7 +184,7 @@ def events(run: Run, rows: list) -> list:
         elif r["State"] == "failed":
             out.append((t or run.last_activity or 0, "contradicted",
                         f"Paper {r['No.']} of {run.total} failed and was skipped: {r['Paper']} — {r.get('Note', '')}"))
-    if run.status in ("running", "paused") and run.current:
+    if run.status in ("running", "paused", "stopping") and run.current:
         out.append((time.time(), "info", f"Now working on {run.current}" + (f": {run.current_step}" if run.current_step else "")))
     if run.status == "finished" and run.ended:
         out.append((run.ended, "supported", f"Run finished: {sum(1 for r in rows if r['State'] == 'done')} papers done, "
