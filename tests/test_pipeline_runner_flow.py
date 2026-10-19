@@ -93,11 +93,19 @@ def _fake_preload(monkeypatch, seconds):
     return t
 
 
+def _wait_for_step(runner, step, timeout=10.0):
+    """Polls instead of a fixed sleep: start-up is slower when the code sits on /mnt/d (WSL)."""
+    end = time.time() + timeout
+    while runner.get_status()["current_step"] != step and time.time() < end:
+        time.sleep(0.05)
+    return runner.get_status()["current_step"]
+
+
 def test_run_waits_for_app_preload_then_processes_papers(runner, monkeypatch):
-    t = _fake_preload(monkeypatch, 1.0)
+    t = _fake_preload(monkeypatch, 3.0)
     assert runner.start(CFG)
-    time.sleep(0.3)
-    assert runner.calls == [] and runner.get_status()["current_step"] == "Waiting for the scoring models"
+    assert _wait_for_step(runner, "Waiting for the scoring models") == "Waiting for the scoring models"
+    assert runner.calls == [] and t.is_alive()
     s = _wait(runner)
     assert not t.is_alive() and runner.calls == ["a", "b", "c"] and s["current_step"] == "Completed"
 
