@@ -29,6 +29,54 @@ DEFAULT_SEE_EVIDENCE = True          # agents SEE figure/table images (reasoner:
 DEFAULT_MAX_RETRIES = 2
 
 
+# The six model roles. Defaults are evidence-based (accuracy against human labels, cost, speed);
+# every role can be changed in every mode of execution: CLI flag, UI selection, MCP option, .env.
+# Precedence: explicit choice > environment (.env) > default.
+MODEL_ROLES = {
+    "vision_model": {"label": "Figure descriptions (Stage 1)", "env": "VISION_LLM_MODEL",
+                     "flag": "--vision-model"},
+    "reasoning_model": {"label": "Answering (Stage 3), incl. the agent's looks at images", "env": "REASONING_LLM_MODEL",
+                        "flag": "--reasoning-model"},
+    "auditor_model": {"label": "Judge (Stage 4), incl. seeing cited images", "env": "AUDITOR_LLM_MODEL",
+                      "flag": "--auditor-model"},
+    "answer_judge_model": {"label": "Correctness judge (evaluation, free-text gold answers)", "env": "ANSWER_JUDGE_MODEL",
+                           "flag": "--answer-judge-model"},
+    "visual_support_model": {"label": "Image check of faithfulness (evaluation)", "env": "VISUAL_SUPPORT_MODEL",
+                             "flag": "--visual-support-model"},
+    "cmci_model": {"label": "CMCI conflict check (evaluation)", "env": "CMCI_JUDGE_MODEL", "flag": "--cmci-model"},
+}
+
+
+def default_models() -> dict:
+    """Each role's model from the environment (.env) or the evidence-based default."""
+    from config import config
+    return {"vision_model": config.llm.vision_model,
+            "reasoning_model": os.getenv("REASONING_LLM_MODEL") or DEFAULT_REASONING_MODEL,
+            "auditor_model": os.getenv("AUDITOR_LLM_MODEL") or DEFAULT_AUDITOR_MODEL,
+            "answer_judge_model": config.evaluation.answer_judge_model,
+            "visual_support_model": config.evaluation.visual_support_model,
+            "cmci_model": config.evaluation.cmci_judge_model}
+
+
+def resolve_models(overrides: Optional[dict] = None) -> dict:
+    """The model of every role for one run: explicit choices (CLI / UI / MCP) override the environment,
+    which overrides the defaults. Empty choices are ignored. Recorded in every run's configuration."""
+    from src.utils.cost_tracker import normalize_model_name
+    models = default_models()
+    for role, value in (overrides or {}).items():
+        if role in models and value and str(value).strip():
+            models[role] = str(value).strip()
+    return {role: normalize_model_name(m) for role, m in models.items()}
+
+
+def build_evaluator(base_report_dir: str, models: Optional[dict] = None, **kwargs):
+    """Stage 2 evaluator with the evaluation models of `models` (resolve_models)."""
+    from src.stage2_evaluation.evaluator import Stage2Evaluator
+    m = models or resolve_models()
+    return Stage2Evaluator(base_report_dir=base_report_dir, answer_judge_model=m["answer_judge_model"],
+                           visual_support_model=m["visual_support_model"], cmci_model=m["cmci_model"], **kwargs)
+
+
 def build_reasoner(mode: str = "batch", model_name: str = None, tool_budget: int = 4,
                    see_evidence: bool = DEFAULT_SEE_EVIDENCE):
     """Stage 3 answerer: 'batch' (one prompt for all questions), 'agentic' (one question at a time with
@@ -114,7 +162,8 @@ class DocumentRunResult:
 
 
 def ensure_manifest(file_path: str, extractor=None, verbalize_figures: bool = False,
-                    log: Callable[[str], None] = print, base_dir: str = "data/extracted_modalities") -> tuple[str, str]:
+                    log: Callable[[str], None] = print, base_dir: str = "data/extracted_modalities",
+                    vision_model: Optional[str] = None) -> tuple[str, str]:
     """Returns (doc_id, manifest_path), extracting the file only if no manifest exists yet.
     With `verbalize_figures`, figures without a vision description get one (cached)."""
     doc_id = os.path.splitext(os.path.basename(file_path))[0]
@@ -131,9 +180,20 @@ def ensure_manifest(file_path: str, extractor=None, verbalize_figures: bool = Fa
         os.makedirs(os.path.dirname(manifest_path), exist_ok=True)
         with open(manifest_path, "w", encoding="utf-8") as f:
             json.dump(manifest, f, indent=2)
+    # A file without any readable content (empty, damaged, or a scan without a text layer) fails here,
+    # before any API call: otherwise every question would be "answered" about nothing (found Oct 18)
+    with open(manifest_path, encoding="utf-8") as f:
+        mods = json.load(f).get("modalities", {})
+    if not any(mods.get(k) for k in ("text", "tables", "images")):
+        raise ValueError("no readable content: no text, tables or figures could be extracted (empty or damaged "
+                         "file, or a scanned PDF without a text layer)")
     if verbalize_figures:
         from src.stage1_extraction.figure_verbalizer import enrich_manifest_figures
-        counts = enrich_manifest_figures(manifest_path)
+        parser = None
+        if vision_model:
+            from src.stage2_evaluation.vision_llm_sidecar import VisionSidecarParser
+            parser = VisionSidecarParser(model_name=vision_model)
+        counts = enrich_manifest_figures(manifest_path, parser=parser)
         log(f"  Stage 1: figure verbalization {counts}")
     return doc_id, manifest_path
 
@@ -157,6 +217,81 @@ def resolve_doc_queries(doc_id: str, query_bank: dict, universal_queries: Option
         queries.append({**q, "query_id": qid})
         seen.add(qid)
     return queries
+
+
+CUSTOM_ONLY = "Custom Queries Only (Override Benchmark)"
+CUSTOM_ADD = "Add Custom Queries (Combine with Benchmark)"
+
+
+def question_key(text: str) -> str:
+    """Wording key of a question for spotting repeats: lower case, single spaces, no final punctuation."""
+    import re
+    return re.sub(r"\s+", " ", str(text or "")).strip().lower().rstrip(" ?.!:;")
+
+
+SOURCE_LABEL = {"standard": "the dataset/general questions", "all": "your questions for all papers",
+                "paper": "this paper's own questions"}
+
+
+def compose_doc_queries(doc_id, doc_benchmark, query_source, user_custom_queries, paper_specific_queries,
+                        paper_only=(), skipped=None):
+    """The questions one paper gets in a UI run, as [(query, source)] with source in
+    'standard' (dataset or general questions), 'all' (your questions for all papers), 'paper' (for this
+    paper). Shared by the UI runner, the CLI (--question-plan) and the New run page's preview, so the
+    preview is what runs and UI and CLI ask the same questions.
+    1. standard questions (dataset questions if any, else the general questions; resolved by the caller)
+    2. your questions for all papers: added, or instead of the standard questions
+    3. questions for this paper: added; for papers marked 'only these questions' they replace 1 and 2
+    Your own questions (2, 3) that repeat a question already in the list (same wording, ignoring case,
+    spaces and final punctuation) are skipped and reported in `skipped` as (question, source, where it
+    already is). The standard questions are never changed."""
+    out = [(q, "standard") for q in doc_benchmark]
+    existing_ids = {q.get("query_id") for q in doc_benchmark}
+    seen = {question_key(q.get("question")): "standard" for q in doc_benchmark}
+
+    def repeat(q, src):
+        key = question_key(q.get("question"))
+        if key in seen:
+            if skipped is not None:
+                skipped.append((q, src, seen[key]))
+            return True
+        seen[key] = src
+        return False
+
+    if query_source == CUSTOM_ONLY and user_custom_queries:
+        out, existing_ids, seen = [], set(), {}
+        for cq in user_custom_queries:
+            if not repeat(cq, "all"):
+                out.append((cq, "all"))
+                existing_ids.add(cq.get("query_id"))
+    elif query_source == CUSTOM_ADD and user_custom_queries:
+        for cq in user_custom_queries:
+            if repeat(cq, "all"):
+                continue
+            raw_id = cq.get("query_id")
+            if raw_id not in existing_ids:
+                out.append((cq, "all"))
+                existing_ids.add(raw_id)
+            else:
+                unique_id = f"{doc_id}::{raw_id}"
+                out.append(({**cq, "query_id": unique_id}, "all"))
+                existing_ids.add(unique_id)
+    targeted = paper_specific_queries.get(doc_id, [])
+    if doc_id in set(paper_only) and targeted:
+        out, existing_ids, seen = [], set(), {}
+    for tq in targeted:
+        if repeat(tq, "paper"):
+            continue
+        raw_id = tq.get("query_id", f"target_q{len(existing_ids)+1}")
+        namespaced_id = f"{doc_id}::{raw_id}"
+        if namespaced_id not in existing_ids and raw_id not in existing_ids:
+            out.append(({**tq, "query_id": namespaced_id}, "paper"))
+            existing_ids.add(namespaced_id)
+        else:
+            suffixed_id = f"{doc_id}::{raw_id}_{len(existing_ids)+1}"
+            out.append(({**tq, "query_id": suffixed_id}, "paper"))
+            existing_ids.add(suffixed_id)
+    return out
 
 
 def _merge_candidates(previous: Optional[dict], new: dict, queries: list[dict]) -> dict:

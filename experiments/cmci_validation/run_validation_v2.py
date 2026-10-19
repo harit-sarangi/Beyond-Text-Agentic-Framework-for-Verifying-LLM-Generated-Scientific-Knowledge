@@ -58,7 +58,8 @@ def main():
     adjudicator = None
     if not args.no_adjudicate:
         from src.stage2_evaluation.conflict_adjudicator import ConflictAdjudicator
-        adjudicator = ConflictAdjudicator()
+        adjudicator = ConflictAdjudicator(derived_rule=False)          # v2.1 / v2.2 as validated
+        adjudicator_derived = ConflictAdjudicator(derived_rule=True)   # v2.2 + derived-value rule (F68)
     tracker.reset()
     t0 = time.time()
     rows = []
@@ -71,13 +72,14 @@ def main():
                "v1": v1["status"] == "CONFLICT_DETECTED", "v2": v2["status"] == "CONFLICT_DETECTED",
                "v1_status": v1["status"], "v2_status": v2["status"]}
         if adjudicator is not None:
-            for key, mode in (("v21", "v2.1"), ("v22", "v2.2")):
-                res = compute_cmci_v2(c["answer"], cits, adjudicator=adjudicator, candidate_mode=mode)
+            for key, mode, adj in (("v21", "v2.1", adjudicator), ("v22", "v2.2", adjudicator),
+                                   ("v22d", "v2.2", adjudicator_derived)):
+                res = compute_cmci_v2(c["answer"], cits, adjudicator=adj, candidate_mode=mode)
                 row.update({key: res["status"] == "CONFLICT_DETECTED", f"{key}_status": res["status"],
                             f"{key}_candidates": [(d.get("candidate_source"), d.get("adjudication", {}).get("verdict"))
                                                   for d in (res.get("conflict_details") or []) if isinstance(d, dict)]})
         rows.append(row)
-    keys = ["v1", "v2"] + ([] if adjudicator is None else ["v21", "v22"])
+    keys = ["v1", "v2"] + ([] if adjudicator is None else ["v21", "v22", "v22d"])
     by_source = defaultdict(list)
     for r in rows:
         by_source[r["source"]].append(r)

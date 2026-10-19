@@ -112,7 +112,7 @@ else:
         else:
             st.info("⚪ Pipeline is **Idle** (No active background runs).")
     with col_action:
-        st.page_link("pages/1_upload.py", label="🚀 Start New Run", icon="📄")
+        st.page_link("views/new_run.py", label="Start a new run", icon=":material/play_circle:")
 
     # Show previous run results if available
     prev_results = runner_status.get("results", [])

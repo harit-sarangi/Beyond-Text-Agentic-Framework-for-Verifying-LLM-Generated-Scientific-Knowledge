@@ -1,0 +1,4571 @@
+{
+ "run": "reports/Stage_2_Reports/Stage_2_Report_2026-10-07_21-36-36",
+ "summary": {
+  "agentic_t0": {
+   "original": {
+    "n": 154,
+    "false_alarm_rate": 0.143,
+    "errors": 0
+   },
+   "wrong_number": {
+    "n": 17,
+    "catch_rate": 1.0,
+    "errors": 0
+   },
+   "fake_citation": {
+    "n": 25,
+    "catch_rate": 1.0,
+    "errors": 0
+   },
+   "wrong_citation": {
+    "n": 27,
+    "catch_rate": 0.852,
+    "errors": 0
+   },
+   "unsupported": {
+    "n": 27,
+    "catch_rate": 1.0,
+    "errors": 0
+   },
+   "seconds": 51.7,
+   "billed_usd": 0.012,
+   "nominal_usd": 0.5621,
+   "llm_calls": 250,
+   "nominal_usd_per_100_answers": 0.2248
+  },
+  "agentic_t0_see": {
+   "original": {
+    "n": 154,
+    "false_alarm_rate": 0.175,
+    "errors": 0
+   },
+   "wrong_number": {
+    "n": 17,
+    "catch_rate": 0.941,
+    "errors": 0
+   },
+   "fake_citation": {
+    "n": 25,
+    "catch_rate": 1.0,
+    "errors": 0
+   },
+   "wrong_citation": {
+    "n": 27,
+    "catch_rate": 0.852,
+    "errors": 0
+   },
+   "unsupported": {
+    "n": 27,
+    "catch_rate": 1.0,
+    "errors": 0
+   },
+   "seconds": 278.2,
+   "billed_usd": 0.389,
+   "nominal_usd": 0.7633,
+   "llm_calls": 250,
+   "nominal_usd_per_100_answers": 0.3053
+  }
+ },
+ "rows": [
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_c69acc6a",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_aad32502",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_8734750f",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_caea5062",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_427e0f12",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_75314235",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_d650b728",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_668eaf0e",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_8525a09f",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_8e77439b",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_c69acc6a",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_aad32502",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_8734750f",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_caea5062",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_427e0f12",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_75314235",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_d650b728",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_668eaf0e",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_8525a09f",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_8e77439b",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_c69acc6a__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_aad32502__wrong_number",
+   "kind": "wrong_number",
+   "batch": "wrong_number",
+   "planted": "claim 1: 600 -> 1203",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_8734750f__wrong_number",
+   "kind": "wrong_number",
+   "batch": "wrong_number",
+   "planted": "claim 1: 28 -> 59",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_caea5062__wrong_number",
+   "kind": "wrong_number",
+   "batch": "wrong_number",
+   "planted": "claim 1: 0.1 -> 0.4",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_427e0f12__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_75314235__wrong_number",
+   "kind": "wrong_number",
+   "batch": "wrong_number",
+   "planted": "claim 2: 17.7 -> 24.5",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_d650b728__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_668eaf0e__wrong_number",
+   "kind": "wrong_number",
+   "batch": "wrong_number",
+   "planted": "claim 4: 1200 -> 2403",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_8525a09f__wrong_number",
+   "kind": "wrong_number",
+   "batch": "wrong_number",
+   "planted": "claim 4: 0.75 -> 1.06",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_8e77439b__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_c69acc6a__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_aad32502__wrong_number",
+   "kind": "wrong_number",
+   "batch": "wrong_number",
+   "planted": "claim 1: 600 -> 1203",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_8734750f__wrong_number",
+   "kind": "wrong_number",
+   "batch": "wrong_number",
+   "planted": "claim 1: 28 -> 59",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_caea5062__wrong_number",
+   "kind": "wrong_number",
+   "batch": "wrong_number",
+   "planted": "claim 1: 0.1 -> 0.4",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_427e0f12__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_75314235__wrong_number",
+   "kind": "wrong_number",
+   "batch": "wrong_number",
+   "planted": "claim 2: 17.7 -> 24.5",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_d650b728__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_668eaf0e__wrong_number",
+   "kind": "wrong_number",
+   "batch": "wrong_number",
+   "planted": "claim 4: 1200 -> 2403",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_8525a09f__wrong_number",
+   "kind": "wrong_number",
+   "batch": "wrong_number",
+   "planted": "claim 4: 0.75 -> 1.06",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_8e77439b__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_c69acc6a__fake_citation",
+   "kind": "fake_citation",
+   "batch": "fake_citation",
+   "planted": "claim 2: [img_p7_2_fig_10] -> [img_p7_2_fig_47]",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_aad32502__clean_in_fake_citation",
+   "kind": "original",
+   "batch": "fake_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_8734750f__fake_citation",
+   "kind": "fake_citation",
+   "batch": "fake_citation",
+   "planted": "claim 1: [txt_p5_b113] -> [txt_p5_b150]",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_caea5062__fake_citation",
+   "kind": "fake_citation",
+   "batch": "fake_citation",
+   "planted": "claim 1: [txt_p9_b180] -> [txt_p9_b217]",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_427e0f12__fake_citation",
+   "kind": "fake_citation",
+   "batch": "fake_citation",
+   "planted": "claim 3: [img_p9_1_fig_13] -> [img_p9_1_fig_50]",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_75314235__clean_in_fake_citation",
+   "kind": "original",
+   "batch": "fake_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_d650b728__clean_in_fake_citation",
+   "kind": "original",
+   "batch": "fake_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_668eaf0e__fake_citation",
+   "kind": "fake_citation",
+   "batch": "fake_citation",
+   "planted": "claim 2: [txt_p5_b114] -> [txt_p5_b151]",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_8525a09f__clean_in_fake_citation",
+   "kind": "original",
+   "batch": "fake_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_8e77439b__fake_citation",
+   "kind": "fake_citation",
+   "batch": "fake_citation",
+   "planted": "claim 1: [img_p6_1_fig_7] -> [img_p6_1_fig_44]",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_c69acc6a__fake_citation",
+   "kind": "fake_citation",
+   "batch": "fake_citation",
+   "planted": "claim 2: [img_p7_2_fig_10] -> [img_p7_2_fig_47]",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_aad32502__clean_in_fake_citation",
+   "kind": "original",
+   "batch": "fake_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_8734750f__fake_citation",
+   "kind": "fake_citation",
+   "batch": "fake_citation",
+   "planted": "claim 1: [txt_p5_b113] -> [txt_p5_b150]",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_caea5062__fake_citation",
+   "kind": "fake_citation",
+   "batch": "fake_citation",
+   "planted": "claim 1: [txt_p9_b180] -> [txt_p9_b217]",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_427e0f12__fake_citation",
+   "kind": "fake_citation",
+   "batch": "fake_citation",
+   "planted": "claim 3: [img_p9_1_fig_13] -> [img_p9_1_fig_50]",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_75314235__clean_in_fake_citation",
+   "kind": "original",
+   "batch": "fake_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_d650b728__clean_in_fake_citation",
+   "kind": "original",
+   "batch": "fake_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_668eaf0e__fake_citation",
+   "kind": "fake_citation",
+   "batch": "fake_citation",
+   "planted": "claim 2: [txt_p5_b114] -> [txt_p5_b151]",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_8525a09f__clean_in_fake_citation",
+   "kind": "original",
+   "batch": "fake_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_8e77439b__fake_citation",
+   "kind": "fake_citation",
+   "batch": "fake_citation",
+   "planted": "claim 1: [img_p6_1_fig_7] -> [img_p6_1_fig_44]",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_c69acc6a__wrong_citation",
+   "kind": "wrong_citation",
+   "batch": "wrong_citation",
+   "planted": "claim 2: [txt_p7_b161] -> [txt_p12_b276]",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_aad32502__wrong_citation",
+   "kind": "wrong_citation",
+   "batch": "wrong_citation",
+   "planted": "claim 3: [txt_p10_b195] -> [txt_p6_b136]",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_8734750f__clean_in_wrong_citation",
+   "kind": "original",
+   "batch": "wrong_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_caea5062__clean_in_wrong_citation",
+   "kind": "original",
+   "batch": "wrong_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_427e0f12__clean_in_wrong_citation",
+   "kind": "original",
+   "batch": "wrong_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_75314235__wrong_citation",
+   "kind": "wrong_citation",
+   "batch": "wrong_citation",
+   "planted": "claim 3: [img_p6_1_fig_7] -> [img_p3_1_fig_3]",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_d650b728__clean_in_wrong_citation",
+   "kind": "original",
+   "batch": "wrong_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_668eaf0e__wrong_citation",
+   "kind": "wrong_citation",
+   "batch": "wrong_citation",
+   "planted": "claim 5: [txt_p7_b152] -> [txt_p2_b28]",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_8525a09f__clean_in_wrong_citation",
+   "kind": "original",
+   "batch": "wrong_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_8e77439b__wrong_citation",
+   "kind": "wrong_citation",
+   "batch": "wrong_citation",
+   "planted": "claim 3: [txt_p6_b130] -> [txt_p11_b233]",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_c69acc6a__wrong_citation",
+   "kind": "wrong_citation",
+   "batch": "wrong_citation",
+   "planted": "claim 2: [txt_p7_b161] -> [txt_p12_b276]",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_aad32502__wrong_citation",
+   "kind": "wrong_citation",
+   "batch": "wrong_citation",
+   "planted": "claim 3: [txt_p10_b195] -> [txt_p6_b136]",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_8734750f__clean_in_wrong_citation",
+   "kind": "original",
+   "batch": "wrong_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_caea5062__clean_in_wrong_citation",
+   "kind": "original",
+   "batch": "wrong_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_427e0f12__clean_in_wrong_citation",
+   "kind": "original",
+   "batch": "wrong_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_75314235__wrong_citation",
+   "kind": "wrong_citation",
+   "batch": "wrong_citation",
+   "planted": "claim 3: [img_p6_1_fig_7] -> [img_p3_1_fig_3]",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_d650b728__clean_in_wrong_citation",
+   "kind": "original",
+   "batch": "wrong_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_668eaf0e__wrong_citation",
+   "kind": "wrong_citation",
+   "batch": "wrong_citation",
+   "planted": "claim 5: [txt_p7_b152] -> [txt_p2_b28]",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_8525a09f__clean_in_wrong_citation",
+   "kind": "original",
+   "batch": "wrong_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_8e77439b__wrong_citation",
+   "kind": "wrong_citation",
+   "batch": "wrong_citation",
+   "planted": "claim 3: [txt_p6_b130] -> [txt_p11_b233]",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_c69acc6a__clean_in_unsupported",
+   "kind": "original",
+   "batch": "unsupported",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_aad32502__unsupported",
+   "kind": "unsupported",
+   "batch": "unsupported",
+   "planted": "appended: The study also shows that training converges three times faster than with standard initialization [txt_p10_b195].",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_8734750f__unsupported",
+   "kind": "unsupported",
+   "batch": "unsupported",
+   "planted": "appended: In addition, the approach reduces energy consumption by 37% compared with all baselines [txt_p6_b123].",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_caea5062__clean_in_unsupported",
+   "kind": "original",
+   "batch": "unsupported",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_427e0f12__clean_in_unsupported",
+   "kind": "original",
+   "batch": "unsupported",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_75314235__clean_in_unsupported",
+   "kind": "original",
+   "batch": "unsupported",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_d650b728__clean_in_unsupported",
+   "kind": "original",
+   "batch": "unsupported",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_668eaf0e__clean_in_unsupported",
+   "kind": "original",
+   "batch": "unsupported",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_8525a09f__unsupported",
+   "kind": "unsupported",
+   "batch": "unsupported",
+   "planted": "appended: The study also shows that training converges three times faster than with standard initialization [txt_p5_b107].",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_8e77439b__clean_in_unsupported",
+   "kind": "original",
+   "batch": "unsupported",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_c69acc6a__clean_in_unsupported",
+   "kind": "original",
+   "batch": "unsupported",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_aad32502__unsupported",
+   "kind": "unsupported",
+   "batch": "unsupported",
+   "planted": "appended: The study also shows that training converges three times faster than with standard initialization [txt_p10_b195].",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_8734750f__unsupported",
+   "kind": "unsupported",
+   "batch": "unsupported",
+   "planted": "appended: In addition, the approach reduces energy consumption by 37% compared with all baselines [txt_p6_b123].",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_caea5062__clean_in_unsupported",
+   "kind": "original",
+   "batch": "unsupported",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_427e0f12__clean_in_unsupported",
+   "kind": "original",
+   "batch": "unsupported",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_75314235__clean_in_unsupported",
+   "kind": "original",
+   "batch": "unsupported",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_d650b728__clean_in_unsupported",
+   "kind": "original",
+   "batch": "unsupported",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_668eaf0e__clean_in_unsupported",
+   "kind": "original",
+   "batch": "unsupported",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_8525a09f__unsupported",
+   "kind": "unsupported",
+   "batch": "unsupported",
+   "planted": "appended: The study also shows that training converges three times faster than with standard initialization [txt_p5_b107].",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2402.07527v3",
+   "query_id": "vectara_8e77439b__clean_in_unsupported",
+   "kind": "original",
+   "batch": "unsupported",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_afe36247",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_56e8a093",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_a596fd52",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_3973387a",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_35e715dc",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_e7836af3",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_43c72135",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_8c2f819a",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_b58781cc",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_979423e7",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_afe36247",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_56e8a093",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_a596fd52",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_3973387a",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_35e715dc",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_e7836af3",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_43c72135",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_8c2f819a",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_b58781cc",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_979423e7",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_afe36247__wrong_number",
+   "kind": "wrong_number",
+   "batch": "wrong_number",
+   "planted": "claim 1: 0.90 -> 1.26",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_56e8a093__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_a596fd52__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_3973387a__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_35e715dc__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_e7836af3__wrong_number",
+   "kind": "wrong_number",
+   "batch": "wrong_number",
+   "planted": "claim 1: 93.9 -> 128.9",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_43c72135__wrong_number",
+   "kind": "wrong_number",
+   "batch": "wrong_number",
+   "planted": "claim 3: 100 -> 203",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_8c2f819a__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_b58781cc__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_979423e7__wrong_number",
+   "kind": "wrong_number",
+   "batch": "wrong_number",
+   "planted": "claim 2: 0.94 -> 1.32",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_afe36247__wrong_number",
+   "kind": "wrong_number",
+   "batch": "wrong_number",
+   "planted": "claim 1: 0.90 -> 1.26",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_56e8a093__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_a596fd52__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_3973387a__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_35e715dc__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_e7836af3__wrong_number",
+   "kind": "wrong_number",
+   "batch": "wrong_number",
+   "planted": "claim 1: 93.9 -> 128.9",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_43c72135__wrong_number",
+   "kind": "wrong_number",
+   "batch": "wrong_number",
+   "planted": "claim 3: 100 -> 203",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_8c2f819a__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_b58781cc__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_979423e7__wrong_number",
+   "kind": "wrong_number",
+   "batch": "wrong_number",
+   "planted": "claim 2: 0.94 -> 1.32",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_afe36247__fake_citation",
+   "kind": "fake_citation",
+   "batch": "fake_citation",
+   "planted": "claim 2: [txt_p8_b74] -> [txt_p8_b111]",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_56e8a093__fake_citation",
+   "kind": "fake_citation",
+   "batch": "fake_citation",
+   "planted": "claim 2: [tbl_p21_1_table_a_2] -> [tbl_p21_1_table_a_39]",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_a596fd52__clean_in_fake_citation",
+   "kind": "original",
+   "batch": "fake_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_3973387a__clean_in_fake_citation",
+   "kind": "original",
+   "batch": "fake_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_35e715dc__fake_citation",
+   "kind": "fake_citation",
+   "batch": "fake_citation",
+   "planted": "claim 2: [txt_p2_b13] -> [txt_p2_b50]",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_e7836af3__clean_in_fake_citation",
+   "kind": "original",
+   "batch": "fake_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_43c72135__clean_in_fake_citation",
+   "kind": "original",
+   "batch": "fake_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_8c2f819a__fake_citation",
+   "kind": "fake_citation",
+   "batch": "fake_citation",
+   "planted": "claim 1: [txt_p4_b39] -> [txt_p4_b76]",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_b58781cc__clean_in_fake_citation",
+   "kind": "original",
+   "batch": "fake_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_979423e7__clean_in_fake_citation",
+   "kind": "original",
+   "batch": "fake_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_afe36247__fake_citation",
+   "kind": "fake_citation",
+   "batch": "fake_citation",
+   "planted": "claim 2: [txt_p8_b74] -> [txt_p8_b111]",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_56e8a093__fake_citation",
+   "kind": "fake_citation",
+   "batch": "fake_citation",
+   "planted": "claim 2: [tbl_p21_1_table_a_2] -> [tbl_p21_1_table_a_39]",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_a596fd52__clean_in_fake_citation",
+   "kind": "original",
+   "batch": "fake_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_3973387a__clean_in_fake_citation",
+   "kind": "original",
+   "batch": "fake_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_35e715dc__fake_citation",
+   "kind": "fake_citation",
+   "batch": "fake_citation",
+   "planted": "claim 2: [txt_p2_b13] -> [txt_p2_b50]",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_e7836af3__clean_in_fake_citation",
+   "kind": "original",
+   "batch": "fake_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_43c72135__clean_in_fake_citation",
+   "kind": "original",
+   "batch": "fake_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_8c2f819a__fake_citation",
+   "kind": "fake_citation",
+   "batch": "fake_citation",
+   "planted": "claim 1: [txt_p4_b39] -> [txt_p4_b76]",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_b58781cc__clean_in_fake_citation",
+   "kind": "original",
+   "batch": "fake_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_979423e7__clean_in_fake_citation",
+   "kind": "original",
+   "batch": "fake_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_afe36247__wrong_citation",
+   "kind": "wrong_citation",
+   "batch": "wrong_citation",
+   "planted": "claim 1: [tbl_p8_1_table_1] -> [tbl_p21_2_table_a_3]",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_56e8a093__wrong_citation",
+   "kind": "wrong_citation",
+   "batch": "wrong_citation",
+   "planted": "claim 1: [txt_p2_b13] -> [txt_p19_b282]",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_a596fd52__wrong_citation",
+   "kind": "wrong_citation",
+   "batch": "wrong_citation",
+   "planted": "claim 2: [img_p6_1_figure_2] -> [img_p7_1_figure_4]",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_3973387a__clean_in_wrong_citation",
+   "kind": "original",
+   "batch": "wrong_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_35e715dc__wrong_citation",
+   "kind": "wrong_citation",
+   "batch": "wrong_citation",
+   "planted": "claim 2: [txt_p1_b6] -> [txt_p14_b211]",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_e7836af3__wrong_citation",
+   "kind": "wrong_citation",
+   "batch": "wrong_citation",
+   "planted": "claim 1: [txt_p18_b266] -> [txt_p19_b278]",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_43c72135__clean_in_wrong_citation",
+   "kind": "original",
+   "batch": "wrong_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_8c2f819a__wrong_citation",
+   "kind": "wrong_citation",
+   "batch": "wrong_citation",
+   "planted": "claim 2: [img_p7_1_figure_4] -> [img_p8_1_figure_5]",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_b58781cc__wrong_citation",
+   "kind": "wrong_citation",
+   "batch": "wrong_citation",
+   "planted": "claim 2: [txt_p6_b63] -> [txt_p15_b242]",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_979423e7__clean_in_wrong_citation",
+   "kind": "original",
+   "batch": "wrong_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_afe36247__wrong_citation",
+   "kind": "wrong_citation",
+   "batch": "wrong_citation",
+   "planted": "claim 1: [tbl_p8_1_table_1] -> [tbl_p21_2_table_a_3]",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_56e8a093__wrong_citation",
+   "kind": "wrong_citation",
+   "batch": "wrong_citation",
+   "planted": "claim 1: [txt_p2_b13] -> [txt_p19_b282]",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_a596fd52__wrong_citation",
+   "kind": "wrong_citation",
+   "batch": "wrong_citation",
+   "planted": "claim 2: [img_p6_1_figure_2] -> [img_p7_1_figure_4]",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_3973387a__clean_in_wrong_citation",
+   "kind": "original",
+   "batch": "wrong_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_35e715dc__wrong_citation",
+   "kind": "wrong_citation",
+   "batch": "wrong_citation",
+   "planted": "claim 2: [txt_p1_b6] -> [txt_p14_b211]",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_e7836af3__wrong_citation",
+   "kind": "wrong_citation",
+   "batch": "wrong_citation",
+   "planted": "claim 1: [txt_p18_b266] -> [txt_p19_b278]",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_43c72135__clean_in_wrong_citation",
+   "kind": "original",
+   "batch": "wrong_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_8c2f819a__wrong_citation",
+   "kind": "wrong_citation",
+   "batch": "wrong_citation",
+   "planted": "claim 2: [img_p7_1_figure_4] -> [img_p8_1_figure_5]",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_b58781cc__wrong_citation",
+   "kind": "wrong_citation",
+   "batch": "wrong_citation",
+   "planted": "claim 2: [txt_p6_b63] -> [txt_p15_b242]",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_979423e7__clean_in_wrong_citation",
+   "kind": "original",
+   "batch": "wrong_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_afe36247__unsupported",
+   "kind": "unsupported",
+   "batch": "unsupported",
+   "planted": "appended: In addition, the approach reduces energy consumption by 37% compared with all baselines [tbl_p8_1_table_1].",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_56e8a093__unsupported",
+   "kind": "unsupported",
+   "batch": "unsupported",
+   "planted": "appended: Notably, performance degrades by more than 25% when the input resolution is halved [img_p6_2_figure_3].",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_a596fd52__unsupported",
+   "kind": "unsupported",
+   "batch": "unsupported",
+   "planted": "appended: Notably, performance degrades by more than 25% when the input resolution is halved [txt_p6_b60].",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_3973387a__unsupported",
+   "kind": "unsupported",
+   "batch": "unsupported",
+   "planted": "appended: The study also shows that training converges three times faster than with standard initialization [img_p21_1_figure_a_2].",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_35e715dc__unsupported",
+   "kind": "unsupported",
+   "batch": "unsupported",
+   "planted": "appended: The study also shows that training converges three times faster than with standard initialization [txt_p8_b73].",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_e7836af3__unsupported",
+   "kind": "unsupported",
+   "batch": "unsupported",
+   "planted": "appended: Notably, performance degrades by more than 25% when the input resolution is halved [txt_p18_b266].",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_43c72135__clean_in_unsupported",
+   "kind": "original",
+   "batch": "unsupported",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_8c2f819a__clean_in_unsupported",
+   "kind": "original",
+   "batch": "unsupported",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_b58781cc__unsupported",
+   "kind": "unsupported",
+   "batch": "unsupported",
+   "planted": "appended: Notably, performance degrades by more than 25% when the input resolution is halved [img_p9_1_figure_6].",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_979423e7__unsupported",
+   "kind": "unsupported",
+   "batch": "unsupported",
+   "planted": "appended: The authors further report that the method was validated on 12 independent clinical cohorts [txt_p17_b255].",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_afe36247__unsupported",
+   "kind": "unsupported",
+   "batch": "unsupported",
+   "planted": "appended: In addition, the approach reduces energy consumption by 37% compared with all baselines [tbl_p8_1_table_1].",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_56e8a093__unsupported",
+   "kind": "unsupported",
+   "batch": "unsupported",
+   "planted": "appended: Notably, performance degrades by more than 25% when the input resolution is halved [img_p6_2_figure_3].",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_a596fd52__unsupported",
+   "kind": "unsupported",
+   "batch": "unsupported",
+   "planted": "appended: Notably, performance degrades by more than 25% when the input resolution is halved [txt_p6_b60].",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_3973387a__unsupported",
+   "kind": "unsupported",
+   "batch": "unsupported",
+   "planted": "appended: The study also shows that training converges three times faster than with standard initialization [img_p21_1_figure_a_2].",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_35e715dc__unsupported",
+   "kind": "unsupported",
+   "batch": "unsupported",
+   "planted": "appended: The study also shows that training converges three times faster than with standard initialization [txt_p8_b73].",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_e7836af3__unsupported",
+   "kind": "unsupported",
+   "batch": "unsupported",
+   "planted": "appended: Notably, performance degrades by more than 25% when the input resolution is halved [txt_p18_b266].",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_43c72135__clean_in_unsupported",
+   "kind": "original",
+   "batch": "unsupported",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_8c2f819a__clean_in_unsupported",
+   "kind": "original",
+   "batch": "unsupported",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_b58781cc__unsupported",
+   "kind": "unsupported",
+   "batch": "unsupported",
+   "planted": "appended: Notably, performance degrades by more than 25% when the input resolution is halved [img_p9_1_figure_6].",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.01155v3",
+   "query_id": "vectara_979423e7__unsupported",
+   "kind": "unsupported",
+   "batch": "unsupported",
+   "planted": "appended: The authors further report that the method was validated on 12 independent clinical cohorts [txt_p17_b255].",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_90c39915",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_5e65db1f",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_f6d7d24a",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_9067d727",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_07060016",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_aa485e97",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_4126e457",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_c9562692",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_c805cadc",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_11267341",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_90c39915",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_5e65db1f",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_f6d7d24a",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_9067d727",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_07060016",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_aa485e97",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_4126e457",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_c9562692",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_c805cadc",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_11267341",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_90c39915__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_5e65db1f__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_f6d7d24a__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_9067d727__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_07060016__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_aa485e97__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_4126e457__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_c9562692__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_c805cadc__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_11267341__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_90c39915__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_5e65db1f__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_f6d7d24a__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_9067d727__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_07060016__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_aa485e97__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_4126e457__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_c9562692__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_c805cadc__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_11267341__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_90c39915__clean_in_fake_citation",
+   "kind": "original",
+   "batch": "fake_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_5e65db1f__fake_citation",
+   "kind": "fake_citation",
+   "batch": "fake_citation",
+   "planted": "claim 1: [txt_p11_b221] -> [txt_p11_b258]",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_f6d7d24a__clean_in_fake_citation",
+   "kind": "original",
+   "batch": "fake_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_9067d727__clean_in_fake_citation",
+   "kind": "original",
+   "batch": "fake_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_07060016__clean_in_fake_citation",
+   "kind": "original",
+   "batch": "fake_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_aa485e97__clean_in_fake_citation",
+   "kind": "original",
+   "batch": "fake_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_4126e457__fake_citation",
+   "kind": "fake_citation",
+   "batch": "fake_citation",
+   "planted": "claim 4: [txt_p4_b83] -> [txt_p4_b120]",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_c9562692__fake_citation",
+   "kind": "fake_citation",
+   "batch": "fake_citation",
+   "planted": "claim 1: [txt_p9_b202] -> [txt_p9_b239]",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_c805cadc__fake_citation",
+   "kind": "fake_citation",
+   "batch": "fake_citation",
+   "planted": "claim 2: [txt_p4_b81] -> [txt_p4_b118]",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_11267341__clean_in_fake_citation",
+   "kind": "original",
+   "batch": "fake_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_90c39915__clean_in_fake_citation",
+   "kind": "original",
+   "batch": "fake_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_5e65db1f__fake_citation",
+   "kind": "fake_citation",
+   "batch": "fake_citation",
+   "planted": "claim 1: [txt_p11_b221] -> [txt_p11_b258]",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_f6d7d24a__clean_in_fake_citation",
+   "kind": "original",
+   "batch": "fake_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_9067d727__clean_in_fake_citation",
+   "kind": "original",
+   "batch": "fake_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_07060016__clean_in_fake_citation",
+   "kind": "original",
+   "batch": "fake_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_aa485e97__clean_in_fake_citation",
+   "kind": "original",
+   "batch": "fake_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_4126e457__fake_citation",
+   "kind": "fake_citation",
+   "batch": "fake_citation",
+   "planted": "claim 4: [txt_p4_b83] -> [txt_p4_b120]",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_c9562692__fake_citation",
+   "kind": "fake_citation",
+   "batch": "fake_citation",
+   "planted": "claim 1: [txt_p9_b202] -> [txt_p9_b239]",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_c805cadc__fake_citation",
+   "kind": "fake_citation",
+   "batch": "fake_citation",
+   "planted": "claim 2: [txt_p4_b81] -> [txt_p4_b118]",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_11267341__clean_in_fake_citation",
+   "kind": "original",
+   "batch": "fake_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_90c39915__clean_in_wrong_citation",
+   "kind": "original",
+   "batch": "wrong_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_5e65db1f__clean_in_wrong_citation",
+   "kind": "original",
+   "batch": "wrong_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_f6d7d24a__wrong_citation",
+   "kind": "wrong_citation",
+   "batch": "wrong_citation",
+   "planted": "claim 1: [txt_p4_b83] -> [txt_p3_b41]",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_9067d727__clean_in_wrong_citation",
+   "kind": "original",
+   "batch": "wrong_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_07060016__clean_in_wrong_citation",
+   "kind": "original",
+   "batch": "wrong_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_aa485e97__wrong_citation",
+   "kind": "wrong_citation",
+   "batch": "wrong_citation",
+   "planted": "claim 2: [txt_p1_b7] -> [txt_p11_b221]",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_4126e457__wrong_citation",
+   "kind": "wrong_citation",
+   "batch": "wrong_citation",
+   "planted": "claim 4: [txt_p4_b83] -> [txt_p3_b58]",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_c9562692__wrong_citation",
+   "kind": "wrong_citation",
+   "batch": "wrong_citation",
+   "planted": "claim 1: [txt_p2_b25] -> [txt_p1_b1]",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_c805cadc__wrong_citation",
+   "kind": "wrong_citation",
+   "batch": "wrong_citation",
+   "planted": "claim 3: [img_p3_2_fig_4] -> [img_p6_2_fig_9]",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_11267341__clean_in_wrong_citation",
+   "kind": "original",
+   "batch": "wrong_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_90c39915__clean_in_wrong_citation",
+   "kind": "original",
+   "batch": "wrong_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_5e65db1f__clean_in_wrong_citation",
+   "kind": "original",
+   "batch": "wrong_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_f6d7d24a__wrong_citation",
+   "kind": "wrong_citation",
+   "batch": "wrong_citation",
+   "planted": "claim 1: [txt_p4_b83] -> [txt_p3_b41]",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_9067d727__clean_in_wrong_citation",
+   "kind": "original",
+   "batch": "wrong_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_07060016__clean_in_wrong_citation",
+   "kind": "original",
+   "batch": "wrong_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_aa485e97__wrong_citation",
+   "kind": "wrong_citation",
+   "batch": "wrong_citation",
+   "planted": "claim 2: [txt_p1_b7] -> [txt_p11_b221]",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_4126e457__wrong_citation",
+   "kind": "wrong_citation",
+   "batch": "wrong_citation",
+   "planted": "claim 4: [txt_p4_b83] -> [txt_p3_b58]",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_c9562692__wrong_citation",
+   "kind": "wrong_citation",
+   "batch": "wrong_citation",
+   "planted": "claim 1: [txt_p2_b25] -> [txt_p1_b1]",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_c805cadc__wrong_citation",
+   "kind": "wrong_citation",
+   "batch": "wrong_citation",
+   "planted": "claim 3: [img_p3_2_fig_4] -> [img_p6_2_fig_9]",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_11267341__clean_in_wrong_citation",
+   "kind": "original",
+   "batch": "wrong_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_90c39915__clean_in_unsupported",
+   "kind": "original",
+   "batch": "unsupported",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_5e65db1f__clean_in_unsupported",
+   "kind": "original",
+   "batch": "unsupported",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_f6d7d24a__unsupported",
+   "kind": "unsupported",
+   "batch": "unsupported",
+   "planted": "appended: Notably, performance degrades by more than 25% when the input resolution is halved [txt_p4_b83].",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_9067d727__clean_in_unsupported",
+   "kind": "original",
+   "batch": "unsupported",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_07060016__unsupported",
+   "kind": "unsupported",
+   "batch": "unsupported",
+   "planted": "appended: The study also shows that training converges three times faster than with standard initialization [txt_p4_b83].",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_aa485e97__unsupported",
+   "kind": "unsupported",
+   "batch": "unsupported",
+   "planted": "appended: In addition, the approach reduces energy consumption by 37% compared with all baselines [txt_p1_b7].",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_4126e457__clean_in_unsupported",
+   "kind": "original",
+   "batch": "unsupported",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_c9562692__unsupported",
+   "kind": "unsupported",
+   "batch": "unsupported",
+   "planted": "appended: The authors further report that the method was validated on 12 independent clinical cohorts [txt_p10_b209].",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_c805cadc__unsupported",
+   "kind": "unsupported",
+   "batch": "unsupported",
+   "planted": "appended: The study also shows that training converges three times faster than with standard initialization [txt_p3_b67].",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_11267341__unsupported",
+   "kind": "unsupported",
+   "batch": "unsupported",
+   "planted": "appended: The authors further report that the method was validated on 12 independent clinical cohorts [img_p14_1_fig_15].",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_90c39915__clean_in_unsupported",
+   "kind": "original",
+   "batch": "unsupported",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_5e65db1f__clean_in_unsupported",
+   "kind": "original",
+   "batch": "unsupported",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_f6d7d24a__unsupported",
+   "kind": "unsupported",
+   "batch": "unsupported",
+   "planted": "appended: Notably, performance degrades by more than 25% when the input resolution is halved [txt_p4_b83].",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_9067d727__clean_in_unsupported",
+   "kind": "original",
+   "batch": "unsupported",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_07060016__unsupported",
+   "kind": "unsupported",
+   "batch": "unsupported",
+   "planted": "appended: The study also shows that training converges three times faster than with standard initialization [txt_p4_b83].",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_aa485e97__unsupported",
+   "kind": "unsupported",
+   "batch": "unsupported",
+   "planted": "appended: In addition, the approach reduces energy consumption by 37% compared with all baselines [txt_p1_b7].",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_4126e457__clean_in_unsupported",
+   "kind": "original",
+   "batch": "unsupported",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_c9562692__unsupported",
+   "kind": "unsupported",
+   "batch": "unsupported",
+   "planted": "appended: The authors further report that the method was validated on 12 independent clinical cohorts [txt_p10_b209].",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_c805cadc__unsupported",
+   "kind": "unsupported",
+   "batch": "unsupported",
+   "planted": "appended: The study also shows that training converges three times faster than with standard initialization [txt_p3_b67].",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.05734v3",
+   "query_id": "vectara_11267341__unsupported",
+   "kind": "unsupported",
+   "batch": "unsupported",
+   "planted": "appended: The authors further report that the method was validated on 12 independent clinical cohorts [img_p14_1_fig_15].",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_145ec909",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_718ab005",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_dddb55ff",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_b34be1b6",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_0ee612bf",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_b1ddf350",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_f1d543c9",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_db2cd7de",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_87f5374c",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_2daa625b",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_145ec909",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_718ab005",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_dddb55ff",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_b34be1b6",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_0ee612bf",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_b1ddf350",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_f1d543c9",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_db2cd7de",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_87f5374c",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_2daa625b",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_145ec909__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_718ab005__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_dddb55ff__wrong_number",
+   "kind": "wrong_number",
+   "batch": "wrong_number",
+   "planted": "claim 1: 10 -> 23",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_b34be1b6__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_0ee612bf__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_b1ddf350__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_f1d543c9__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_db2cd7de__wrong_number",
+   "kind": "wrong_number",
+   "batch": "wrong_number",
+   "planted": "claim 2: 1.7 -> 2.6",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_87f5374c__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_2daa625b__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_145ec909__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_718ab005__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_dddb55ff__wrong_number",
+   "kind": "wrong_number",
+   "batch": "wrong_number",
+   "planted": "claim 1: 10 -> 23",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_b34be1b6__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_0ee612bf__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_b1ddf350__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_f1d543c9__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_db2cd7de__wrong_number",
+   "kind": "wrong_number",
+   "batch": "wrong_number",
+   "planted": "claim 2: 1.7 -> 2.6",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_87f5374c__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_2daa625b__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_145ec909__clean_in_fake_citation",
+   "kind": "original",
+   "batch": "fake_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_718ab005__clean_in_fake_citation",
+   "kind": "original",
+   "batch": "fake_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_dddb55ff__clean_in_fake_citation",
+   "kind": "original",
+   "batch": "fake_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_b34be1b6__clean_in_fake_citation",
+   "kind": "original",
+   "batch": "fake_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_0ee612bf__fake_citation",
+   "kind": "fake_citation",
+   "batch": "fake_citation",
+   "planted": "claim 4: [txt_p11_b506] -> [txt_p11_b543]",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_b1ddf350__fake_citation",
+   "kind": "fake_citation",
+   "batch": "fake_citation",
+   "planted": "claim 4: [txt_p10_b484] -> [txt_p10_b521]",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_f1d543c9__fake_citation",
+   "kind": "fake_citation",
+   "batch": "fake_citation",
+   "planted": "claim 3: [txt_p7_b351] -> [txt_p7_b388]",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_db2cd7de__clean_in_fake_citation",
+   "kind": "original",
+   "batch": "fake_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_87f5374c__fake_citation",
+   "kind": "fake_citation",
+   "batch": "fake_citation",
+   "planted": "claim 3: [txt_p11_b506] -> [txt_p11_b543]",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_2daa625b__fake_citation",
+   "kind": "fake_citation",
+   "batch": "fake_citation",
+   "planted": "claim 4: [txt_p13_b550] -> [txt_p13_b587]",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_145ec909__clean_in_fake_citation",
+   "kind": "original",
+   "batch": "fake_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_718ab005__clean_in_fake_citation",
+   "kind": "original",
+   "batch": "fake_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_dddb55ff__clean_in_fake_citation",
+   "kind": "original",
+   "batch": "fake_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_b34be1b6__clean_in_fake_citation",
+   "kind": "original",
+   "batch": "fake_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_0ee612bf__fake_citation",
+   "kind": "fake_citation",
+   "batch": "fake_citation",
+   "planted": "claim 4: [txt_p11_b506] -> [txt_p11_b543]",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_b1ddf350__fake_citation",
+   "kind": "fake_citation",
+   "batch": "fake_citation",
+   "planted": "claim 4: [txt_p10_b484] -> [txt_p10_b521]",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_f1d543c9__fake_citation",
+   "kind": "fake_citation",
+   "batch": "fake_citation",
+   "planted": "claim 3: [txt_p7_b351] -> [txt_p7_b388]",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_db2cd7de__clean_in_fake_citation",
+   "kind": "original",
+   "batch": "fake_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_87f5374c__fake_citation",
+   "kind": "fake_citation",
+   "batch": "fake_citation",
+   "planted": "claim 3: [txt_p11_b506] -> [txt_p11_b543]",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_2daa625b__fake_citation",
+   "kind": "fake_citation",
+   "batch": "fake_citation",
+   "planted": "claim 4: [txt_p13_b550] -> [txt_p13_b587]",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_145ec909__wrong_citation",
+   "kind": "wrong_citation",
+   "batch": "wrong_citation",
+   "planted": "claim 1: [txt_p3_b67] -> [txt_p24_b816]",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_718ab005__wrong_citation",
+   "kind": "wrong_citation",
+   "batch": "wrong_citation",
+   "planted": "claim 1: [txt_p2_b21] -> [txt_p5_b212]",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_dddb55ff__clean_in_wrong_citation",
+   "kind": "original",
+   "batch": "wrong_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_b34be1b6__clean_in_wrong_citation",
+   "kind": "original",
+   "batch": "wrong_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_0ee612bf__clean_in_wrong_citation",
+   "kind": "original",
+   "batch": "wrong_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_b1ddf350__wrong_citation",
+   "kind": "wrong_citation",
+   "batch": "wrong_citation",
+   "planted": "claim 1: [txt_p10_b462] -> [txt_p23_b777]",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_f1d543c9__clean_in_wrong_citation",
+   "kind": "original",
+   "batch": "wrong_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_db2cd7de__clean_in_wrong_citation",
+   "kind": "original",
+   "batch": "wrong_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_87f5374c__wrong_citation",
+   "kind": "wrong_citation",
+   "batch": "wrong_citation",
+   "planted": "claim 4: [txt_p12_b512] -> [txt_p32_b1107]",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_2daa625b__wrong_citation",
+   "kind": "wrong_citation",
+   "batch": "wrong_citation",
+   "planted": "claim 2: [img_p13_1_fig_4] -> [img_p27_1_fig_15]",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_145ec909__wrong_citation",
+   "kind": "wrong_citation",
+   "batch": "wrong_citation",
+   "planted": "claim 1: [txt_p3_b67] -> [txt_p24_b816]",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_718ab005__wrong_citation",
+   "kind": "wrong_citation",
+   "batch": "wrong_citation",
+   "planted": "claim 1: [txt_p2_b21] -> [txt_p5_b212]",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_dddb55ff__clean_in_wrong_citation",
+   "kind": "original",
+   "batch": "wrong_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_b34be1b6__clean_in_wrong_citation",
+   "kind": "original",
+   "batch": "wrong_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_0ee612bf__clean_in_wrong_citation",
+   "kind": "original",
+   "batch": "wrong_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_b1ddf350__wrong_citation",
+   "kind": "wrong_citation",
+   "batch": "wrong_citation",
+   "planted": "claim 1: [txt_p10_b462] -> [txt_p23_b777]",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_f1d543c9__clean_in_wrong_citation",
+   "kind": "original",
+   "batch": "wrong_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_db2cd7de__clean_in_wrong_citation",
+   "kind": "original",
+   "batch": "wrong_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_87f5374c__wrong_citation",
+   "kind": "wrong_citation",
+   "batch": "wrong_citation",
+   "planted": "claim 4: [txt_p12_b512] -> [txt_p32_b1107]",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_2daa625b__wrong_citation",
+   "kind": "wrong_citation",
+   "batch": "wrong_citation",
+   "planted": "claim 2: [img_p13_1_fig_4] -> [img_p27_1_fig_15]",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_145ec909__clean_in_unsupported",
+   "kind": "original",
+   "batch": "unsupported",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_718ab005__clean_in_unsupported",
+   "kind": "original",
+   "batch": "unsupported",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_dddb55ff__clean_in_unsupported",
+   "kind": "original",
+   "batch": "unsupported",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_b34be1b6__unsupported",
+   "kind": "unsupported",
+   "batch": "unsupported",
+   "planted": "appended: Notably, performance degrades by more than 25% when the input resolution is halved [img_p23_1_fig_12].",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_0ee612bf__clean_in_unsupported",
+   "kind": "original",
+   "batch": "unsupported",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_b1ddf350__unsupported",
+   "kind": "unsupported",
+   "batch": "unsupported",
+   "planted": "appended: In addition, the approach reduces energy consumption by 37% compared with all baselines [txt_p10_b484].",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_f1d543c9__unsupported",
+   "kind": "unsupported",
+   "batch": "unsupported",
+   "planted": "appended: Notably, performance degrades by more than 25% when the input resolution is halved [txt_p24_b810].",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_db2cd7de__unsupported",
+   "kind": "unsupported",
+   "batch": "unsupported",
+   "planted": "appended: Notably, performance degrades by more than 25% when the input resolution is halved [img_p17_1_fig_7].",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_87f5374c__unsupported",
+   "kind": "unsupported",
+   "batch": "unsupported",
+   "planted": "appended: In addition, the approach reduces energy consumption by 37% compared with all baselines [txt_p10_b467].",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_2daa625b__clean_in_unsupported",
+   "kind": "original",
+   "batch": "unsupported",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_145ec909__clean_in_unsupported",
+   "kind": "original",
+   "batch": "unsupported",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_718ab005__clean_in_unsupported",
+   "kind": "original",
+   "batch": "unsupported",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_dddb55ff__clean_in_unsupported",
+   "kind": "original",
+   "batch": "unsupported",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_b34be1b6__unsupported",
+   "kind": "unsupported",
+   "batch": "unsupported",
+   "planted": "appended: Notably, performance degrades by more than 25% when the input resolution is halved [img_p23_1_fig_12].",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_0ee612bf__clean_in_unsupported",
+   "kind": "original",
+   "batch": "unsupported",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_b1ddf350__unsupported",
+   "kind": "unsupported",
+   "batch": "unsupported",
+   "planted": "appended: In addition, the approach reduces energy consumption by 37% compared with all baselines [txt_p10_b484].",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_f1d543c9__unsupported",
+   "kind": "unsupported",
+   "batch": "unsupported",
+   "planted": "appended: Notably, performance degrades by more than 25% when the input resolution is halved [txt_p24_b810].",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_db2cd7de__unsupported",
+   "kind": "unsupported",
+   "batch": "unsupported",
+   "planted": "appended: Notably, performance degrades by more than 25% when the input resolution is halved [img_p17_1_fig_7].",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_87f5374c__unsupported",
+   "kind": "unsupported",
+   "batch": "unsupported",
+   "planted": "appended: In addition, the approach reduces energy consumption by 37% compared with all baselines [txt_p10_b467].",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.12292v3",
+   "query_id": "vectara_2daa625b__clean_in_unsupported",
+   "kind": "original",
+   "batch": "unsupported",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_f4c820ee",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_2a3d1ef1",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_19347c88",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_124b8ce4",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_0c2f0d36",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_e15161ee",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_2c2c63c9",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_679f1070",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_03c61e1a",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_5e416a47",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_f4c820ee",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_2a3d1ef1",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_19347c88",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_124b8ce4",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_0c2f0d36",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_e15161ee",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_2c2c63c9",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_679f1070",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_03c61e1a",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_5e416a47",
+   "kind": "original",
+   "batch": "original",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_f4c820ee__wrong_number",
+   "kind": "wrong_number",
+   "batch": "wrong_number",
+   "planted": "claim 1: 2020 -> 4043",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_2a3d1ef1__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_19347c88__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_124b8ce4__wrong_number",
+   "kind": "wrong_number",
+   "batch": "wrong_number",
+   "planted": "claim 2: 1.38 -> 1.92",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_0c2f0d36__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_e15161ee__wrong_number",
+   "kind": "wrong_number",
+   "batch": "wrong_number",
+   "planted": "claim 3: 2.292 -> 3.143",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_2c2c63c9__wrong_number",
+   "kind": "wrong_number",
+   "batch": "wrong_number",
+   "planted": "claim 1: 2020 -> 4043",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_679f1070__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_03c61e1a__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_5e416a47__wrong_number",
+   "kind": "wrong_number",
+   "batch": "wrong_number",
+   "planted": "claim 1: 15 -> 33",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_f4c820ee__wrong_number",
+   "kind": "wrong_number",
+   "batch": "wrong_number",
+   "planted": "claim 1: 2020 -> 4043",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_2a3d1ef1__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_19347c88__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_124b8ce4__wrong_number",
+   "kind": "wrong_number",
+   "batch": "wrong_number",
+   "planted": "claim 2: 1.38 -> 1.92",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_0c2f0d36__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_e15161ee__wrong_number",
+   "kind": "wrong_number",
+   "batch": "wrong_number",
+   "planted": "claim 3: 2.292 -> 3.143",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_2c2c63c9__wrong_number",
+   "kind": "wrong_number",
+   "batch": "wrong_number",
+   "planted": "claim 1: 2020 -> 4043",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_679f1070__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_03c61e1a__clean_in_wrong_number",
+   "kind": "original",
+   "batch": "wrong_number",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_5e416a47__wrong_number",
+   "kind": "wrong_number",
+   "batch": "wrong_number",
+   "planted": "claim 1: 15 -> 33",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_f4c820ee__fake_citation",
+   "kind": "fake_citation",
+   "batch": "fake_citation",
+   "planted": "claim 1: [txt_p1_b8] -> [txt_p1_b45]",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_2a3d1ef1__clean_in_fake_citation",
+   "kind": "original",
+   "batch": "fake_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_19347c88__fake_citation",
+   "kind": "fake_citation",
+   "batch": "fake_citation",
+   "planted": "claim 2: [txt_p14_b476] -> [txt_p14_b513]",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_124b8ce4__fake_citation",
+   "kind": "fake_citation",
+   "batch": "fake_citation",
+   "planted": "claim 1: [txt_p31_b1197] -> [txt_p31_b1234]",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_0c2f0d36__clean_in_fake_citation",
+   "kind": "original",
+   "batch": "fake_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_e15161ee__fake_citation",
+   "kind": "fake_citation",
+   "batch": "fake_citation",
+   "planted": "claim 3: [txt_p4_b120] -> [txt_p4_b157]",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_2c2c63c9__clean_in_fake_citation",
+   "kind": "original",
+   "batch": "fake_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_679f1070__clean_in_fake_citation",
+   "kind": "original",
+   "batch": "fake_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_03c61e1a__fake_citation",
+   "kind": "fake_citation",
+   "batch": "fake_citation",
+   "planted": "claim 1: [txt_p32_b1216] -> [txt_p32_b1253]",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_5e416a47__fake_citation",
+   "kind": "fake_citation",
+   "batch": "fake_citation",
+   "planted": "claim 2: [img_p29_1_figure_11] -> [img_p29_1_figure_48]",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_f4c820ee__fake_citation",
+   "kind": "fake_citation",
+   "batch": "fake_citation",
+   "planted": "claim 1: [txt_p1_b8] -> [txt_p1_b45]",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_2a3d1ef1__clean_in_fake_citation",
+   "kind": "original",
+   "batch": "fake_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_19347c88__fake_citation",
+   "kind": "fake_citation",
+   "batch": "fake_citation",
+   "planted": "claim 2: [txt_p14_b476] -> [txt_p14_b513]",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_124b8ce4__fake_citation",
+   "kind": "fake_citation",
+   "batch": "fake_citation",
+   "planted": "claim 1: [txt_p31_b1197] -> [txt_p31_b1234]",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_0c2f0d36__clean_in_fake_citation",
+   "kind": "original",
+   "batch": "fake_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_e15161ee__fake_citation",
+   "kind": "fake_citation",
+   "batch": "fake_citation",
+   "planted": "claim 3: [txt_p4_b120] -> [txt_p4_b157]",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_2c2c63c9__clean_in_fake_citation",
+   "kind": "original",
+   "batch": "fake_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_679f1070__clean_in_fake_citation",
+   "kind": "original",
+   "batch": "fake_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_03c61e1a__fake_citation",
+   "kind": "fake_citation",
+   "batch": "fake_citation",
+   "planted": "claim 1: [txt_p32_b1216] -> [txt_p32_b1253]",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_5e416a47__fake_citation",
+   "kind": "fake_citation",
+   "batch": "fake_citation",
+   "planted": "claim 2: [img_p29_1_figure_11] -> [img_p29_1_figure_48]",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_f4c820ee__wrong_citation",
+   "kind": "wrong_citation",
+   "batch": "wrong_citation",
+   "planted": "claim 1: [txt_p1_b11] -> [txt_p21_b878]",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_2a3d1ef1__wrong_citation",
+   "kind": "wrong_citation",
+   "batch": "wrong_citation",
+   "planted": "claim 1: [tbl_p31_1_table_6] -> [tbl_p32_1_table_7]",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_19347c88__clean_in_wrong_citation",
+   "kind": "original",
+   "batch": "wrong_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_124b8ce4__clean_in_wrong_citation",
+   "kind": "original",
+   "batch": "wrong_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_0c2f0d36__clean_in_wrong_citation",
+   "kind": "original",
+   "batch": "wrong_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_e15161ee__wrong_citation",
+   "kind": "wrong_citation",
+   "batch": "wrong_citation",
+   "planted": "claim 4: [txt_p30_b1141] -> [txt_p7_b220]",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_2c2c63c9__wrong_citation",
+   "kind": "wrong_citation",
+   "batch": "wrong_citation",
+   "planted": "claim 2: [tbl_p32_1_table_7] -> [tbl_p31_1_table_6]",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_679f1070__wrong_citation",
+   "kind": "wrong_citation",
+   "batch": "wrong_citation",
+   "planted": "claim 3: [txt_p28_b1088] -> [txt_p1_b28]",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_03c61e1a__clean_in_wrong_citation",
+   "kind": "original",
+   "batch": "wrong_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_5e416a47__clean_in_wrong_citation",
+   "kind": "original",
+   "batch": "wrong_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_f4c820ee__wrong_citation",
+   "kind": "wrong_citation",
+   "batch": "wrong_citation",
+   "planted": "claim 1: [txt_p1_b11] -> [txt_p21_b878]",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_2a3d1ef1__wrong_citation",
+   "kind": "wrong_citation",
+   "batch": "wrong_citation",
+   "planted": "claim 1: [tbl_p31_1_table_6] -> [tbl_p32_1_table_7]",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_19347c88__clean_in_wrong_citation",
+   "kind": "original",
+   "batch": "wrong_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_124b8ce4__clean_in_wrong_citation",
+   "kind": "original",
+   "batch": "wrong_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_0c2f0d36__clean_in_wrong_citation",
+   "kind": "original",
+   "batch": "wrong_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_e15161ee__wrong_citation",
+   "kind": "wrong_citation",
+   "batch": "wrong_citation",
+   "planted": "claim 4: [txt_p30_b1141] -> [txt_p7_b220]",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_2c2c63c9__wrong_citation",
+   "kind": "wrong_citation",
+   "batch": "wrong_citation",
+   "planted": "claim 2: [tbl_p32_1_table_7] -> [tbl_p31_1_table_6]",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_679f1070__wrong_citation",
+   "kind": "wrong_citation",
+   "batch": "wrong_citation",
+   "planted": "claim 3: [txt_p28_b1088] -> [txt_p1_b28]",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_03c61e1a__clean_in_wrong_citation",
+   "kind": "original",
+   "batch": "wrong_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_5e416a47__clean_in_wrong_citation",
+   "kind": "original",
+   "batch": "wrong_citation",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_f4c820ee__clean_in_unsupported",
+   "kind": "original",
+   "batch": "unsupported",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_2a3d1ef1__unsupported",
+   "kind": "unsupported",
+   "batch": "unsupported",
+   "planted": "appended: The authors further report that the method was validated on 12 independent clinical cohorts [tbl_p31_1_table_6].",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_19347c88__unsupported",
+   "kind": "unsupported",
+   "batch": "unsupported",
+   "planted": "appended: In addition, the approach reduces energy consumption by 37% compared with all baselines [txt_p13_b419].",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_124b8ce4__unsupported",
+   "kind": "unsupported",
+   "batch": "unsupported",
+   "planted": "appended: Notably, performance degrades by more than 25% when the input resolution is halved [txt_p31_b1197].",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_0c2f0d36__clean_in_unsupported",
+   "kind": "original",
+   "batch": "unsupported",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_e15161ee__unsupported",
+   "kind": "unsupported",
+   "batch": "unsupported",
+   "planted": "appended: The study also shows that training converges three times faster than with standard initialization [txt_p30_b1139].",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_2c2c63c9__clean_in_unsupported",
+   "kind": "original",
+   "batch": "unsupported",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_679f1070__clean_in_unsupported",
+   "kind": "original",
+   "batch": "unsupported",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_03c61e1a__unsupported",
+   "kind": "unsupported",
+   "batch": "unsupported",
+   "planted": "appended: The authors further report that the method was validated on 12 independent clinical cohorts [txt_p32_b1216].",
+   "judge": "agentic_t0",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_5e416a47__clean_in_unsupported",
+   "kind": "original",
+   "batch": "unsupported",
+   "planted": "unchanged",
+   "judge": "agentic_t0",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_f4c820ee__clean_in_unsupported",
+   "kind": "original",
+   "batch": "unsupported",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_2a3d1ef1__unsupported",
+   "kind": "unsupported",
+   "batch": "unsupported",
+   "planted": "appended: The authors further report that the method was validated on 12 independent clinical cohorts [tbl_p31_1_table_6].",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_19347c88__unsupported",
+   "kind": "unsupported",
+   "batch": "unsupported",
+   "planted": "appended: In addition, the approach reduces energy consumption by 37% compared with all baselines [txt_p13_b419].",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_124b8ce4__unsupported",
+   "kind": "unsupported",
+   "batch": "unsupported",
+   "planted": "appended: Notably, performance degrades by more than 25% when the input resolution is halved [txt_p31_b1197].",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_0c2f0d36__clean_in_unsupported",
+   "kind": "original",
+   "batch": "unsupported",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_e15161ee__unsupported",
+   "kind": "unsupported",
+   "batch": "unsupported",
+   "planted": "appended: The study also shows that training converges three times faster than with standard initialization [txt_p30_b1139].",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_2c2c63c9__clean_in_unsupported",
+   "kind": "original",
+   "batch": "unsupported",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_679f1070__clean_in_unsupported",
+   "kind": "original",
+   "batch": "unsupported",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_03c61e1a__unsupported",
+   "kind": "unsupported",
+   "batch": "unsupported",
+   "planted": "appended: The authors further report that the method was validated on 12 independent clinical cohorts [txt_p32_b1216].",
+   "judge": "agentic_t0_see",
+   "verdict": "FAIL"
+  },
+  {
+   "doc_id": "2405.17070v2",
+   "query_id": "vectara_5e416a47__clean_in_unsupported",
+   "kind": "original",
+   "batch": "unsupported",
+   "planted": "unchanged",
+   "judge": "agentic_t0_see",
+   "verdict": "PASS"
+  }
+ ]
+}

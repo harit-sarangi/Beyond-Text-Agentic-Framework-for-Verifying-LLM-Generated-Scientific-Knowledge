@@ -28,7 +28,8 @@ class LLMConfig:
         default_factory=lambda: os.getenv("AUDITOR_LLM_MODEL", "google/gemini-3.8-flash")
     )
     vision_model: str = field(
-        default_factory=lambda: os.getenv("VISION_LLM_MODEL", "google/gemini-3.5-flash-lite")
+        # figure descriptions: gpt-6-luna won the blind human check (70% vs 57% correct, Oct 16)
+        default_factory=lambda: os.getenv("VISION_LLM_MODEL", "openai/gpt-6-luna")
     )
     api_key: str = field(
         default_factory=lambda: os.getenv("OPENROUTER_API_KEY") or os.getenv("OPENAI_API_KEY", "")
@@ -77,12 +78,14 @@ class EvaluationConfig:
     )
     # Independent of the pipeline's models (reasoner GLM, judge Gemini): default = the answer judge
     visual_support_model: str = field(
-        default_factory=lambda: os.getenv("VISUAL_SUPPORT_MODEL") or os.getenv("ANSWER_JUDGE_MODEL", "openai/gpt-4o")
+        default_factory=lambda: os.getenv("VISUAL_SUPPORT_MODEL") or os.getenv("ANSWER_JUDGE_MODEL", "qwen/qwen3.8-omni-flash")
     )
     # Reference-based correctness judge for datasets scored by an LLM (DocBench). gpt-4o matches
     # the judge of the Doc-Agent DocBench baseline, so accuracies are comparable.
     answer_judge_model: str = field(
-        default_factory=lambda: os.getenv("ANSWER_JUDGE_MODEL", "openai/gpt-4o")
+        # qwen3.8-omni-flash agreed best with human labels on disputed cases (experiment J1, Oct 17);
+        # it replaced gpt-4o (May 2024)
+        default_factory=lambda: os.getenv("ANSWER_JUDGE_MODEL", "qwen/qwen3.8-omni-flash")
     )
 
 @dataclass

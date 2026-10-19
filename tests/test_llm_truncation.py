@@ -43,6 +43,17 @@ def test_truncated_judge_reply_is_error_and_not_cached():
     assert client.payloads[0]["extra_body"]["reasoning"]["max_tokens"] < client.payloads[0]["max_tokens"]
 
 
+def test_adjudicator_derived_rule_is_default_and_versioned():
+    client = _FakeClient([('{"verdict": "CONSISTENT"}', "stop")])
+    judge = ConflictAdjudicator(model_name="fake/model", client=client)
+    judge.cache = _MemCache()
+    judge.adjudicate("claim", "text", "a", "table", "b")
+    assert judge.prompt_version == "cmci-adjudicator-v2"
+    assert "DERIVED" in client.payloads[0]["messages"][0]["content"]
+    old = ConflictAdjudicator(model_name="fake/model", client=client, derived_rule=False)
+    assert old.prompt_version == "cmci-adjudicator-v1" and "DERIVED" not in old.system_prompt
+
+
 def _auditor(tmp_path, replies):
     manifest = tmp_path / "m.json"
     manifest.write_text(json.dumps({"modalities": {"text": [], "tables": [], "images": []}}), encoding="utf-8")

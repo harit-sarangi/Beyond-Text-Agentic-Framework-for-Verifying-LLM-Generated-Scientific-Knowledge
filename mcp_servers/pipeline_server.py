@@ -79,13 +79,15 @@ def _queries(questions: list[str], prefix: str = "mcp_q") -> list[dict]:
 # ------------------------------------------------------------------ Stage 1
 @mcp.tool()
 @_quiet
-def extract_document(file_path: str, describe_figures: bool = core.DEFAULT_VERBALIZE_FIGURES) -> dict:
+def extract_document(file_path: str, describe_figures: bool = core.DEFAULT_VERBALIZE_FIGURES,
+                     vision_model: Optional[str] = None) -> dict:
     """Stage 1: extract text blocks, tables and figures (with evidence IDs and page positions) from a
     PDF or DOCX file; reuses an existing extraction. describe_figures adds a vision-model description
-    per figure (one cached call each)."""
+    per figure (one cached call each). vision_model: any OpenRouter model ID (default: configured)."""
     if not os.path.exists(file_path):
         return {"error": f"File not found: {file_path}", "status": "FAILED"}
     doc_id, manifest_path = core.ensure_manifest(file_path, verbalize_figures=describe_figures,
+                                                 vision_model=core.resolve_models({"vision_model": vision_model})["vision_model"],
                                                  log=lambda m: print(m, file=sys.stderr))
     import json
     mods = json.load(open(manifest_path, encoding="utf-8")).get("modalities", {})
@@ -97,14 +99,16 @@ def extract_document(file_path: str, describe_figures: bool = core.DEFAULT_VERBA
 # ------------------------------------------------------------------ Stage 3
 @mcp.tool()
 @_quiet
-def answer_questions(doc_id: str, questions: list[str], reasoner_mode: str = core.DEFAULT_REASONER_MODE) -> dict:
+def answer_questions(doc_id: str, questions: list[str], reasoner_mode: str = core.DEFAULT_REASONER_MODE,
+                     reasoning_model: Optional[str] = None) -> dict:
     """Stage 3: answer questions about an extracted document. Answers cite evidence IDs in brackets
     and say "Not found in the document." when the paper does not contain the answer.
     reasoner_mode: routed (default) | batch | agentic | hybrid."""
     mp = _manifest_path(doc_id)
     if not mp:
         return {"error": f"No extracted document '{doc_id}' (call extract_document first)", "status": "FAILED"}
-    reasoner = core.build_reasoner(reasoner_mode, tool_budget=core.DEFAULT_REASONER_TOOL_BUDGET)
+    reasoner = core.build_reasoner(reasoner_mode, model_name=core.resolve_models({"reasoning_model": reasoning_model})["reasoning_model"],
+                                   tool_budget=core.DEFAULT_REASONER_TOOL_BUDGET)
     res = reasoner.run_multi_query(_queries(questions), mp)
     return {"status": "SUCCESS", "doc_id": doc_id, "reasoner_mode": reasoner_mode, "model": reasoner.model_name,
             "answers": [{"question_id": r.get("query_id"), "answer": r.get("answer", ""),
@@ -117,7 +121,7 @@ def answer_questions(doc_id: str, questions: list[str], reasoner_mode: str = cor
 @mcp.tool()
 @_quiet
 def verify_answer(doc_id: str, question: str, answer: str,
-                  judge_tool_budget: int = core.DEFAULT_JUDGE_TOOL_BUDGET) -> dict:
+                  judge_tool_budget: int = core.DEFAULT_JUDGE_TOOL_BUDGET, auditor_model: Optional[str] = None) -> dict:
     """Stage 4: judge ONE answer against the paper. The answer should cite evidence IDs in brackets
     (e.g. [tbl_p5_1_table_2]). Returns PASS/FAIL with issues per claim (invalid citation, wrong value,
     contradicted, unsupported, uncited) and the exact tool checks. judge_tool_budget: searches the judge
@@ -126,7 +130,8 @@ def verify_answer(doc_id: str, question: str, answer: str,
     if not mp:
         return {"error": f"No extracted document '{doc_id}' (call extract_document first)", "status": "FAILED"}
     from src.stage4_consistency.judge_tools import EvidenceTools
-    judge = core.build_auditor("agentic", tool_budget=judge_tool_budget)
+    judge = core.build_auditor("agentic", model_name=core.resolve_models({"auditor_model": auditor_model})["auditor_model"],
+                               tool_budget=judge_tool_budget)
     v = judge.judge_answer("mcp_answer", question, answer, EvidenceTools(mp))
     return {"status": v.get("status"), "judge_model": judge.model_name, "issues": v.get("issue_details", []),
             "dismissed_flags": v.get("dismissed_flags", []), "tool_report": v.get("tool_report", []),
@@ -136,7 +141,8 @@ def verify_answer(doc_id: str, question: str, answer: str,
 # ------------------------------------------------------------------ Stage 2
 @mcp.tool()
 @_quiet
-def evaluate_answers(doc_id: str, items: list[dict]) -> dict:
+def evaluate_answers(doc_id: str, items: list[dict], answer_judge_model: Optional[str] = None,
+                     visual_support_model: Optional[str] = None, cmci_model: Optional[str] = None) -> dict:
     """Stage 2: metrics for answers about a document. items: [{"question", "answer", "ground_truth"?}].
     Reference-free metrics always (citation validity, faithfulness, citation F1, CMCI); reference-based
     metrics when ground_truth is given. Writes a report folder."""
@@ -151,7 +157,9 @@ def evaluate_answers(doc_id: str, items: list[dict]) -> dict:
         qmeta.append({"query_id": qid, "question": it.get("question", ""), "expected_modality": "multi",
                       **({"ground_truth": it["ground_truth"]} if it.get("ground_truth") else {})})
         responses.append({"query_id": qid, "answer": it.get("answer", ""), "reasoning_trajectory": ""})
-    summary = Stage2Evaluator(base_report_dir=out_dir).evaluate_document(
+    models = core.resolve_models({"answer_judge_model": answer_judge_model, "visual_support_model": visual_support_model,
+                                  "cmci_model": cmci_model})
+    summary = core.build_evaluator(out_dir, models).evaluate_document(
         doc_id=doc_id, batch_responses=responses, query_metadata=qmeta, manifest_path=mp)
     rf = summary.get("reference_free_evaluation", {})
     return {"status": "SUCCESS", "report_path": out_dir,
@@ -169,35 +177,45 @@ def run_full_pipeline(file_path: str, questions: Optional[list[str]] = None,
                       judge_tool_budget: int = core.DEFAULT_JUDGE_TOOL_BUDGET,
                       max_retries: int = core.DEFAULT_MAX_RETRIES,
                       describe_figures: bool = core.DEFAULT_VERBALIZE_FIGURES,
-                      see_evidence: bool = core.DEFAULT_SEE_EVIDENCE) -> dict:
+                      see_evidence: bool = core.DEFAULT_SEE_EVIDENCE,
+                      vision_model: Optional[str] = None, reasoning_model: Optional[str] = None,
+                      auditor_model: Optional[str] = None, answer_judge_model: Optional[str] = None,
+                      visual_support_model: Optional[str] = None, cmci_model: Optional[str] = None) -> dict:
     """All stages for one file: extract -> answer -> judge (failed answers re-answered with the judge's
     feedback) -> evaluate. questions: your own questions; if omitted, the document's benchmark questions
     (or the 6 general questions). see_evidence: agents see figure/table images. Defaults = CLI/UI
-    defaults. Recorded in the cost ledger."""
+    defaults. Models: any OpenRouter model ID per role (default: configured / evaluation-based).
+    Recorded in the cost ledger."""
     if not os.path.exists(file_path):
         return {"error": f"File not found: {file_path}", "status": "FAILED"}
     from src.stage2_evaluation.evaluator import Stage2Evaluator
     from src.utils import cost_ledger
     before = cost_ledger.openrouter_usage()
     t0 = time.time()
-    doc_id, mp = core.ensure_manifest(file_path, verbalize_figures=describe_figures, log=lambda m: print(m, file=sys.stderr))
+    models = core.resolve_models({"vision_model": vision_model, "reasoning_model": reasoning_model,
+                                  "auditor_model": auditor_model, "answer_judge_model": answer_judge_model,
+                                  "visual_support_model": visual_support_model, "cmci_model": cmci_model})
+    doc_id, mp = core.ensure_manifest(file_path, verbalize_figures=describe_figures, log=lambda m: print(m, file=sys.stderr),
+                                      vision_model=models["vision_model"])
     if questions:
         queries = _queries(questions)
     else:
         from evaluate_multi_papers import load_queries
         queries = core.resolve_doc_queries(doc_id, load_queries())
-    reasoner = core.build_reasoner(reasoner_mode, tool_budget=core.DEFAULT_REASONER_TOOL_BUDGET,
-                                   see_evidence=see_evidence)
-    auditor = core.build_auditor(audit_mode, tool_budget=judge_tool_budget, see_evidence=see_evidence)
+    reasoner = core.build_reasoner(reasoner_mode, model_name=models["reasoning_model"],
+                                   tool_budget=core.DEFAULT_REASONER_TOOL_BUDGET, see_evidence=see_evidence)
+    auditor = core.build_auditor(audit_mode, model_name=models["auditor_model"], tool_budget=judge_tool_budget,
+                                 see_evidence=see_evidence)
     run_dir = os.path.join("reports", "Stage_2_Reports", f"Stage_2_Report_{datetime.now():%Y-%m-%d_%H-%M-%S}_mcp")
     run = core.run_document(
         doc_id=doc_id, manifest_path=mp, queries=queries, reasoning_agent=reasoner,
-        evaluator=Stage2Evaluator(base_report_dir=run_dir), auditor=auditor, audit_mode=audit_mode,
+        evaluator=core.build_evaluator(run_dir, models), auditor=auditor, audit_mode=audit_mode,
         max_retries=max_retries, log=lambda m: print(m, file=sys.stderr),
-        models_used={"reasoning_model": reasoner.model_name, "auditor_model": auditor.model_name if auditor else None})
+        models_used={**models, "auditor_model": auditor.model_name if auditor else None})
     config = {"reasoner_mode": reasoner_mode, "audit_mode": audit_mode, "judge_tool_budget": judge_tool_budget,
               "reasoning_model": reasoner.model_name, "auditor_model": auditor.model_name if auditor else None,
-              "verbalize_figures": describe_figures, "see_evidence": see_evidence, "max_retries": max_retries}
+              "verbalize_figures": describe_figures, "see_evidence": see_evidence, "max_retries": max_retries,
+              "models": models}
     cost_ledger.record_run(run_dir, "pipeline_mcp", config, time.time() - t0, before)
     s = run.summary or {}
     rf = s.get("reference_free_evaluation", {})

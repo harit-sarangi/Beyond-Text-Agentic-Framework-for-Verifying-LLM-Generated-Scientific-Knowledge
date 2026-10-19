@@ -9,7 +9,8 @@ def setup_logging(level: str = "INFO", log_dir: str = None) -> logging.Logger:
     Configures structured logging for the Agentic Multimodal Evaluation Framework.
     Logs to both standard output and a persistent log file.
     """
-    target_dir = Path(log_dir) if log_dir else config.paths.logs_dir
+    # PIPELINE_LOG_DIR (set by the tests) keeps test logs out of the real logs/pipeline.log
+    target_dir = Path(log_dir or os.getenv("PIPELINE_LOG_DIR") or config.paths.logs_dir)
     target_dir.mkdir(parents=True, exist_ok=True)
 
     log_file = target_dir / "pipeline.log"

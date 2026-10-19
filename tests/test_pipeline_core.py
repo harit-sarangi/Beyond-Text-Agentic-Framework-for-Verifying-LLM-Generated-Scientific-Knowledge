@@ -74,3 +74,58 @@ def test_audit_error_is_not_a_fail_and_does_not_trigger_a_retry():
     assert run.status == "AUDIT_ERROR" and run.attempts == 1
     assert reasoner.feedbacks == [None]  # the reasoner is not asked to "fix" its answers
     assert len(evaluator.calls) == 1
+
+
+def test_every_model_role_is_configurable(monkeypatch):
+    """Explicit choice (CLI / UI / MCP) > environment (.env) > evaluation-based default, for all six roles."""
+    from src.pipeline_core import MODEL_ROLES, resolve_models
+    assert set(MODEL_ROLES) == {"vision_model", "reasoning_model", "auditor_model", "answer_judge_model",
+                                "visual_support_model", "cmci_model"}
+    monkeypatch.setenv("REASONING_LLM_MODEL", "env/answer-model")
+    m = resolve_models({"auditor_model": "user/judge-model", "vision_model": "  ", "cmci_model": None})
+    assert m["reasoning_model"] == "env/answer-model" and m["auditor_model"] == "user/judge-model"
+    assert m["vision_model"] and m["cmci_model"]                       # empty choices fall back
+
+
+def test_evaluation_models_reach_their_components(monkeypatch):
+    monkeypatch.setenv("CMCI_ADJUDICATION", "1")
+    monkeypatch.setenv("VISUAL_SUPPORT", "1")
+    import config as cfg
+    monkeypatch.setattr(cfg.config.evaluation, "cmci_adjudication", True)
+    monkeypatch.setattr(cfg.config.evaluation, "visual_support", True)
+    from src.pipeline_core import build_evaluator, resolve_models
+    models = resolve_models({"answer_judge_model": "a/judge", "visual_support_model": "b/eyes", "cmci_model": "c/cmci"})
+    ev = build_evaluator("reports/_test_models", models)
+    assert ev.cmci_adjudicator.model_name == "c/cmci" and ev.visual_checker.model_name == "b/eyes"
+    assert ev.answer_judge.model_name == "a/judge"
+
+
+def test_any_model_is_priced(monkeypatch):
+    from src.utils import cost_tracker as ct
+    monkeypatch.setattr(ct, "_openrouter_price", lambda m: {"prompt": 1e-6, "completion": 2e-6} if m == "new/model" else None)
+    t = ct.CostTracker()
+    t.log_call("new/model", {"prompt_tokens": 1000, "completion_tokens": 500})
+    assert abs(t.billed_cost_usd - (1000 * 1e-6 + 500 * 2e-6)) < 1e-12
+
+
+class _EmptyExtractor:
+    def __init__(self, modalities):
+        self.modalities = modalities
+
+    def process_file(self, path):
+        return {"modalities": self.modalities}
+
+
+def test_ensure_manifest_refuses_file_without_readable_content(tmp_path):
+    import pytest
+    from src.pipeline_core import ensure_manifest
+    with pytest.raises(ValueError, match="no readable content"):
+        ensure_manifest("broken.pdf", extractor=_EmptyExtractor({"text": [], "tables": [], "images": []}),
+                        log=lambda m: None, base_dir=str(tmp_path))
+
+
+def test_ensure_manifest_accepts_file_with_text(tmp_path):
+    from src.pipeline_core import ensure_manifest
+    doc_id, path = ensure_manifest("paper.pdf", extractor=_EmptyExtractor({"text": [{"id": "txt_1"}]}),
+                                   log=lambda m: None, base_dir=str(tmp_path))
+    assert doc_id == "paper" and path.endswith("extracted_manifest.json")

@@ -57,3 +57,19 @@ def test_vectara_adapter_mapping_and_export():
         assert q3_item["expected_modality"] == "image"
         assert q3_item["ground_truth"] == "Figure 2 indicates monotonic growth."
 
+
+
+def test_export_keeps_questions_of_other_papers():
+    with tempfile.TemporaryDirectory() as tmpdir:
+        adapter = VectaraAdapter(cache_dir=tmpdir)
+        adapter.queries = {"q1": {"query": "What is shown?", "type": "extractive", "source": "text"}}
+        adapter.answers = {"q1": "A result."}
+        adapter.qrels = {"q1": {"doc_id": "paper_new", "section_id": 0}}
+        out_json = os.path.join(tmpdir, "bank.json")
+        with open(out_json, "w", encoding="utf-8") as f:
+            json.dump([{"doc_id": "paper_old", "query_id": "vectara_old", "question": "Kept?"},
+                       {"doc_id": "paper_new", "query_id": "stale", "question": "Replaced"}], f)
+        exported = adapter.export_benchmark_queries(doc_ids=["paper_new"], output_path=out_json)
+        assert [q["doc_id"] for q in exported] == ["paper_new"]          # return value: new papers only
+        bank = json.load(open(out_json, encoding="utf-8"))
+        assert {q["query_id"] for q in bank} == {"vectara_old", "vectara_q1"}   # old kept, stale replaced

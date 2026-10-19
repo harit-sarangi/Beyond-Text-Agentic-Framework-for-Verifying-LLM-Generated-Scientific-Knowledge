@@ -161,10 +161,42 @@ def prepare(es: dict):
         print(f"half {half}: {n} documents ready in {folder}", flush=True)
 
 
+SUBSETS_FILE = "data/final_pools/subsets_2026-10-17.json"
+
+
+def draw_subsets(es: dict) -> dict:
+    """Comparison and repeat subsets of half A, fixed before any result (Oct 17, seed 2026).
+    comparison: ORKG 2 per publication year, DocBench 5 per domain, Vectara 3 per subject group (as far as
+    available) -> every alternative configuration is compared PAIRED with the default on the same papers.
+    repeats: 10 per dataset from the comparison subset -> 3 extra repeats (fresh answers and verdicts)."""
+    from src.datasets.docbench_adapter import domain_of
+    rnd = random.Random(SEED + 1)
+    a = es["parts"]
+    years = {}
+    from src.datasets.orkg_adapter import OrkgEmpireAdapter
+    year_of = {f"orkg_{r['paperId']}": r["year"] for r, _ in OrkgEmpireAdapter().match_pdfs()}
+    cats = json.load(open("experiments/generalisation/vectara_arxiv_categories.json", encoding="utf-8"))
+
+    def pick(ids, key, n):
+        strata = defaultdict(list)
+        for d in sorted(ids):
+            strata[key(d)].append(d)
+        out = []
+        for k in sorted(strata):
+            out += rnd.sample(strata[k], min(n, len(strata[k])))
+        return out
+    comp = {"orkg": pick(a["orkg"]["A"], lambda d: year_of.get(d), 2),
+            "docbench": pick(a["docbench"]["A"], lambda d: domain_of(int(d.split("_")[1])), 5),
+            "vectara": pick(a["vectara"]["A"], lambda d: _group(cats.get(d)), 3)}
+    rep = {k: sorted(rnd.sample(v, min(10, len(v)))) for k, v in comp.items()}
+    return {"rule": draw_subsets.__doc__.strip(), "seed": SEED + 1, "comparison": comp, "repeats": rep}
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--prepare", action="store_true")
     ap.add_argument("--list", choices=["A", "B"])
+    ap.add_argument("--subsets", action="store_true", help="draw/record the comparison and repeat subsets of half A")
     args = ap.parse_args()
     if os.path.exists(SET_FILE):
         es = json.load(open(SET_FILE, encoding="utf-8"))
@@ -175,6 +207,15 @@ def main():
         print("evaluation set recorded in", SET_FILE)
     for part, d in es["parts"].items():
         print(f"{part:12s} A {len(d['A']):4d}  B {len(d['B']):4d}  strata {d['strata']}")
+    if args.subsets:
+        if os.path.exists(SUBSETS_FILE):
+            sub = json.load(open(SUBSETS_FILE, encoding="utf-8"))
+        else:
+            sub = draw_subsets(es)
+            json.dump(sub, open(SUBSETS_FILE, "w", encoding="utf-8"), indent=1)
+            print("subsets recorded in", SUBSETS_FILE)
+        for name in ("comparison", "repeats"):
+            print(name, {k: len(v) for k, v in sub[name].items()})
     if args.list:
         print(" ".join(sum((d[args.list] for d in es["parts"].values()), [])))
     if args.prepare:

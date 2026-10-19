@@ -1,4 +1,5 @@
 import argparse
+import sys
 import os
 import glob
 import json
@@ -133,6 +134,26 @@ def _rc_name(shard_tag):
     return f"run_config_{shard_tag}.json" if shard_tag else "run_config.json"
 
 
+_ACTIVE_RUN = {}      # run_config of the run in progress, so Ctrl+C or a crash can record how it ended
+
+
+def _record_outcome(outcome: str, error: str = None):
+    """Writes how the run ended into its run_config.json (Live run page); bookkeeping only."""
+    if not _ACTIVE_RUN.get("path") or _ACTIVE_RUN["data"].get("outcome"):
+        return
+    data = _ACTIVE_RUN["data"]
+    progress = data.get("progress") or {}
+    data.update(outcome=outcome, end_time=datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                stopped_at_doc=progress.get("current"), **({"error": error[:500]} if error else {}))
+    if data.get("sessions"):
+        data["sessions"][-1].update(ended=data["end_time"], outcome=outcome)
+    try:
+        with open(_ACTIVE_RUN["path"], "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=2)
+    except OSError:
+        pass
+
+
 def run_benchmark(
     corpus_dir: str = "data/raw_inputs",
     max_retries: int = 2,
@@ -147,9 +168,12 @@ def run_benchmark(
     reasoner_tool_budget: int = 4,
     judge_tool_budget: int = DEFAULT_JUDGE_TOOL_BUDGET,
     see_evidence: bool = DEFAULT_SEE_EVIDENCE,
+    models: dict = None,
     run_id: str = None,
     shard: str = None,
     custom_mode: str = "only",
+    question_plan: str = None,
+    resume: bool = True,
 ):
     # If dynamic Vectara count requested, download papers and export queries automatically
     if vectara_sample > 0:
@@ -178,26 +202,32 @@ def run_benchmark(
         files_to_test.extend(glob.glob(os.path.join(corpus_dir, ext)))
         files_to_test.extend(glob.glob(os.path.join(corpus_dir, "**", ext), recursive=True))
 
-    # De-duplicate file paths and normalize
-    files_to_test = sorted(list(set(os.path.abspath(f) for f in files_to_test)))
+    # De-duplicate by document ID (the same paper can sit in several folders, e.g. pool_A and eval_A;
+    # it is run once, from the first path in sorted order)
+    by_id = {}
+    for f in sorted(set(os.path.abspath(f) for f in files_to_test)):
+        by_id.setdefault(os.path.splitext(os.path.basename(f))[0], f)
+    files_to_test = sorted(by_id.values())
 
-    # Optional filter by document ID
+    # Optional filter by document ID (exact IDs; a part of an ID no longer matches other papers)
     if target_docs:
-        filtered = []
-        for f in files_to_test:
-            fname = os.path.splitext(os.path.basename(f))[0]
-            if any(td in fname for td in target_docs):
-                filtered.append(f)
-        files_to_test = filtered
+        wanted = set(target_docs)
+        files_to_test = [f for f in files_to_test if os.path.splitext(os.path.basename(f))[0] in wanted]
+        missing = wanted - {os.path.splitext(os.path.basename(f))[0] for f in files_to_test}
+        if missing:
+            print(f"⚠️ Not found in '{corpus_dir}': {', '.join(sorted(missing))}")
 
     if not files_to_test:
         print(f"❌ No test files found in '{corpus_dir}'. Place your benchmark files there.")
         return
 
-    from src.pipeline_core import build_auditor, build_reasoner
-    reasoning_agent = build_reasoner(reasoner_mode, tool_budget=reasoner_tool_budget, see_evidence=see_evidence)
+    from src.pipeline_core import build_auditor, build_evaluator, build_reasoner, resolve_models
+    models = resolve_models(models)          # explicit flags > .env > evidence-based defaults
+    reasoning_agent = build_reasoner(reasoner_mode, model_name=models["reasoning_model"], tool_budget=reasoner_tool_budget,
+                                     see_evidence=see_evidence)
     # the one-shot auditor also serves as a placeholder for audit_mode='none' (its model name is logged)
-    auditor = build_auditor(audit_mode if audit_mode != "none" else "llm", tool_budget=judge_tool_budget,
+    auditor = build_auditor(audit_mode if audit_mode != "none" else "llm", model_name=models["auditor_model"],
+                            tool_budget=judge_tool_budget,
                             see_evidence=see_evidence)
     extractor = ModalityExtractorEngine()
 
@@ -220,7 +250,15 @@ def run_benchmark(
     os.makedirs(stage2_eval_dir, exist_ok=True)
     os.makedirs(master_report_dir, exist_ok=True)
 
-    run_config_data = {
+    query_bank_preview = load_queries(custom_query_file=custom_query_file, custom_queries_list=custom_queries_list) \
+        if (custom_query_file or custom_queries_list) else {}
+    plan_file = None
+    if question_plan:
+        with open(question_plan, "r", encoding="utf-8") as f:
+            plan_file = json.load(f)
+        print(f"Question plan: {question_plan} ({len(plan_file.get('all_papers', []))} question(s) for all papers, "
+              f"{sum(len(v) for v in plan_file.get('paper_questions', {}).values())} for specific papers)")
+    new_config = {
         "run_timestamp": run_timestamp,
         "start_time": run_start_iso,
         "reasoning_model": reasoning_agent.model_name,
@@ -233,16 +271,54 @@ def run_benchmark(
         "shard": shard,
         "verbalize_figures": verbalize_figures,
         "see_evidence": see_evidence,
+        "models": models,
         "repeat": int(os.getenv("RUN_SEED", "0") or 0),
         "include_universal_with_benchmark": include_universal,
         "total_files": len(files_to_test),
         "query_source": "CLI Benchmark Execution",
+        "doc_ids": [os.path.splitext(os.path.basename(f))[0] for f in files_to_test],   # in run order
+        "question_plan": question_plan,       # file with your own questions (UI-saved), None if not used
+        "question_plan_content": plan_file,
+        "environment": __import__("src.utils.environment", fromlist=["x"]).environment_info(),
+        "custom_queries": [q.get("question") for q in (query_bank_preview.get("_custom_queries") or [])] or None,
+        "custom_mode": custom_mode if query_bank_preview.get("_custom_queries") else None,
+        "command": " ".join(sys.argv) if sys.argv and sys.argv[0].endswith("evaluate_multi_papers.py") else None,
         "exceptions": run_exceptions
     }
+    # Continuing an existing run folder (same --run-id): same settings and code version only; finished papers
+    # are skipped (they keep their results), so the run stays one complete result
+    from src.utils import run_resume
+    existing = run_resume.load_config(stage2_eval_dir, _rc_name(shard_tag))
+    done_before = set()
+    if existing and resume:
+        diffs = run_resume.settings_differences(existing, new_config)
+        problem = run_resume.code_version_problem(existing.get("environment"), new_config["environment"])
+        if diffs or problem:
+            print(f"\n❌ Cannot continue run '{run_timestamp}':"
+                  + (f" different settings ({', '.join(diffs)})." if diffs else "")
+                  + (f" {problem}." if problem else "")
+                  + "\n   Start a new run with another --run-id, or use the recorded settings."
+                  + (f"\n   Recorded command: {existing['command']}" if existing.get("command") else ""))
+            raise SystemExit(3)
+        done_before = run_resume.done_doc_ids(stage2_eval_dir)
+        run_config_data = existing
+        for k in ("end_time", "outcome", "stopped", "stopped_at_doc", "error"):
+            run_config_data.pop(k, None)
+        run_config_data["environment"] = new_config["environment"]
+        run_config_data["exceptions"] = run_exceptions
+        run_config_data["doc_ids"] = list(dict.fromkeys(existing.get("doc_ids", []) + new_config["doc_ids"]))
+        run_config_data["total_files"] = len(run_config_data["doc_ids"])
+        n_skip = sum(1 for d in new_config["doc_ids"] if d in done_before)
+        print(f"Continuing run '{run_timestamp}': {n_skip} of {len(new_config['doc_ids'])} papers already done "
+              f"(skipped), {len(new_config['doc_ids']) - n_skip} to do.")
+    else:
+        run_config_data = new_config
+    run_resume.start_session(run_config_data)
     with open(os.path.join(stage2_eval_dir, _rc_name(shard_tag)), "w", encoding="utf-8") as f_rc:
         json.dump(run_config_data, f_rc, indent=2)
+    _ACTIVE_RUN.update(path=os.path.join(stage2_eval_dir, _rc_name(shard_tag)), data=run_config_data)
 
-    stage2_evaluator = Stage2Evaluator(base_report_dir=stage2_eval_dir)
+    stage2_evaluator = build_evaluator(stage2_eval_dir, models)
 
     query_bank = load_queries(custom_query_file=custom_query_file, custom_queries_list=custom_queries_list)
     universal_queries = query_bank.get("_universal_queries") or DEFAULT_UNIVERSAL_QUERIES
@@ -259,14 +335,32 @@ def run_benchmark(
     from src.utils import cost_ledger
     openrouter_before = cost_ledger.openrouter_usage() if not shard else None
 
+    def _progress(**update):
+        """Live progress for the UI's Live run page (bookkeeping only; no effect on results)."""
+        prog = run_config_data.setdefault("progress", {"current": None, "done": []})
+        done = update.pop("done", None)
+        if done:
+            prog["done"].append(done)
+        prog.update(update, updated_at=datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
+        try:
+            with open(os.path.join(stage2_eval_dir, _rc_name(shard_tag)), "w", encoding="utf-8") as f_p:
+                json.dump(run_config_data, f_p, indent=2)
+        except OSError:
+            pass
+
     for idx, file_path in enumerate(files_to_test, 1):
         filename = os.path.basename(file_path)
+        if os.path.splitext(filename)[0] in done_before:
+            print(f"[{idx}/{len(files_to_test)}] Done earlier in this run, skipped: {filename}")
+            continue
         print(f"[{idx}/{len(files_to_test)}] Processing: {filename}")
+        _progress(current=os.path.splitext(filename)[0], current_index=idx)
         doc_start_time = time.time()
         tracker.reset()
 
         try:
-            doc_id, manifest_path = ensure_manifest(file_path, extractor=extractor, verbalize_figures=verbalize_figures)
+            doc_id, manifest_path = ensure_manifest(file_path, extractor=extractor, verbalize_figures=verbalize_figures,
+                                                    vision_model=models["vision_model"])
             with open(manifest_path, "r", encoding="utf-8") as f:
                 manifest = json.load(f)
         except Exception as e:
@@ -277,6 +371,8 @@ def run_benchmark(
                 "status": "STAGE_1_FAIL", "attempts": 0, "tokens": 0, "cost_usd": 0.0,
                 "precision": 0.0, "modality_acc": 0.0, "time_sec": round(time.time() - doc_start_time, 2)
             })
+            _progress(current=None, done={"doc_id": os.path.splitext(filename)[0], "status": "STAGE_1_FAIL",
+                                          "seconds": round(time.time() - doc_start_time, 1), "error": str(e)[:300]})
             continue
 
         n_txt = len(manifest["modalities"].get("text", []))
@@ -287,7 +383,15 @@ def run_benchmark(
         # Your own questions (--custom-queries) on every selected paper, as in the UI:
         # 'only' = instead of the paper's benchmark questions, 'add' = in addition to them
         custom = query_bank.get("_custom_queries") or []
-        if custom and custom_mode == "only":
+        if plan_file:
+            # --question-plan (saved by the UI): the same composition as a UI run, incl. questions for
+            # specific papers; own questions for all papers come from the plan, not from --custom-queries
+            from src.pipeline_core import compose_doc_queries, CUSTOM_ADD, CUSTOM_ONLY
+            source = {"add": CUSTOM_ADD, "only": CUSTOM_ONLY}.get(plan_file.get("mode"), "")
+            doc_queries = [q for q, _ in compose_doc_queries(
+                doc_id, doc_queries, source, plan_file.get("all_papers", []),
+                plan_file.get("paper_questions", {}), plan_file.get("only_these", []))]
+        elif custom and custom_mode == "only":
             doc_queries = list(custom)
         elif custom and custom_mode == "add":
             have = {q.get("query_id") for q in doc_queries}
@@ -305,13 +409,14 @@ def run_benchmark(
                 auditor=auditor,
                 audit_mode=audit_mode,
                 max_retries=max_retries,
-                models_used={"reasoning_model": reasoning_agent.model_name,
-                             "auditor_model": auditor.model_name if audit_mode != "none" else None},
+                models_used={**models, "auditor_model": models["auditor_model"] if audit_mode != "none" else None},
             )
         except FatalAPIError as e:
             # No further API call can succeed: stop instead of writing a misleading report (F60)
             print(f"\n  STOPPED at {doc_id}: {e}\n  Fix the API key / spending limit and re-run; finished papers are cached.")
-            run_config_data.update({"stopped": str(e)[:300], "stopped_at_doc": doc_id})
+            run_config_data.update({"stopped": str(e)[:300], "stopped_at_doc": doc_id, "outcome": "stopped_api",
+                                    "end_time": datetime.now().strftime("%Y-%m-%d %H:%M:%S")})
+            run_config_data["sessions"][-1].update(ended=run_config_data["end_time"], outcome="stopped_api")
             if not shard:
                 cost_ledger.record_run(stage2_eval_dir, "pipeline_cli", run_config_data, time.time() - benchmark_start_time,
                                        openrouter_before, status="stopped", note=str(e)[:200])
@@ -347,6 +452,8 @@ def run_benchmark(
             "time_sec": doc_duration
         })
         print(f"  Completed in {doc_duration}s | Status: {final_status} | Tokens: {summary['total_tokens']:,} | Cost: ${summary['total_cost_usd']:.5f}\n")
+        _progress(current=None, done={"doc_id": doc_id, "status": final_status, "seconds": doc_duration,
+                                      **({"error": str(run.error)[:300]} if run.error else {})})
 
         # Record into run_history.jsonl for trend tracking
         try:
@@ -434,14 +541,19 @@ def run_benchmark(
 
     run_config_data.update({
         "end_time": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "environment": __import__("src.utils.environment", fromlist=["x"]).environment_info(),   # now with GPU
         "total_duration_seconds": int(total_benchmark_time),
         "total_duration_formatted": formatted_duration,
         "total_cost_usd": round(total_cost_all, 6),
         "total_tokens": total_tokens_all,
         "completed_files": len(corpus_results),
         "failed_files": len(run_exceptions),
-        "exceptions": run_exceptions
+        "exceptions": run_exceptions,
+        "outcome": "completed",
+        "completed_files_total": len(__import__("src.utils.run_resume", fromlist=["x"]).done_doc_ids(stage2_eval_dir)),
     })
+    run_config_data["sessions"][-1].update(ended=run_config_data["end_time"], outcome="completed",
+                                           processed=len(corpus_results))
 
     try:
         with open(os.path.join(stage2_eval_dir, _rc_name(shard_tag)), "w", encoding="utf-8") as f_rc:
@@ -473,6 +585,31 @@ def run_benchmark(
     except Exception as e:
         print(f"⚠️ Could not generate master dashboard automatically: {e}")
 
+
+def _run_from_args(args):
+    run_benchmark(
+        corpus_dir=args.corpus_dir,
+        max_retries=args.max_retries,
+        vectara_sample=args.vectara_sample,
+        target_docs=args.doc_ids,
+        custom_query_file=args.queries_file,
+        custom_queries_list=args.custom_queries,
+        audit_mode=args.audit,
+        verbalize_figures=args.verbalize_figures,
+        include_universal=args.include_universal,
+        reasoner_mode=args.reasoner,
+        reasoner_tool_budget=args.reasoner_tool_budget,
+        judge_tool_budget=args.judge_tool_budget,
+        see_evidence=args.see_evidence,
+        models={role: getattr(args, role) for role in MODEL_ROLES},
+        run_id=args.run_id,
+        shard=args.shard,
+        custom_mode=args.custom_mode,
+        question_plan=args.question_plan,
+        resume=args.resume,
+    )
+
+
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser(description="Run Unified Multimodal Benchmark Evaluation")
@@ -482,6 +619,12 @@ if __name__ == "__main__":
     parser.add_argument("--max-retries", type=int, default=2, help="Max Stage 4 audit retries per paper")
     parser.add_argument("--queries-file", type=str, default=None, help="Path to custom query file (.json, .csv, or .txt) to evaluate")
     parser.add_argument("--custom-queries", nargs="+", default=None, help="One or more custom question strings to run directly")
+    parser.add_argument("--no-resume", dest="resume", action="store_false",
+                        help="With an existing --run-id: process every paper again instead of skipping the papers "
+                             "already finished in that run folder (default: skip them, i.e. continue the run)")
+    parser.add_argument("--question-plan", default=None,
+                        help="JSON file saved by the UI (New run, step 4): your questions for all papers (add/only) "
+                             "and for specific papers, asked exactly as in a UI run")
     parser.add_argument("--custom-mode", choices=["only", "add"], default="only",
                         help="With --custom-queries: 'only' asks just your questions on every selected paper (UI: Custom Queries Only), "
                              "'add' asks them in addition to the paper's benchmark questions (UI: Combine with Benchmark)")
@@ -506,25 +649,21 @@ if __name__ == "__main__":
     parser.add_argument("--repeat", type=int, default=0,
                         help="Repeat number for repeated runs (E7): 1, 2, ... ask the answering and judging models again "
                              "(own cache per repeat); extraction and evaluation stay shared. 0 = normal run")
+    from src.pipeline_core import MODEL_ROLES
+    for role, info in MODEL_ROLES.items():
+        parser.add_argument(info["flag"], dest=role, default=None,
+                            help=f"{info['label']}: any OpenRouter model ID (default: {info['env']} in .env, "
+                                 f"else the evaluation-based default)")
     args = parser.parse_args()
     if args.repeat:
         os.environ["RUN_SEED"] = str(args.repeat)   # inherited by every component (and shard processes)
 
-    run_benchmark(
-        corpus_dir=args.corpus_dir,
-        max_retries=args.max_retries,
-        vectara_sample=args.vectara_sample,
-        target_docs=args.doc_ids,
-        custom_query_file=args.queries_file,
-        custom_queries_list=args.custom_queries,
-        audit_mode=args.audit,
-        verbalize_figures=args.verbalize_figures,
-        include_universal=args.include_universal,
-        reasoner_mode=args.reasoner,
-        reasoner_tool_budget=args.reasoner_tool_budget,
-        judge_tool_budget=args.judge_tool_budget,
-        see_evidence=args.see_evidence,
-        run_id=args.run_id,
-        shard=args.shard,
-        custom_mode=args.custom_mode,
-    )
+    try:
+        _run_from_args(args)
+    except KeyboardInterrupt:
+        _record_outcome("stopped_by_user")
+        print("\nStopped by User (Ctrl+C). Finished papers are kept; run the same command again to continue.")
+        raise SystemExit(130)
+    except Exception as e:
+        _record_outcome("failed", f"{type(e).__name__}: {e}")
+        raise

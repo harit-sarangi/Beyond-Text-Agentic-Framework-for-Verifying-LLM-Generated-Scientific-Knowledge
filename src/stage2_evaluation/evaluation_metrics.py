@@ -442,23 +442,66 @@ _EVAL_MODELS = [
 ]
 
 
+# App preload (Oct 18, revisits F53). The Streamlit app loads the scoring models once, in ONE background
+# thread, when it opens. A UI run that starts meanwhile WAITS for that thread (wait_for_preload) before it
+# imports anything heavy, so torch/transformers are never imported by two threads at once (the F53 deadlock).
+# Only the app calls start_background_preload(); the CLI and the MCP server load on first use as before.
+_preload = {"state": "off", "thread": None, "error": None, "started": None, "seconds": None}
+_preload_lock = threading.Lock()
+
+
+def start_background_preload() -> bool:
+    """Starts loading the scoring models in one background thread (once per process). False if already started."""
+    import time as _t
+    with _preload_lock:
+        if _preload["state"] != "off":
+            return False
+        _preload.update(state="loading", started=_t.time())
+
+        def _work():
+            try:
+                warmup_evaluation_models()
+                _preload["state"] = "ready"
+            except Exception as e:          # runs then load the models themselves, as before
+                _preload.update(state="failed", error=str(e)[:300])
+            _preload["seconds"] = round(_t.time() - _preload["started"], 1)
+
+        _preload["thread"] = threading.Thread(target=_work, name="model-preload", daemon=True)
+        _preload["thread"].start()
+        return True
+
+
+def wait_for_preload(should_stop=None, poll: float = 0.5) -> bool:
+    """Blocks while the app's preload is running. False if `should_stop()` became True meanwhile."""
+    t = _preload.get("thread")
+    while t is not None and t.is_alive():
+        if should_stop is not None and should_stop():
+            return False
+        t.join(poll)
+    return True
+
+
 def get_warmup_status() -> dict:
-    """Which evaluation models are already loaded in this process (for the UI badge)."""
+    """Which evaluation models are loaded in this process, and the state of the app's preload (UI badge)."""
     loaded = [name for name, ref in _EVAL_MODELS if ref() not in (None, False)]
-    return {"mode": "on_demand", "loaded": loaded, "is_ready": len(loaded) == len(_EVAL_MODELS),
-            "is_warming": False}
+    return {"mode": "preload" if _preload["state"] != "off" else "on_demand", "loaded": loaded,
+            "is_ready": len(loaded) == len(_EVAL_MODELS), "is_warming": _preload["state"] == "loading",
+            "preload": {k: v for k, v in _preload.items() if k != "thread"}}
 
 
 def start_async_model_warmup():
-    """No-op (kept for compatibility): models load on first use, see the note above."""
+    """Kept for compatibility; the app uses start_background_preload()."""
     return None
 
 
-def warmup_evaluation_models(logger_fn=None):
-    """Loads the evaluation models synchronously in the calling thread."""
+def warmup_evaluation_models(logger_fn=None, should_stop=None):
+    """Loads the evaluation models synchronously in the calling thread. With `should_stop`, loading
+    ends before the next model when it returns True (a UI run stopped during startup); returns False then."""
     for name, loader in (("SentenceTransformer (embeddings)", _get_embedder),
                          ("DeBERTa-v3 (NLI)", _get_nli_pipeline),
                          ("BERTScore (RoBERTa-large)", _get_bert_scorer)):
+        if should_stop is not None and should_stop():
+            return False
         try:
             if logger_fn:
                 logger_fn(f"  Loading {name}...")
@@ -469,10 +512,10 @@ def warmup_evaluation_models(logger_fn=None):
     return True
 
 
-def wait_for_models(timeout: float = 90.0, logger_fn=None) -> bool:
+def wait_for_models(timeout: float = 90.0, logger_fn=None, should_stop=None) -> bool:
     """Compatibility wrapper: loads the models now, in the caller's thread (no waiting on
     another thread, hence no timeout)."""
-    return warmup_evaluation_models(logger_fn=logger_fn)
+    return warmup_evaluation_models(logger_fn=logger_fn, should_stop=should_stop)
 
 
 
@@ -647,7 +690,8 @@ def compute_nli_faithfulness(pred_answer: str, evidence_chunks: list[str], numer
 
 
 def compute_citation_quality(pred_answer: str, citations: list[dict], top_k: int = 3,
-                             embedding_threshold: float = 0.45) -> dict:
+                             embedding_threshold: float = 0.45, numeric_support: bool = True,
+                             numeric_relevance: float = 0.3, visual_check=None) -> dict:
     """ALCE-inspired Citation Precision & Recall with NLI support.
 
     Reference: ALCE (arxiv.org/abs/2305.14627) - Gao et al., EMNLP 2023.
@@ -658,6 +702,9 @@ def compute_citation_quality(pred_answer: str, citations: list[dict], top_k: int
     Recall: share of answer claims supported by at least one cited chunk.
     Simplification vs. ALCE: support is judged per (claim, chunk) pair, not over the
     concatenation of all citations of a statement.
+    Tables and figures (Oct 17, consistent with faithfulness): a claim the NLI step does not support
+    is supported by a relevant cited table/figure chunk (cosine >= numeric_relevance) that contains all
+    of its numbers, or - with `visual_check(claim, asset_id)` - whose original image shows it.
     """
     if not citations or not pred_answer:
         return {
@@ -687,8 +734,11 @@ def compute_citation_quality(pred_answer: str, citations: list[dict], top_k: int
     if not claims:
         claims = [normalize_text(pred_answer)]
 
-    evidence_texts = [normalize_text(c.get("raw_content", "")) for c in valid_cites]
-    evidence_texts = [e for e in evidence_texts if e]
+    kept = [(c, normalize_text(c.get("raw_content", ""))) for c in valid_cites]
+    kept = [(c, e) for c, e in kept if e]
+    evidence_texts = [e for _, e in kept]
+    evidence_mods = [c.get("modality") for c, _ in kept]
+    evidence_ids = [c.get("asset_id") for c, _ in kept]
 
     if not evidence_texts:
         return {
@@ -725,6 +775,25 @@ def compute_citation_quality(pred_answer: str, citations: list[dict], top_k: int
                 support[c_idx][e_idx] = float(sim_matrix[c_idx][e_idx].item()) >= embedding_threshold
         method = "embedding_cosine_fallback"
 
+    # Tables and figures: number match, then the original image (same rules as faithfulness)
+    extra_numeric = extra_visual = 0
+    for c_idx in range(len(claims)):
+        if any(support[c_idx]):
+            continue
+        relevant = sorted((e for e in range(len(evidence_texts))
+                           if evidence_mods[e] in NUMERIC_SUPPORT_MODALITIES
+                           and float(sim_matrix[c_idx][e].item()) >= numeric_relevance),
+                          key=lambda e: -float(sim_matrix[c_idx][e].item()))
+        nums = _extract_numbers(claims[c_idx]) if numeric_support else set()
+        hit = next((e for e in relevant if nums and _numbers_supported(nums, _extract_numbers(evidence_texts[e]))), None)
+        if hit is not None:
+            support[c_idx][hit] = True
+            extra_numeric += 1
+        elif visual_check is not None and relevant and len(claims[c_idx]) >= 10:
+            if visual_check(claims[c_idx], evidence_ids[relevant[0]]) == "SUPPORTED":
+                support[c_idx][relevant[0]] = True
+                extra_visual += 1
+
     # Citation Precision: share of cited evidence chunks that support at least one claim
     supporting_evidence = sum(1 for e in range(len(evidence_texts)) if any(support[c][e] for c in range(len(claims))))
     citation_precision = supporting_evidence / len(evidence_texts) * 100.0
@@ -747,6 +816,8 @@ def compute_citation_quality(pred_answer: str, citations: list[dict], top_k: int
         "supported_claims": supported_claims,
         "total_claims": len(claims),
         "support_method": method,
+        "numeric_supported_claims": extra_numeric,
+        "visual_supported_claims": extra_visual,
         "status": "WELL_CITED" if citation_f1 >= 60.0 else "WEAKLY_CITED"
     }
 

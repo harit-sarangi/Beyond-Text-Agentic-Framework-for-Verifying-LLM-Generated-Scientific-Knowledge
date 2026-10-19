@@ -91,6 +91,95 @@ def paper_cases(max_docs: int, per_doc: int, seed: int) -> list:
     return out
 
 
+DERIVED_RE = re.compile(r"by\s+(\d+(?:\.\d+)?)\s*(?:absolute\s+)?(?:points?|pp|%|percentage points)"
+                        r"|(\d+(?:\.\d+)?)\s*(?:points?|%)\s+(?:improvement|higher|better|gain|increase|lower|drop)",
+                        re.IGNORECASE)
+
+
+def derived_cases(max_n: int, seed: int) -> list:
+    """HELD-OUT real non-conflicts for the derived-value rule (F68): a sentence states a difference ('by 2.7
+    points') that equals the difference of two numbers in the table its paragraph refers to, and the
+    difference itself is not printed in the table. Found automatically; never used to design the rule."""
+    rnd = random.Random(seed + 3)
+    found = []
+    for mp in sorted(glob.glob("data/extracted_modalities/*/extracted_manifest.json")):
+        doc = os.path.basename(os.path.dirname(mp))
+        mods = json.load(open(mp, encoding="utf-8")).get("modalities", {})
+        tables = {table_number(t): t for t in mods.get("tables", []) if table_number(t) is not None}
+        for b in mods.get("text", []):
+            content = b.get("content", "")
+            for n in set(int(x) for x in TABLE_REF.findall(content)):
+                t = tables.get(n)
+                if not t:
+                    continue
+                tnums = set(re.findall(r"(?<![\w.])\d+(?:\.\d+)?(?![\w.]*\d)", t.get("markdown", "")))
+                vals = [float(x) for x in tnums]
+                for sent in SENT.split(content):
+                    for m in DERIVED_RE.finditer(sent):
+                        x = m.group(1) or m.group(2)
+                        if "." not in x or x in tnums or float(x) == 0:   # decimals only: accidental matches unlikely
+                            continue
+                        dec = len(x.split(".")[1])
+                        if any(round(abs(p - q), dec) == float(x) for i, p in enumerate(vals) for q in vals[i + 1:]):
+                            table_ev = ((t.get("caption") or "")[:300] + "\n" + (t.get("markdown") or ""))[:2500]
+                            found.append({"id": f"{doc}::{b['id']}::derived::{x}", "source": "paper_derived",
+                                          "label": "no_conflict", "doc_id": doc, "answer": sent.strip()[:600],
+                                          "derived_value": x,
+                                          "evidence": [{"modality": "text", "content": content},
+                                                       {"modality": "table", "content": table_ev}]})
+                            break
+    rnd.shuffle(found)
+    seen_docs, out = {}, []
+    for c in found:                          # at most 3 per document, for variety
+        if seen_docs.get(c["doc_id"], 0) < 3 and len(out) < max_n:
+            seen_docs[c["doc_id"]] = seen_docs.get(c["doc_id"], 0) + 1
+            out.append(c)
+    return out
+
+
+def table_derived_cases(n_pairs: int, seed: int) -> list:
+    """HELD-OUT test of the derived-value rule built from REAL tables (not from the false alarms it was
+    designed on): two values of one table column (rows A and B) -> 'A improves on B by d points'.
+    correct d = A - B   -> no_conflict (text and table agree; derived number not printed in the table)
+    wrong d   = d + 5.0 -> conflict    (the arithmetic does not hold; must still be caught)"""
+    rnd = random.Random(seed + 5)
+    pairs = []
+    for mp in sorted(glob.glob("data/extracted_modalities/*/extracted_manifest.json")):
+        doc = os.path.basename(os.path.dirname(mp))
+        for t in json.load(open(mp, encoding="utf-8")).get("modalities", {}).get("tables", []):
+            rows = [[c.strip() for c in line.strip().strip("|").split("|")]
+                    for line in (t.get("markdown") or "").splitlines() if line.strip().startswith("|")]
+            rows = [r for r in rows if not all(set(c) <= set(":- ") for c in r)]
+            if len(rows) < 3:
+                continue
+            header, body = rows[0], rows[1:]
+            for col in range(1, len(header)):
+                vals = [(r[0], r[col]) for r in body if len(r) > col and re.fullmatch(r"\d{1,3}\.\d{1,2}", r[col])
+                        and r[0] and not re.fullmatch(r"[\d.\s]*", r[0])]
+                if len(vals) >= 2:
+                    pairs.append((doc, t, header[col], vals))
+                    break
+    rnd.shuffle(pairs)
+    out, used = [], set()
+    for doc, t, metric, vals in pairs:
+        if doc in used or len(out) >= 2 * n_pairs:
+            continue
+        (name_a, va), (name_b, vb) = sorted(rnd.sample(vals, 2), key=lambda x: -float(x[1]))
+        dec = max(len(va.split(".")[1]), len(vb.split(".")[1]))
+        d = round(float(va) - float(vb), dec)
+        md = t.get("markdown") or ""
+        if d <= 0 or f"{d:.{dec}f}" in md:
+            continue
+        used.add(doc)
+        table_ev = ((t.get("caption") or "")[:300] + "\n" + md)[:2500]
+        for label, value, tag in (("no_conflict", d, "ok"), ("conflict", round(d + 5.0, dec), "wrong")):
+            sent = f"{name_a} improves on {name_b} by {value:.{dec}f} points in {metric or 'the reported metric'}."
+            out.append({"id": f"{doc}::{t['id']}::derived_{tag}", "source": "table_derived_" + tag, "label": label,
+                        "doc_id": doc, "answer": sent,
+                        "evidence": [{"modality": "text", "content": sent}, {"modality": "table", "content": table_ev}]})
+    return out
+
+
 def written_cases() -> list:
     data = json.load(open("experiments/cmci_validation/cases.json", encoding="utf-8"))
     return [{"id": c["id"], "source": "written", "category": c.get("category"), "label": c["label"],
@@ -161,9 +250,13 @@ def main():
     ap.add_argument("--per-doc", type=int, default=1)
     ap.add_argument("--hard-negatives", type=int, default=20)
     ap.add_argument("--seed", type=int, default=7)
+    ap.add_argument("--derived", type=int, default=0, help="held-out derived-value non-conflicts (F68 test)")
     ap.add_argument("--out", default="experiments/cmci_validation/validation_set_v2.json")
     args = ap.parse_args()
     cases = written_cases() + paper_cases(args.max_docs, args.per_doc, args.seed) + hard_negatives(args.hard_negatives) + mined_real()
+    if args.derived:
+        cases += derived_cases(args.derived, args.seed)
+        cases += table_derived_cases(args.derived, args.seed)
     from collections import Counter
     counts = Counter((c["source"], c["label"]) for c in cases)
     json.dump({"description": __doc__.strip().splitlines()[0], "seed": args.seed,

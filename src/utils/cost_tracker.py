@@ -24,32 +24,70 @@ OPENROUTER_PRICING = {
     "openai/gpt-6-luna": {"prompt": 0.10 / 1e6, "completion": 0.50 / 1e6},
     "anthropic/claude-haiku-5.5": {"prompt": 0.10 / 1e6, "completion": 0.50 / 1e6},
     "openai/gpt-4o": {"prompt": 2.50 / 1e6, "completion": 10.00 / 1e6},
+    # Evaluation-judge candidates checked 2026-10-16 (OpenRouter list)
+    "qwen/qwen3.8-omni-flash": {"prompt": 0.15 / 1e6, "completion": 0.47 / 1e6},
+    "openai/gpt-6-luna-pro": {"prompt": 0.10 / 1e6, "completion": 0.50 / 1e6},
+    "openai/gpt-6.1-sol": {"prompt": 2.00 / 1e6, "completion": 10.00 / 1e6},
+    "anthropic/claude-sonnet-5.5": {"prompt": 2.00 / 1e6, "completion": 10.00 / 1e6},
+    "mistralai/mistral-large-4-0": {"prompt": 0.68 / 1e6, "completion": 2.09 / 1e6},
     # Common aliases mapped to prevent KeyErrors
     "qwen/qwen-3.8-flash": {"prompt": 0.15 / 1e6, "completion": 0.47 / 1e6},
     "google/gemini-2.0-flash-001": {"prompt": 0.10 / 1e6, "completion": 0.40 / 1e6},
 }
 
-# Canonical list of recommended selectable models for UI dropdowns
+# Models offered in the UI dropdowns: the defaults and the candidates tested in the thesis (Oct 2026).
+# Any other OpenRouter model ID can be typed in the UI or passed on the CLI / MCP.
 AVAILABLE_MODELS: List[str] = [
-    "google/gemini-2.5-flash",
-    "openai/gpt-4o-mini",
-    "google/gemini-3.8-flash",
-    "deepseek/deepseek-chat",
-    "z-ai/glm-5.3-flash",
+    "z-ai/glm-5.3-flash",            # answering (default)
+    "google/gemini-3.8-flash",       # judge, CMCI (default)
+    "openai/gpt-6-luna",             # figure descriptions (default)
+    "qwen/qwen3.8-omni-flash",       # correctness judge, image check (default)
+    "google/gemini-3.5-flash-lite",
+    "anthropic/claude-haiku-5.5",
+    "anthropic/claude-sonnet-5.5",
+    "openai/gpt-6.1-sol",
+    "openai/gpt-6-luna-pro",
     "qwen/qwen3.8-flash",
-    "qwen/qwen-2.5-72b-instruct",
-    "deepseek/deepseek-v4-flash",
-    "nvidia/nemotron-3.5-lightning:free",
+    "mistralai/mistral-large-4-0",
+    "openai/gpt-4o",
 ]
 
 MODEL_ALIASES = {
     "qwen/qwen-3.8-flash": "qwen/qwen3.8-flash",
     "qwen-3.8-flash": "qwen/qwen3.8-flash",
     "qwen3.8-flash": "qwen/qwen3.8-flash",
-    "google/gemini-2.0-flash-001": "google/gemini-2.5-flash",
     "glm-5.3-flash": "z-ai/glm-5.3-flash",
     "gemini-3.8-flash": "google/gemini-3.8-flash",
 }
+
+_PRICE_CACHE = "data/.cache/openrouter_prices.json"
+_live_prices = None
+
+
+def _openrouter_price(model: str):
+    """List price of any OpenRouter model ({"prompt", "completion"} per token), from OpenRouter's public
+    model list, cached on disk for 7 days; None if unavailable. Used for models missing from the table,
+    so a model chosen by the user is priced correctly (some providers do not report the billed cost)."""
+    global _live_prices
+    if _live_prices is None:
+        import json
+        import os
+        import time
+        _live_prices = {}
+        try:
+            if os.path.exists(_PRICE_CACHE) and time.time() - os.path.getmtime(_PRICE_CACHE) < 7 * 86400:
+                _live_prices = json.load(open(_PRICE_CACHE, encoding="utf-8"))
+            else:
+                import urllib.request
+                data = json.loads(urllib.request.urlopen("https://openrouter.ai/api/v1/models", timeout=20).read())["data"]
+                _live_prices = {m["id"]: {"prompt": float((m.get("pricing") or {}).get("prompt") or 0),
+                                          "completion": float((m.get("pricing") or {}).get("completion") or 0)} for m in data}
+                os.makedirs(os.path.dirname(_PRICE_CACHE), exist_ok=True)
+                json.dump(_live_prices, open(_PRICE_CACHE, "w", encoding="utf-8"))
+        except Exception as e:
+            log.warning("OpenRouter price list unavailable (%s)", e)
+    return _live_prices.get(model)
+
 
 def normalize_model_name(model_name: str) -> str:
     """Normalizes model names, correcting typos, hyphens, and aliases."""
@@ -105,14 +143,10 @@ class CostTracker:
                 t_tokens = getattr(usage, "total_tokens", p_tokens + c_tokens)
 
         norm_model = normalize_model_name(model)
-        if norm_model not in OPENROUTER_PRICING:
-            log.warning(
-                "Model '%s' (normalized: '%s') not found in OPENROUTER_PRICING. Falling back to default gpt-4o-mini pricing.",
-                model, norm_model
-            )
+        pricing = OPENROUTER_PRICING.get(norm_model) or _openrouter_price(norm_model)
+        if pricing is None:
+            log.warning("No price known for model '%s'; using gpt-4o-mini prices as an estimate.", norm_model)
             pricing = OPENROUTER_PRICING["openai/gpt-4o-mini"]
-        else:
-            pricing = OPENROUTER_PRICING[norm_model]
         cost = (p_tokens * pricing["prompt"]) + (c_tokens * pricing["completion"])
         # OpenRouter returns the billed cost with each response; it is exact (incl. reasoning
         # tokens and price changes), so it overrides the static price table when present

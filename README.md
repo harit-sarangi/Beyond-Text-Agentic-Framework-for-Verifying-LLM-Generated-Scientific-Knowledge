@@ -3,11 +3,19 @@
 [![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
 [![Protocol](https://img.shields.io/badge/MCP-Model%20Context%20Protocol-purple.svg)](https://modelcontextprotocol.io/)
 [![UI](https://img.shields.io/badge/UI-Streamlit-red.svg)](https://streamlit.io/)
-[![Tests](https://img.shields.io/badge/tests-119%20passing-brightgreen.svg)](tests/)
+[![Tests](https://img.shields.io/badge/tests-161%20passing-brightgreen.svg)](tests/)
 
 A framework that answers questions about scientific documents with an LLM and then **verifies the answers against the document's own multimodal evidence**: text passages, tables and figures. Every claim must cite extracted evidence; an agentic LLM judge checks each answer with exact tool checks and sends wrong answers back with concrete fixes; and a metric suite measures how well each answer is supported, **with and without gold answers**: reference-based scores, reference-free scores (NLI faithfulness checked against text, table numbers and figure images, citation quality) and the thesis' own **Cross-Modal Conflict Index (CMCI)**.
 
 The pipeline needs no domain- or paper-specific schema: every document becomes the same generic evidence model, and runs can mix papers from different datasets and domains.
+
+## 📌 Status (October 19, 2026)
+
+- **Code freeze — tag [`code-freeze-2026-10-19`](../../tree/code-freeze-2026-10-19).** The pipeline, evaluation metrics, models and command line used for the final thesis runs are frozen at this tag. The final evaluation set is processed in two halves (581 papers each, one week apart) in WSL with the pinned environment in `requirements-lock.txt`; every run records the code commit it ran on, and a run cannot be continued on a different commit. Changes to the pipeline after this tag are not part of the reported results.
+- **UI work continues after the freeze.** The Streamlit redesign changes only `ui/` (how runs are started, followed and shown), not how papers are processed or scored.
+  - Done: **New run** (step-by-step setup, question plan, cost estimate) and **Live run** (progress, pause/stop, continue a stopped run, retry failed papers, reuse a run's setup).
+  - Pending: **Results** (grouped reference-based / reference-free / abstentions, billed vs nominal cost, JSON/CSV/Excel and PDF downloads, cited evidence shown on the page image), **Questions**, **Compare two runs**, **Home and glossary**, final look and feel.
+  - Known issue to fix with it: the New run cost estimate leaves out figure descriptions for papers that were extracted earlier but whose figures were not described yet.
 
 ---
 
@@ -200,17 +208,30 @@ OPENROUTER_API_KEY=your_openrouter_api_key
 OPENAI_BASE_URL=https://openrouter.ai/api/v1
 REASONING_LLM_MODEL=z-ai/glm-5.3-flash        # Stage 3 answering
 AUDITOR_LLM_MODEL=google/gemini-3.8-flash     # Stage 4 judge (and default CMCI adjudicator)
-VISION_LLM_MODEL=google/gemini-3.5-flash-lite # figure descriptions
+VISION_LLM_MODEL=openai/gpt-6-luna           # figure descriptions
 # Optional:
-# ANSWER_JUDGE_MODEL=openai/gpt-4o    # correctness judge for free-text gold answers (DocBench)
-# VISUAL_SUPPORT_MODEL=openai/gpt-4o  # image check of faithfulness (independent of answering and judging models)
+# ANSWER_JUDGE_MODEL=qwen/qwen3.8-omni-flash    # correctness judge for free-text gold answers (DocBench)
+# VISUAL_SUPPORT_MODEL=qwen/qwen3.8-omni-flash  # image check of faithfulness
 # VISUAL_SUPPORT=0                    # text-only faithfulness
 # CMCI_JUDGE_MODEL=...                # separate model for CMCI adjudication
 # CMCI_ADJUDICATION=0                 # NLI-only CMCI (v2) instead of v2.2
 # CLIP_SCORE=1                        # raw CLIP image-text score (off: not a thesis metric)
 ```
 
-Answering, judging and the faithfulness image check use models from three different companies, so no model checks its own family's work.
+### 4. Models: six roles, each changeable
+
+Every model role can be changed in every mode of execution: a CLI flag, the UI (Upload page, "Models"), an MCP tool option or the `.env` file. Precedence: explicit choice > `.env` > default. Any OpenRouter model ID works; models not in the price table are priced from OpenRouter's public model list. Every run records all six models in its `run_config.json`.
+
+| Role | Default | Company | `.env` | CLI flag | Why this default |
+|---|---|---|---|---|---|
+| Figure descriptions (Stage 1) | `openai/gpt-6-luna` | OpenAI | `VISION_LLM_MODEL` | `--vision-model` | blind human check: 70% vs 57% correct descriptions (Gemini 3.5 Flash Lite) |
+| Answering (Stage 3), incl. the agent's looks | `z-ai/glm-5.3-flash` | Z.ai | `REASONING_LLM_MODEL` | `--reasoning-model` | best accuracy at the lowest cost on the development set |
+| Judge (Stage 4), incl. seeing cited images | `google/gemini-3.8-flash` | Google | `AUDITOR_LLM_MODEL` | `--auditor-model` | planted-error tests and hand-labelled precision |
+| Correctness judge (evaluation) | `qwen/qwen3.8-omni-flash` | Alibaba | `ANSWER_JUDGE_MODEL` | `--answer-judge-model` | best agreement with human labels on disputed cases (8 models compared) |
+| Image check of faithfulness (evaluation) | `qwen/qwen3.8-omni-flash` | Alibaba | `VISUAL_SUPPORT_MODEL` | `--visual-support-model` | as above; ~10x cheaper than GPT-4o |
+| CMCI conflict check (evaluation) | `google/gemini-3.8-flash` | Google | `CMCI_JUDGE_MODEL` | `--cmci-model` | CMCI v2.2 was validated with it |
+
+Figure descriptions, answering, judging and evaluation come from four different companies, so no model grades its own company's answers. In MCP, `run_full_pipeline` takes all six as options; `extract_document`, `answer_questions`, `verify_answer` and `evaluate_answers` take the models of their stage.
 
 ---
 
@@ -262,6 +283,8 @@ python check_api_budget.py
 | `--vectara-sample N` | Download and run the top-N Vectara papers |
 | `--queries-file`, `--custom-queries` | Your own questions (JSON/CSV/TXT file, or strings) |
 | `--custom-mode {only,add}` | With your own questions: ask only them (default) or add them to the benchmark questions |
+| `--run-id ID` (existing) | Continues that run in its folder: papers already finished are skipped; refused if the settings or the code version differ from the recorded ones. `--no-resume` processes every paper again |
+| `--question-plan FILE` | Your questions for all papers and for specific papers, saved by the UI (New run, step 4); asked exactly as in a UI run and recorded in `run_config.json` |
 | `--run-id`, `--shard I/K` | Used by `run_parallel.py` |
 
 **Extraction is reused.** If `data/extracted_modalities/<doc>/extracted_manifest.json` exists, extraction is skipped (delete it to re-extract; re-extract whenever the extractor code changes). Each run saves a copy of the extractions it used.
@@ -307,13 +330,17 @@ RUN_MCP_E2E=1 python -m pytest tests/test_mcp_servers.py   # MCP run = CLI run (
 streamlit run ui/app.py
 ```
 
-* **Upload & Process:** choose documents and questions (benchmark, general or your own), see a cost and time estimate and start a run. Settings with the CLI defaults: describe figures, also ask the general questions, Stage 3 answering mode, Stage 4 judge and its searches per answer, agents see figures and tables as images.
+**Environment used for the thesis results:** WSL2 (Ubuntu 24.04), Python 3.13.9, exact package versions in `requirements-lock.txt` (`python3.13 -m venv ~/venvs/thesis && ~/venvs/thesis/bin/pip install -r requirements-lock.txt`; keep the environment inside the Linux file system, not on a Windows drive, or start-up takes minutes). Every run records its environment (Python, key package versions, GPU, code commit) in `run_config.json` → `environment`.
+
+Light and dark mode: menu at the top right → Settings → Theme. The UI is being redesigned page by page (Oct 2026); pages not yet redesigned open their previous version.
+
+* **New run** (four steps): (1) papers from a dataset (a number, an evaluation-set half, or by ID), your own files (PDF, Word or a ZIP; every file is checked and invalid ones are listed) or a search, plus downloading Vectara papers from arXiv; (2) questions: the standard ones (dataset questions, or the 8 general questions), your questions for all papers (added or instead) and questions for specific papers (optionally only those); (3) settings and the model for each of the six roles (any OpenRouter model; roles not used in the run are greyed out; text-only models are blocked for roles that need images); (4) the exact questions per paper, a cost and time estimate per paper and per stage, the weekly budget, and the same run as a terminal command (`--question-plan` carries your own questions).
 * **Pipeline:** live status, logs, pause/resume/stop.
 * **Dashboard / Comparison:** per-run and cross-run results, per-paper reports with every question's answer, citations, judge feedback and metrics.
 * **Evidence:** extracted tables, figure crops (or chart data for native Word charts) and text blocks.
 * **Query Bank:** general, dataset and custom questions.
 
-The human labelling tools are separate from the UI:
+The human labelling tools are **research tools used to produce the human labels reported in the thesis, not part of the framework** (the CLI, UI and MCP never use them); they run on their own:
 `streamlit run experiments/labeling/cmci_labeling.py`, `streamlit run experiments/labeling/judge_labeling.py`, `streamlit run experiments/labeling/figure_labeling.py`
 (the system's verdict or the model names stay hidden until an item is labelled; labels are appended to `labels.jsonl`).
 
@@ -358,7 +385,7 @@ Claude Code picks the servers up from `.mcp.json`. Claude Desktop (`claude_deskt
 ### Reference-based (need a gold answer)
 | Metric | Definition |
 |---|---|
-| Answer correctness | Binary LLM judge (GPT-4o) comparing the answer with the gold answer, citations removed (DocBench) |
+| Answer correctness | Binary LLM judge (default `qwen/qwen3.8-omni-flash`) comparing the answer with the gold answer, citations removed (DocBench) |
 | Label P / R / F1, label accuracy | Labels named in the answer (whole words, synonyms, longest match; quoted evidence and negated mentions ignored) vs the gold label set (ORKG EmpiRE) |
 | Abstention precision / recall | "Not found in the paper" answers vs gold answers that say the information is absent |
 | Exact match | SQuAD-normalised answer equals the gold answer (0 for long-form gold answers by construction) |
@@ -373,7 +400,7 @@ Claude Code picks the servers up from `.mcp.json`. Claude Desktop (`claude_deskt
 |---|---|
 | Citation validity | Share of citations that resolve to real extracted evidence |
 | Evidence alignment | Mean over answer sentences of the best embedding similarity to a cited chunk (a trend indicator, not proof of support) |
-| Faithfulness | Share of answer claims supported by **at least one** cited chunk: NLI entailment (`cross-encoder/nli-deberta-v3-base`); a claim whose numbers all appear in a relevant cited table or figure counts as supported; a claim citing a figure or table that the text cannot confirm is checked against the original **image** by an independent vision model. Also reported: `faithfulness_text` (before the image check) and `faithfulness_nli_only` |
+| Faithfulness | Share of answer claims supported by **at least one** cited chunk: NLI entailment (`cross-encoder/nli-deberta-v3-base`); a claim whose numbers all appear in a relevant cited table or figure counts as supported; a claim citing a figure or table that the text cannot confirm is checked against the original **image** by an independent vision model (default `qwen/qwen3.8-omni-flash`). Also reported: `faithfulness_text` (before the image check) and `faithfulness_nli_only` |
 | Faithfulness (lenient) | Also counts neutral claims close to cited evidence (cosine ≥ 0.40); a heuristic, reported separately |
 | Contradiction rate | Share of claims the most relevant cited chunk contradicts |
 | Citation precision / recall / F1 | ALCE-style, with NLI support: cited chunks that support a claim / claims supported by a cited chunk |

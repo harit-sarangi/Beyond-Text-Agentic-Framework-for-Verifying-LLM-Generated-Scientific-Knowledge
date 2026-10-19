@@ -39,6 +39,7 @@ def test_normalize_model_name():
     from src.utils.cost_tracker import normalize_model_name
     assert normalize_model_name("qwen/qwen-3.8-flash") == "qwen/qwen3.8-flash"
     assert normalize_model_name("qwen-3.8-flash") == "qwen/qwen3.8-flash"
-    assert normalize_model_name("google/gemini-2.0-flash-001") == "google/gemini-2.5-flash"
+    # a model ID is never silently replaced by a different model (a retired one used to be mapped to 2.5-flash)
+    assert normalize_model_name("google/gemini-2.0-flash-001") == "google/gemini-2.0-flash-001"
     assert normalize_model_name("openai/gpt-4o-mini") == "openai/gpt-4o-mini"
     assert normalize_model_name("") == "z-ai/glm-5.3-flash"
