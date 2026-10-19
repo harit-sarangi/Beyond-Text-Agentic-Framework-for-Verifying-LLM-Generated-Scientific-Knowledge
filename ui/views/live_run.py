@@ -56,7 +56,6 @@ c1.selectbox("Run", ids, key="lr_run",
 c2.page_link("views/new_run.py", label="Start a new run", icon=":material/play_circle:")
 
 
-@st.fragment(run_every=4 if active else None)
 def _copy_to_new_run(cfg: dict, run_id: str):
     """Fills New run with a run's papers, questions, settings and models (then opens it at step 4)."""
     from src.pipeline_core import MODEL_ROLES
@@ -143,6 +142,7 @@ def run_actions(run, tot):
         _copy_to_new_run({**run.config, "doc_ids": run.doc_ids}, run.run_id)   # doc_ids: also older runs
 
 
+@st.fragment(run_every=4 if active else None)
 def live_view():
     run = runs.load_run(next(r.folder for r in all_runs if r.run_id == ss.lr_run), pipeline_runner.get_status())
     now = pipeline_runner.get_status()
