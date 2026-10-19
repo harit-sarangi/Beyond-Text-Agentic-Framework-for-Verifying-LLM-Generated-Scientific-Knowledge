@@ -32329,5 +32329,265 @@
     "raw_source_type": "text",
     "query_type": "extractive",
     "judge_correctness": true
+  },
+  {
+    "query_id": "vectara_df4589d1",
+    "doc_id": "2403.20331v2",
+    "question": "What does MM-UPD Bench stand for?",
+    "ground_truth": "MM-UPD Bench stands for Multimodal Unsolvable Problem Detection Benchmark.",
+    "expected_modality": "text",
+    "expected_assets": [
+      "section_15"
+    ],
+    "raw_source_type": "text",
+    "query_type": "extractive",
+    "judge_correctness": true
+  },
+  {
+    "query_id": "vectara_117a8a07",
+    "doc_id": "2403.20331v2",
+    "question": "Is detailed justification required when refining problems during the curation process?",
+    "ground_truth": "Yes, detailed justifications are recorded as comments when refining problems.",
+    "expected_modality": "text",
+    "expected_assets": [
+      "section_21"
+    ],
+    "raw_source_type": "text",
+    "query_type": "extractive",
+    "judge_correctness": true
+  },
+  {
+    "query_id": "vectara_82c4e92d",
+    "doc_id": "2403.20331v2",
+    "question": "Is there a strong correlation between OC-Dual accuracy and Dual accuracy?",
+    "ground_truth": "Yes.",
+    "expected_modality": "text",
+    "expected_assets": [
+      "section_29"
+    ],
+    "raw_source_type": "text",
+    "query_type": "extractive",
+    "judge_correctness": true
+  },
+  {
+    "query_id": "vectara_1e4c9bb1",
+    "doc_id": "2403.20331v2",
+    "question": "Does self-reflection allow models to evaluate their own answers?",
+    "ground_truth": "Yes.",
+    "expected_modality": "text",
+    "expected_assets": [
+      "section_24"
+    ],
+    "raw_source_type": "text",
+    "query_type": "extractive",
+    "judge_correctness": true
+  },
+  {
+    "query_id": "vectara_9af4b740",
+    "doc_id": "2403.20331v2",
+    "question": "What activity involves using ropes and harnesses on a cliff face?",
+    "ground_truth": "Rock climbing.",
+    "expected_modality": "text",
+    "expected_assets": [
+      "section_61"
+    ],
+    "raw_source_type": "text",
+    "query_type": "extractive",
+    "judge_correctness": true
+  },
+  {
+    "query_id": "vectara_bbb3370d",
+    "doc_id": "2403.20331v2",
+    "question": "Why is Dual accuracy considered effective for assessing LMMs' reliability?",
+    "ground_truth": "Because it precisely assesses reliability without compromising real-world applicability.",
+    "expected_modality": "text",
+    "expected_assets": [
+      "section_29"
+    ],
+    "raw_source_type": "text",
+    "query_type": "abstractive",
+    "judge_correctness": true
+  },
+  {
+    "query_id": "vectara_f2729d71",
+    "doc_id": "2403.20331v2",
+    "question": "What is the purpose of Unsolvable Problem Detection (UPD)?",
+    "ground_truth": "The purpose of UPD is to evaluate models' capacity to not blindly offer incorrect answers when presented with unsolvable problems.",
+    "expected_modality": "text",
+    "expected_assets": [
+      "section_3"
+    ],
+    "raw_source_type": "text",
+    "query_type": "abstractive",
+    "judge_correctness": true
+  },
+  {
+    "query_id": "vectara_e3c274b9",
+    "doc_id": "2403.20331v2",
+    "question": "Does UPD-specific training affect the performance of general tasks?",
+    "ground_truth": "Yes, UPD-specific training may degrade the performance of other general tasks.",
+    "expected_modality": "text",
+    "expected_assets": [
+      "section_28"
+    ],
+    "raw_source_type": "text",
+    "query_type": "extractive",
+    "judge_correctness": true
+  },
+  {
+    "query_id": "vectara_49835c3c",
+    "doc_id": "2403.20331v2",
+    "question": "Do closed-source models offer a better response than open-source models in this evaluation?",
+    "ground_truth": "Yes.",
+    "expected_modality": "text",
+    "expected_assets": [
+      "section_34"
+    ],
+    "raw_source_type": "text",
+    "query_type": "extractive",
+    "judge_correctness": true
+  },
+  {
+    "query_id": "vectara_911d66e9",
+    "doc_id": "2403.20331v2",
+    "question": "How does UPD differ from traditional multiple-choice question answering for LMMs?",
+    "ground_truth": "Unlike traditional multiple-choice question answering, which may not confirm true comprehension, UPD evaluates whether LMMs can identify and refrain from answering unsolvable questions. It focuses on detecting absent answers, incompatible answer sets, and mismatches between images and questions.",
+    "expected_modality": "text",
+    "expected_assets": [
+      "section_0"
+    ],
+    "raw_source_type": "text",
+    "query_type": "abstractive",
+    "judge_correctness": true
+  },
+  {
+    "query_id": "vectara_adfb5fa1",
+    "doc_id": "2408.11878v2",
+    "question": "Does the chart dataset include real financial data?",
+    "ground_truth": "Yes.",
+    "expected_modality": "text",
+    "expected_assets": [
+      "section_22"
+    ],
+    "raw_source_type": "text",
+    "query_type": "extractive",
+    "judge_correctness": true
+  },
+  {
+    "query_id": "vectara_1f406ec1",
+    "doc_id": "2408.11878v2",
+    "question": "Is PIXIU an open-source financial LLM?",
+    "ground_truth": "Yes.",
+    "expected_modality": "text",
+    "expected_assets": [
+      "section_14"
+    ],
+    "raw_source_type": "text",
+    "query_type": "extractive",
+    "judge_correctness": true
+  },
+  {
+    "query_id": "vectara_f910f9d1",
+    "doc_id": "2408.11878v2",
+    "question": "Does the LLM make investment decisions based on retrieved memories?",
+    "ground_truth": "Yes.",
+    "expected_modality": "text",
+    "expected_assets": [
+      "section_53"
+    ],
+    "raw_source_type": "text",
+    "query_type": "extractive",
+    "judge_correctness": true
+  },
+  {
+    "query_id": "vectara_5743bbb5",
+    "doc_id": "2408.11878v2",
+    "question": "Did investor confidence contribute to the rise in Tesla's stock price?",
+    "ground_truth": "Yes.",
+    "expected_modality": "text",
+    "expected_assets": [
+      "section_60"
+    ],
+    "raw_source_type": "text",
+    "query_type": "extractive",
+    "judge_correctness": true
+  },
+  {
+    "query_id": "vectara_94c3ab96",
+    "doc_id": "2408.11878v2",
+    "question": "Does the evaluation process involve multiple-choice questions?",
+    "ground_truth": "Yes.",
+    "expected_modality": "text",
+    "expected_assets": [
+      "section_50"
+    ],
+    "raw_source_type": "text",
+    "query_type": "extractive",
+    "judge_correctness": true
+  },
+  {
+    "query_id": "vectara_ea394880",
+    "doc_id": "2408.11878v2",
+    "question": "Is instruction finetuning used for tailoring models for specific tasks with domain instructions?",
+    "ground_truth": "Yes.",
+    "expected_modality": "text",
+    "expected_assets": [
+      "section_15"
+    ],
+    "raw_source_type": "text",
+    "query_type": "extractive",
+    "judge_correctness": true
+  },
+  {
+    "query_id": "vectara_d0b485dd",
+    "doc_id": "2408.11878v2",
+    "question": "Do users need to adhere to any specific license terms when using the data from Open FinLLMs?",
+    "ground_truth": "Yes, users need to adhere to the terms of the MIT license.",
+    "expected_modality": "text",
+    "expected_assets": [
+      "section_13"
+    ],
+    "raw_source_type": "text",
+    "query_type": "extractive",
+    "judge_correctness": true
+  },
+  {
+    "query_id": "vectara_b54940c9",
+    "doc_id": "2408.11878v2",
+    "question": "What is the recommended trading action for Tesla?",
+    "ground_truth": "The recommended trading action is 'Buy'.",
+    "expected_modality": "text",
+    "expected_assets": [
+      "section_60"
+    ],
+    "raw_source_type": "text",
+    "query_type": "abstractive",
+    "judge_correctness": true
+  },
+  {
+    "query_id": "vectara_0811b7ab",
+    "doc_id": "2408.11878v2",
+    "question": "What datasets are used for sentiment analysis in the few-shot evaluations?",
+    "ground_truth": "The FPB and FiQA-SA datasets are used for sentiment analysis.",
+    "expected_modality": "text",
+    "expected_assets": [
+      "section_42"
+    ],
+    "raw_source_type": "text",
+    "query_type": "extractive",
+    "judge_correctness": true
+  },
+  {
+    "query_id": "vectara_ef8f7ba3",
+    "doc_id": "2408.11878v2",
+    "question": "Does the task involve interpreting chart content?",
+    "ground_truth": "Yes.",
+    "expected_modality": "text",
+    "expected_assets": [
+      "section_28"
+    ],
+    "raw_source_type": "text",
+    "query_type": "extractive",
+    "judge_correctness": true
   }
 ]
