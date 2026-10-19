@@ -28,7 +28,7 @@ def test_running_command_line_run(tmp_path):
     assert run.source == "command line" and run.status == "running" and run.current == "p3"
     rows = runs.paper_rows(run, {"p1": "ORKG EmpiRE"})
     assert [r["State"] for r in rows] == ["done", "failed", "in progress", "waiting"]
-    assert rows[0]["Judge"] == "all answers accepted" and rows[0]["Questions"] == 3
+    assert rows[0]["Judge"] == "all accepted" and rows[0]["Questions"] == 3
     tot = runs.totals(run, rows)
     assert (tot["done"], tot["failed"], tot["remaining"]) == (1, 1, 2)
     assert abs(tot["billed"] - 0.02) < 1e-9 and abs(tot["nominal"] - 0.03) < 1e-9
@@ -73,3 +73,36 @@ def test_outcomes_are_named_plainly(tmp_path):
     assert run.stop_kind == "api" and "API refused" in text and "402" in text
     run, text = _outcome(tmp_path / "d", "failed", error="KeyError: 'x'")
     assert run.status == "failed" and "error" in text and "KeyError" in text
+
+
+def _row(paper, state, secs=None, questions=None):
+    return {"Paper": paper, "State": state, "Time (s)": secs, "Questions": questions}
+
+
+def test_time_left_uses_planned_rate_scaled_until_a_dataset_has_three_papers():
+    # 2 Vectara papers done at twice the planned time (10 questions x 6 s planned = 60 s; took 120 s each)
+    plan = {"v1": ("vectara", 10, 6.0), "v2": ("vectara", 10, 6.0), "v3": ("vectara", 10, 6.0),
+            "o1": ("orkg", 5, 4.6)}
+    rows = [_row("v1", "done", 120, 10), _row("v2", "done", 120, 10), _row("v3", "in progress"),
+            _row("o1", "waiting")]
+    # v3: only 2 Vectara papers measured -> planned 6 s x speed 2 x 10 questions = 120; o1: 4.6 x 2 x 5 = 46
+    assert abs(runs._eta_by_dataset(rows, plan) - 166.0) < 1e-6
+
+
+def test_time_left_uses_the_measured_rate_after_three_papers_of_a_dataset():
+    plan = {f"v{i}": ("vectara", 10, 6.0) for i in range(1, 5)} | {"o1": ("orkg", 5, 4.6)}
+    rows = [_row("v1", "done", 90, 10), _row("v2", "done", 120, 10), _row("v3", "done", 150, 10),
+            _row("v4", "waiting"), _row("o1", "waiting")]
+    # Vectara measured: 360 s / 30 questions = 12 s per question -> v4: 120 s;
+    # ORKG not reached: planned 4.6 x speed (360 / 180 = 2) x 5 questions = 46 s
+    assert abs(runs._eta_by_dataset(rows, plan) - 166.0) < 1e-6
+
+
+def test_time_left_without_a_plan_or_finished_papers(tmp_path):
+    run = runs.load_run(str(_make_run(tmp_path)))
+    rows = runs.paper_rows(run, {})
+    # p1 done (30 s, 3 questions), p3 in progress, p4 waiting; plan says 3 questions of 5 s each
+    plan = {d: ("orkg", 3, 5.0) for d in ("p1", "p2", "p3", "p4")}
+    assert abs(runs.totals(run, rows, plan)["eta"] - 2 * 3 * 5.0 * (30 / 15)) < 1e-6
+    assert runs.totals(run, rows)["eta"] == 30.0 * 2          # no plan: average per paper x papers left
+    assert runs._eta_by_dataset([_row("p3", "waiting")], plan) is None   # nothing finished yet

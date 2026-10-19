@@ -139,7 +139,7 @@ def paper_rows(run: Run, datasets: dict) -> list:
             info = s.get("run_info", {})
             corr = (s.get("answer_correctness") or {}).get("accuracy")
             state = "done"
-            judge = {"PASS": "all answers accepted", "FAIL": "some answers rejected",
+            judge = {"PASS": "all accepted", "FAIL": "some rejected",
                      "NO_AUDIT": "no judge", "AUDIT_ERROR": "judge error"}.get(info.get("final_status"),
                                                                              info.get("final_status") or "")
             rows.append({"No.": i, "Paper": did, "Dataset": datasets.get(did, ""), "State": state, "Judge": judge,
@@ -161,7 +161,41 @@ def paper_rows(run: Run, datasets: dict) -> list:
     return rows
 
 
-def totals(run: Run, rows: list) -> dict:
+MIN_PAPERS_FOR_RATE = 3     # finished papers of a dataset before its own measured speed is used
+
+
+def _eta_by_dataset(rows: list, plan: dict):
+    """Seconds left: questions of each paper not done yet x the time per question of its dataset, measured in
+    this run once MIN_PAPERS_FOR_RATE of its papers are done; until then the planned rate, scaled by how much
+    faster or slower than planned this run is so far. plan: {doc_id: (dataset, questions, planned s/question)}."""
+    measured, done_actual, done_planned = {}, 0.0, 0.0
+    for r in rows:
+        p = plan.get(r["Paper"])
+        if r["State"] != "done" or not p or not r.get("Time (s)") or not r.get("Questions"):
+            continue
+        m = measured.setdefault(p[0], [0, 0.0, 0])
+        m[0] += 1
+        m[1] += r["Time (s)"]
+        m[2] += r["Questions"]
+        done_actual += r["Time (s)"]
+        done_planned += r["Questions"] * p[2]
+    if not done_planned:
+        return None
+    speed = done_actual / done_planned
+    left = 0.0
+    for r in rows:
+        if r["State"] not in ("waiting", "in progress") or r["Paper"] not in plan:
+            continue
+        ds, n_q, planned = plan[r["Paper"]]
+        m = measured.get(ds)
+        rate = m[1] / m[2] if m and m[0] >= MIN_PAPERS_FOR_RATE else planned * speed
+        left += n_q * rate
+    return left
+
+
+def totals(run: Run, rows: list, plan: dict = None) -> dict:
+    """plan (optional): {doc_id: (dataset, questions, planned s/question)} for a time-left estimate per dataset;
+    without it, the average time of the finished papers x papers left."""
     n_done = sum(1 for r in rows if r["State"] == "done")
     n_failed = sum(1 for r in rows if r["State"] == "failed")
     end = run.ended or (time.time() if run.status in ("running", "paused", "stopping") else run.last_activity)
@@ -169,8 +203,11 @@ def totals(run: Run, rows: list) -> dict:
     secs = [r["Time (s)"] for r in rows if r.get("Time (s)")]
     per_paper = (sum(secs) / len(secs)) if secs else (elapsed / n_done if elapsed and n_done else None)
     remaining = run.total - n_done - n_failed
+    eta = _eta_by_dataset(rows, plan) if plan else None
+    if eta is None and per_paper:
+        eta = per_paper * remaining
     return {"done": n_done, "failed": n_failed, "remaining": max(remaining, 0), "elapsed": elapsed,
-            "eta": per_paper * remaining if per_paper and run.status in ("running", "paused") else None,
+            "eta": eta if run.status in ("running", "paused") else None,
             "billed": sum(r.get("Billed") or 0 for r in rows), "nominal": sum(r.get("Nominal") or 0 for r in rows)}
 
 
@@ -186,7 +223,7 @@ def events(run: Run, rows: list) -> list:
             extra = f" · {r['Questions']} questions" if r.get("Questions") else ""
             extra += f" · {r['Time (s)']:.0f} s" if r.get("Time (s)") else ""
             extra += f" · ${r['Billed']:.3f} billed" if r.get("Billed") is not None else ""
-            kind = "supported" if r["Judge"] == "all answers accepted" else "unsupported"
+            kind = "supported" if r["Judge"] == "all accepted" else "unsupported"
             out.append((t or 0, kind, f"Paper {r['No.']} of {run.total} finished: {r['Paper']} — {r['Judge']}{extra}."))
         elif r["State"] == "failed":
             out.append((t or run.last_activity or 0, "contradicted",

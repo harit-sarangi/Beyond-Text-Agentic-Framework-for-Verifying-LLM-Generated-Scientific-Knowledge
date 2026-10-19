@@ -29,6 +29,24 @@ def _datasets():
     return {d.doc_id: corpus.DATASETS[d.dataset] for d in corpus.scan_documents().values()}
 
 
+@st.cache_data(ttl=300, show_spinner=False)
+def _doc_plan():
+    """{doc_id: (dataset, questions, planned s/question)} with the standard questions: the paper's own questions,
+    or the general questions for papers without any (as the runner asks them)."""
+    n_general = len(corpus.full_query_bank().get("_universal_queries") or []) or 8
+    return {d.doc_id: (d.dataset, d.n_benchmark or n_general, corpus.SECONDS_PER_Q[d.dataset])
+            for d in corpus.scan_documents().values()}
+
+
+def _standard_questions(cfg: dict) -> bool:
+    """True if the run asked each paper its standard questions (nothing added or replaced), so the number of
+    questions per paper is known in advance."""
+    src = cfg.get("query_source") or ""
+    return not (cfg.get("user_custom_queries") or cfg.get("paper_specific_queries") or cfg.get("custom_queries")
+                or cfg.get("question_plan_content") or cfg.get("include_universal_with_benchmark")
+                or src.startswith(("Custom", "Add Custom")))
+
+
 def _fmt_secs(s):
     return corpus.fmt_seconds(s) if s else "–"
 
@@ -150,7 +168,7 @@ def live_view():
         ss.lr_run_next = now["run_timestamp"]      # the run that was queued behind this one has started
         st.rerun(scope="app")
     rows = runs.paper_rows(run, _datasets())
-    tot = runs.totals(run, rows)
+    tot = runs.totals(run, rows, _doc_plan() if _standard_questions(run.config) else None)
     label, kind, explanation = STATUS[run.status]
     if run.status == "stopped":
         label = "Stopped by User" if run.stop_kind == "user" else "Stopped: API problem"
@@ -193,7 +211,9 @@ def live_view():
         m2.metric("Failed", tot["failed"], help="Papers that failed are skipped; the run continues with the next one.")
         m3.metric("Elapsed", _fmt_secs(tot["elapsed"]))
         m4.metric("Time left", _fmt_secs(tot["eta"]) if run.status in ("running", "paused") else "–",
-                  help="Average time of the finished papers × papers left.")
+                  help="For each dataset: its time per question in this run (once 3 of its papers are done) × "
+                       "its questions still to ask. Datasets not reached yet use the planned time, adjusted to how "
+                       "fast this run is so far. Runs with your own questions: average time per paper × papers left.")
         m5.metric("Billed so far", f"${tot['billed']:.2f}",
                   help=f"What OpenRouter charged. Without stored answers it would have cost ${tot['nominal']:.2f} "
                        "(nominal); stored answers from earlier runs are free.")
@@ -212,10 +232,11 @@ def live_view():
         cols = [c for c in ("No.", "Paper", "Dataset", "State", "Judge", "Questions", "Correct", "Faithfulness",
                             "Time (s)", "Billed", "Note") if c in view.columns]
         st.dataframe(
-            view[cols], hide_index=True, width="stretch", height=min(36 * (len(view) + 1) + 2, 560),
+            view[cols], hide_index=True, placeholder="", width="stretch", height=min(36 * (len(view) + 1) + 2, 560),
             column_config={
                 "Paper": st.column_config.TextColumn(width="medium"),
-                "Judge": st.column_config.TextColumn(help="Did the judge accept every answer after the last attempt?"),
+                "Judge": st.column_config.TextColumn(help="After the last attempt: did the judge accept every answer "
+                                                          "(all accepted) or reject some (some rejected)?"),
                 "Correct": st.column_config.ProgressColumn("Correct", format="percent", min_value=0, max_value=1,
                                                            help="Share of answers the correctness judge marked right "
                                                                 "(papers with gold answers only)."),
