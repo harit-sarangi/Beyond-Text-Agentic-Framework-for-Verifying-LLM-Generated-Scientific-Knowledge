@@ -3,11 +3,19 @@
 [![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
 [![Protocol](https://img.shields.io/badge/MCP-Model%20Context%20Protocol-purple.svg)](https://modelcontextprotocol.io/)
 [![UI](https://img.shields.io/badge/UI-Streamlit-red.svg)](https://streamlit.io/)
-[![Tests](https://img.shields.io/badge/tests-119%20passing-brightgreen.svg)](tests/)
+[![Tests](https://img.shields.io/badge/tests-161%20passing-brightgreen.svg)](tests/)
 
 A framework that answers questions about scientific documents with an LLM and then **verifies the answers against the document's own multimodal evidence**: text passages, tables and figures. Every claim must cite extracted evidence; an agentic LLM judge checks each answer with exact tool checks and sends wrong answers back with concrete fixes; and a metric suite measures how well each answer is supported, **with and without gold answers**: reference-based scores, reference-free scores (NLI faithfulness checked against text, table numbers and figure images, citation quality) and the thesis' own **Cross-Modal Conflict Index (CMCI)**.
 
 The pipeline needs no domain- or paper-specific schema: every document becomes the same generic evidence model, and runs can mix papers from different datasets and domains.
+
+## 📌 Status (October 19, 2026)
+
+- **Code freeze — tag [`code-freeze-2026-10-19`](../../tree/code-freeze-2026-10-19).** The pipeline, evaluation metrics, models and command line used for the final thesis runs are frozen at this tag. The final evaluation set is processed in two halves (581 papers each, one week apart) in WSL with the pinned environment in `requirements-lock.txt`; every run records the code commit it ran on, and a run cannot be continued on a different commit. Changes to the pipeline after this tag are not part of the reported results.
+- **UI work continues after the freeze.** The Streamlit redesign changes only `ui/` (how runs are started, followed and shown), not how papers are processed or scored.
+  - Done: **New run** (step-by-step setup, question plan, cost estimate) and **Live run** (progress, pause/stop, continue a stopped run, retry failed papers, reuse a run's setup).
+  - Pending: **Results** (grouped reference-based / reference-free / abstentions, billed vs nominal cost, JSON/CSV/Excel and PDF downloads, cited evidence shown on the page image), **Questions**, **Compare two runs**, **Home and glossary**, final look and feel.
+  - Known issue to fix with it: the New run cost estimate leaves out figure descriptions for papers that were extracted earlier but whose figures were not described yet.
 
 ---
 
