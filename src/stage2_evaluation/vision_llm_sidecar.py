@@ -36,8 +36,11 @@ class VisionSidecarParser:
         return self._client
 
     def parse_figure(self, image_path: str, existing_caption: str = "", figure_key: str = None) -> dict:
+        if image_path and not os.path.exists(image_path):
+            image_path = image_path.replace("\\", "/")     # stored on Windows, read on Linux (F76)
         if not image_path or not os.path.exists(image_path):
-            return {"figure_type": "unknown", "chart_labels": [], "key_trend": "File not found", "numerical_data": []}
+            return {"figure_type": "parse_error", "chart_labels": [], "key_trend": "File not found",
+                    "numerical_data": [], "error": "image file not found"}
 
         with open(image_path, "rb") as f:
             image_bytes = f.read()

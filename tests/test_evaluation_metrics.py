@@ -241,3 +241,34 @@ def test_citation_quality_credits_table_numbers_and_images():
     out = compute_citation_quality("The accuracy of the model rises steadily during training on the test set.", [figure],
                                    visual_check=lambda c, eid: seen.append(eid) or "SUPPORTED")
     assert out["citation_recall"] == 100.0 and (seen == ["img_1"] or out["visual_supported_claims"] == 0)
+
+
+def test_attribution_frames_are_recognised_but_not_noun_phrases():
+    from src.stage2_evaluation.evaluation_metrics import strip_attribution_frame as f
+    assert f("the document states: 'an israeli ground invasion appeared imminent' .") == "an israeli ground invasion appeared imminent ."
+    assert f("according to table 2, the accuracy is 91.2% on the test set") == "the accuracy is 91.2% on the test set"
+    assert f("table 3 shows that model b outperforms model a by 2.1 points") == "model b outperforms model a by 2.1 points"
+    assert f("no. the document states that access should be limited to supervised activities") ==         "access should be limited to supervised activities"
+    # frames that carry meaning stay: the rest would be a noun phrase, not a statement
+    assert f("table 1 lists 51 known assembly factors .") is None
+    assert f("the document presents ditto-tts, a latent diffusion text-to-speech model") is None
+    assert f("they report an f1 of 38.40 in the open-domain setting") is None
+    assert f("the authors use a survey with 120 participants") is None
+
+
+def test_quoted_evidence_with_a_frame_is_faithful():
+    """F77: an exact quote wrapped in 'The document states: ...' was scored unsupported (NLI 0.03)."""
+    evidence = ["Diplomats were locked in frantic talks on Sunday to ease the humanitarian crisis in Gaza as an "
+                "Israeli ground invasion appeared imminent."]
+    answer = ("Yes. The document states: 'Diplomats were locked in frantic talks on Sunday to ease the humanitarian "
+              "crisis in Gaza as an Israeli ground invasion appeared imminent' [txt_p1_b20].")
+    res = compute_nli_faithfulness(answer, evidence)
+    assert res["faithfulness_score"] == 100.0 and res["frame_supported_claims"] == 1
+    plain = compute_nli_faithfulness("An Israeli ground invasion of Gaza appeared imminent.", evidence)
+    assert plain["faithfulness_score"] == 100.0 and plain["framed_claims"] == 0
+
+
+def test_a_frame_does_not_make_an_unsupported_claim_faithful():
+    evidence = ["The model was trained for 10 epochs on the training split."]
+    res = compute_nli_faithfulness("The paper states that the model was trained for 50 epochs.", evidence)
+    assert res["faithfulness_score"] == 0.0

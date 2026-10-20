@@ -38,6 +38,53 @@ def split_into_sentences(text: str) -> list[str]:
     parts = re.split(r'(?<=[.!?])\s+', protected)
     return [p.replace(_ABBREV_PLACEHOLDER, ".").strip() for p in parts if p.strip()]
 
+
+# Attribution frames (F77, Oct 2026): answers that quote their evidence often wrap it in a reporting frame
+# ("the document states: '...'", "according to table 2, ..."). NLI reads such a claim literally, and the
+# cited passage does not say that "the document states" something, so an exact quote came out as not
+# entailed (0.03 with the frame, 0.97 without). A claim now counts as entailed if a cited chunk entails it
+# as written OR without its frame. Only reporting frames followed by "that", ":", "," or a quotation are
+# removed, never one before a bare noun phrase ("table 1 lists 51 factors", "they report an F1 of ...").
+_FRAME_SUBJECT = (r"(?:(?:the|this|our)\s+)?(?:document|paper|article|text|report|study|authors?|abstract|"
+                  r"introduction|conclusions?|caption|passage|evidence|source|section\s+[\w.]+|table\s+[\w.]+|"
+                  r"figure\s+[\w.]+|fig\.\s*[\w.]+)|it|they")
+_FRAME_ADVERB = r"(?:(?:also|explicitly|further|clearly|directly|specifically)\s+)?"
+_REPORT_VERB = (r"(?:states?|stated|says|said|notes?|noted|writes?|wrote|reports?|reported|mentions?|mentioned|"
+                r"explains?|explained|argues?|argued|claims?|claimed|concludes?|concluded|confirms?|confirmed|"
+                r"specifies|specified|emphasi[sz]es|emphasi[sz]ed|highlights?|highlighted|acknowledges?|"
+                r"acknowledged|observes?|observed|adds|added|remarks?|points out|pointed out)")
+_SHOW_VERB = (r"(?:shows?|showed|indicates?|indicated|demonstrates?|demonstrated|reveals?|revealed|finds|found|"
+              r"describes?|described|presents?|presented|suggests?|suggested)")
+_FRAME_RES = (
+    re.compile(rf"^(?:{_FRAME_SUBJECT})\s+{_FRAME_ADVERB}{_REPORT_VERB}(?:\s+that\b|\s*[:,]|\s+(?=['\"\u201c\u2018]))\s*", re.I),
+    re.compile(rf"^(?:{_FRAME_SUBJECT})\s+{_FRAME_ADVERB}{_SHOW_VERB}(?:\s+that\b|\s*:)\s*", re.I),
+    re.compile(rf"^(?:according to|as (?:stated|noted|reported|described|shown|mentioned|explained|given) "
+               rf"(?:in|by)) (?:{_FRAME_SUBJECT})\s*[,:]\s*", re.I),
+    re.compile(r"^(?:yes|no)\s*[,.:;]\s+", re.I),
+)
+_QUOTES = "'\"“”‘’"
+
+
+def strip_attribution_frame(claim: str):
+    """The claim without a leading reporting frame and its quotation marks, or None if it has no frame
+    (or too little would remain to be a statement)."""
+    c = claim.strip()
+    for _ in range(3):                      # nested frames: "yes. the paper states that ..."
+        before = c
+        for rx in _FRAME_RES:
+            c = rx.sub("", c, count=1)
+        if c == before:
+            break
+    if c == claim.strip():
+        return None
+    if c[:1] in _QUOTES:                    # "states: 'X' ." -> X
+        c = c[1:]
+        last = max(c.rfind(q) for q in _QUOTES)
+        if last >= 0:
+            c = c[:last] + c[last + 1:]
+    c = c.strip()
+    return c if len(c) >= 10 else None
+
 import logging
 from PIL import Image
 
@@ -607,8 +654,15 @@ def compute_nli_faithfulness(pred_answer: str, evidence_chunks: list[str], numer
     pairs = [(chunk, claim) for claim in valid_claims for chunk in clean_chunks]
     all_probs = _nli_stance_probs(nli, pairs)
     n_chunks = len(clean_chunks)
+    # the same claims without an attribution frame (F77): extra NLI pairs only for framed claims
+    unframed = [strip_attribution_frame(c) for c in valid_claims]
+    framed_idx = [i for i, u in enumerate(unframed) if u]
+    framed_probs = _nli_stance_probs(nli, [(chunk, unframed[i]) for i in framed_idx for chunk in clean_chunks]) \
+        if framed_idx else []
+    unframed_entailed = {i for n, i in enumerate(framed_idx)
+                         if any(max(p, key=p.get) == "entail" for p in framed_probs[n * n_chunks:(n + 1) * n_chunks])}
 
-    entailed = contradicted = neutral = lenient_extra = numeric_extra = 0
+    entailed = contradicted = neutral = lenient_extra = numeric_extra = frame_extra = 0
     visual_extra = visual_contra = visual_checks = 0
     # numbers only from table / figure-description chunks (unknown modality: no numeric support)
     chunk_nums = [_extract_numbers(ch) if m in NUMERIC_SUPPORT_MODALITIES else set()
@@ -622,6 +676,9 @@ def compute_nli_faithfulness(pred_answer: str, evidence_chunks: list[str], numer
         # Contradiction is judged on the most relevant chunk only: NLI labels unrelated but
         # topical chunks as contradictions (see CMCI, finding F30)
         label = "entail" if "entail" in labels else labels[best_idx]
+        if label != "entail" and c_idx in unframed_entailed:
+            label = "entail"
+            frame_extra += 1
         if label != "entail" and numeric_support:
             nums = _extract_numbers(valid_claims[c_idx])
             if any(_numbers_supported(nums, chunk_nums[k]) and float(sims[k].item()) >= numeric_relevance
@@ -675,6 +732,8 @@ def compute_nli_faithfulness(pred_answer: str, evidence_chunks: list[str], numer
         "faithfulness_score": round(faithfulness, 2),
         "faithfulness_nli_only": round(nli_only, 2),
         "numeric_supported_claims": numeric_extra,
+        "framed_claims": len(framed_idx),
+        "frame_supported_claims": frame_extra,
         "faithfulness_text": round(text_only, 2),
         "visual_checks": visual_checks,
         "visual_supported_claims": visual_extra,
@@ -768,6 +827,13 @@ def compute_citation_quality(pred_answer: str, citations: list[dict], top_k: int
         for (c_idx, e_idx), p in zip(candidates, probs):
             if max(p, key=p.get) == "entail":
                 support[c_idx][e_idx] = True
+        # the same claim without an attribution frame (F77), as in faithfulness
+        unframed = [strip_attribution_frame(c) for c in claims]
+        extra = [(c, e) for c, e in candidates if unframed[c] and not support[c][e]]
+        if extra:
+            for (c_idx, e_idx), p in zip(extra, _nli_stance_probs(nli, [(evidence_texts[e], unframed[c]) for c, e in extra])):
+                if max(p, key=p.get) == "entail":
+                    support[c_idx][e_idx] = True
         method = "nli_entailment"
     else:
         for c_idx in range(len(claims)):
