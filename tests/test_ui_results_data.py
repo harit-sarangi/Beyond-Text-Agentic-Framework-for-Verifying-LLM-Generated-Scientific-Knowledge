@@ -53,6 +53,12 @@ def test_mixed_run_groups_and_averages(tmp_path):
     assert rd.run_summary(data)["origins"] == {"dataset": 3, "own": 1}
 
 
+def test_a_dataset_named_by_the_questions_beats_the_corpus_default_own():
+    assert rd.group_of("spiqa_1605", {"spiqa_1605": "own"}, {"dataset": "spiqa"}) == "spiqa"
+    assert rd.group_of("mine", {"mine": "own"}, {}) == "own"
+    assert rd.group_of("orkg_R1", {"orkg_R1": "orkg"}, {"dataset": "orkg_empire"}) == "orkg"
+
+
 def test_own_files_only_are_shown_paper_by_paper(tmp_path):
     folder = _run(tmp_path, {"doc_ids": ["a", "b"]})
     _paper(folder, "a", [_q("cli_adhoc_q1", faith="80.0%")])

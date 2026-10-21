@@ -65,9 +65,9 @@ def group_of(doc_id: str, dataset_map: dict, summary: dict = None) -> str:
     """Dataset key of a paper: the New run page's assignment (question banks), else the dataset its
     questions name, else own files."""
     key = dataset_map.get(doc_id)
-    if key in GROUP_LABEL:
-        return key
     named = (summary or {}).get("dataset")
+    if key in GROUP_LABEL and not (key == "own" and named):   # the corpus calls every unknown paper 'own'
+        return key
     if named:
         return {"orkg_empire": "orkg"}.get(named, named)
     return "own"
