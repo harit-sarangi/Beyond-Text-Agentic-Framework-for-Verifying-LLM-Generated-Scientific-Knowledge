@@ -418,18 +418,18 @@ with t_gold:
         st.html(f'<div class="bt-grid" style="grid-template-columns:repeat(auto-fill,minmax(420px,1fr))">{cards}</div>')
         refm = rd.reference_measures(data)
         if refm:
-            st.markdown("**All reference-based measures**")
-            st.caption("The main measure is Correct. The others compare wording and meaning with the gold answer; they were "
-                       "kept to show why word overlap alone does not judge a free-text answer well.")
-            trs = [[f'<b>{esc(m["label"])}</b><div class="bt-sub">{m["n"]:,} questions with gold</div>',
-                    f'{m["correct"]["mean"]:.1f}%', num(m["em"], unit="%"), num(m["contains"], unit="%"), num(m["token_f1"]),
-                    num(m["semantic_f1"]), num(m["bertscore"]), num(m["neural"]),
-                    " · ".join(num(m[k]) for k in ("label_p", "label_r", "label_f1")) if m["label_f1"] is not None else '<span class="bt-mut">–</span>']
-                   for m in refm]
-            st.html(table([(row_word, None, ""), ("Correct", "correct", "r"), ("Exact match", "em", "r"), ("Contains gold", "contains", "r"),
-                           ("Token F1", "token_f1", "r"), ("Semantic F1", "semantic_f1", "r"), ("BERTScore", "bertscore", "r"),
-                           ("Similarity", "neural", "r"), ("Labels P · R · F1", "label_f1", "r")],
-                          trs, widths=["20%", "9%", "9%", "10%", "9%", "10%", "10%", "9%", "14%"], min_width=1000))
+            with st.expander("All reference-based measures: exact match, word overlap, similarity, labels"):
+                st.caption("The main measure is Correct. The others compare wording and meaning with the gold answer; they were "
+                           "kept to show why word overlap alone does not judge a free-text answer well.")
+                trs = [[f'<b>{esc(m["label"])}</b><div class="bt-sub">{m["n"]:,} questions with gold</div>',
+                        f'{m["correct"]["mean"]:.1f}%', num(m["em"], unit="%"), num(m["contains"], unit="%"), num(m["token_f1"]),
+                        num(m["semantic_f1"]), num(m["bertscore"]), num(m["neural"]),
+                        " · ".join(num(m[k]) for k in ("label_p", "label_r", "label_f1")) if m["label_f1"] is not None else '<span class="bt-mut">–</span>']
+                       for m in refm]
+                st.html(table([(row_word, None, ""), ("Correct", "correct", "r"), ("Exact match", "em", "r"), ("Contains gold", "contains", "r"),
+                               ("Token F1", "token_f1", "r"), ("Semantic F1", "semantic_f1", "r"), ("BERTScore", "bertscore", "r"),
+                               ("Similarity", "neural", "r"), ("Labels P · R · F1", "label_f1", "r")],
+                              trs, widths=["20%", "9%", "9%", "10%", "9%", "10%", "10%", "9%", "14%"], min_width=1000))
 
 with t_ev:
     st.caption("Are the answers backed by the paper? No gold answers needed, so every group has these. "
@@ -446,15 +446,15 @@ with t_ev:
                   trs, widths=["20%", "10%", "11%", "9%", "11%", "10%", "9%", "9%", "11%"], min_width=1000,
                   groups=[("", None, 1), ("Citations", None, 3), ("Statements", None, 2), ("Citation quality", None, 3)],
                   total_last=per_paper and len(em) > 1))
-    st.markdown("**Faithfulness, step by step**")
-    st.caption("The same answers scored at each step of the faithfulness check, so the effect of each step is visible.")
-    st.html(table([(row_word, None, ""), ("NLI only", "faith_nli", "r"), ("Text only", "faith_text", "r"),
-                   ("Final", "faith", "r"), ("Lenient", "faith_lenient", "r")],
-                  [[esc(m["label"]), num(m["faith_nli"]), num(m["faith_text"]),
-                    f'<b>{m["faith"]["mean"]:.1f}</b>' if m["faith"] else "–", num(m["faith_lenient"])] for m in em],
-                  widths=["32%", "17%", "17%", "17%", "17%"], compact=True, total_last=per_paper and len(em) > 1)
-            + '<div class="bt-sub" style="margin-top:6px">NLI only → + numbers checked → text only → + figures and tables checked '
-              'on the image → final. Lenient is the upper bound: it also counts statements close to the evidence.</div>')
+    with st.expander("Faithfulness, step by step: NLI only → text only → final, and lenient"):
+        st.caption("The same answers scored at each step of the faithfulness check, so the effect of each step is visible.")
+        st.html(table([(row_word, None, ""), ("NLI only", "faith_nli", "r"), ("Text only", "faith_text", "r"),
+                       ("Final", "faith", "r"), ("Lenient", "faith_lenient", "r")],
+                      [[esc(m["label"]), num(m["faith_nli"]), num(m["faith_text"]),
+                        f'<b>{m["faith"]["mean"]:.1f}</b>' if m["faith"] else "–", num(m["faith_lenient"])] for m in em],
+                      widths=["32%", "17%", "17%", "17%", "17%"], compact=True, total_last=per_paper and len(em) > 1)
+                + '<div class="bt-sub" style="margin-top:6px">NLI only → + numbers checked → text only → + figures and tables checked '
+                  'on the image → final. Lenient is the upper bound: it also counts statements close to the evidence.</div>')
 
     st.markdown("**CMCI: do the paper's text, tables and figures disagree?**")
     fun = rd.cmci_funnel(data)
@@ -473,28 +473,33 @@ with t_ev:
     conf = rd.conflicts(data)
     marks = rd.load_marks(run.run_id)
     nmarked = sum(1 for c in conf if marks.get(c["doc"] + "|" + c["qid"]))
-    st.markdown(f"**Confirmed conflicts: {len(conf)} answer{'s' if len(conf) != 1 else ''}** · checked by you {nmarked} of {len(conf)}")
     if not conf:
         st.caption("No disagreement between the cited text, tables and figures was confirmed in this run.")
+    conf_box = st.expander(f"Confirmed conflicts · {len(conf)} answer{'s' if len(conf) != 1 else ''} · checked by hand {nmarked} of {len(conf)}",
+                           icon=":material/compare_arrows:") if conf else st.container()
+    if conf:
+        conf_box.caption("Each conflict shows the two statements that disagree and the adjudicator's reason. Below each one you "
+                         "can record your own check: is it a real conflict in the paper, or a false alarm? Your checks are "
+                         "saved outside the run and give CMCI's precision (how often a reported conflict is real) for the thesis.")
     for i, c in enumerate(conf):
-        with st.container(border=True):
+        with conf_box.container(border=True):
             a1, a2 = st.columns([4, 1], vertical_alignment="center")
             a1.html(f'<span class="bt-mono">{esc(c["doc"])}</span> <span class="bt-sub">· {esc(c["pair"] or "")} · {esc(c["qid"])}</span>')
             if a2.button("Open in Paper detail", key=f"res_conf_show_{i}", width="stretch"):
                 ss.res_paper, ss.res_q = c["doc"], c["qid"]
                 st.toast("Opened in Paper detail, below.")
             b1, b2 = st.columns(2)
-            b1.info(c["a"] or "–")
-            b2.info(c["b"] or "–")
+            b1.html(f'<div class="bt-card"><div class="bt-card-e">Statement A</div>{esc(c["a"] or "–")}</div>')
+            b2.html(f'<div class="bt-card"><div class="bt-card-e">Statement B</div>{esc(c["b"] or "–")}</div>')
             key = f"{c['doc']}|{c['qid']}"
-            pick = st.segmented_control("Your check", ["Real conflict in the paper", "False alarm"],
+            if c["why"]:
+                st.html(f'<div class="bt-sub"><b>Adjudicator:</b> {esc(c["why"])}</div>')
+            pick = st.segmented_control("Your check (hand label)", ["Real conflict in the paper", "False alarm"],
                                         default={"real": "Real conflict in the paper", "false": "False alarm"}.get(marks.get(key)),
-                                        key=f"res_mark_{run.run_id}_{i}", label_visibility="collapsed")
+                                        key=f"res_mark_{run.run_id}_{i}")
             new = {"Real conflict in the paper": "real", "False alarm": "false"}.get(pick)
             if new != marks.get(key):
                 rd.save_mark(run.run_id, c["doc"], c["qid"], new)
-            if c["why"]:
-                st.caption("Adjudicator: " + c["why"])
 
 with t_decl:
     st.caption("Does the system know when the paper has no answer? Only where the gold says when that is.")
@@ -556,7 +561,7 @@ with t_sys:
 
 
 # ------------------------------------------------------------------------------------------- papers
-section("Papers", "Every paper of the run. Click a row to open it in Paper detail below.")
+section("Papers", "Every paper of the run. Click a row to open the paper in Paper detail below.")
 filters = {"All": lambda p: True, "Has wrong answers": lambda p: p["wrong"] > 0, "Has a conflict": lambda p: p["conflicts"] > 0,
            "Judge rejected answers": lambda p: p["judge"] == "some rejected", "Faithfulness 0": lambda p: p["faith"] == 0}
 counts = {k: sum(1 for p in papers if f(p)) for k, f in filters.items()}
@@ -596,7 +601,8 @@ doc = ss.get("res_paper") if ss.get("res_paper") in {p["doc"] for p in papers} e
     next((p["doc"] for p in papers if p["conflicts"]), papers[0]["doc"])
 paper = next(p for p in papers if p["doc"] == doc)
 pq = [q for q in qs if q["doc"] == doc]
-section("Paper detail", "One paper: its measures, its questions with every measure, and the cited evidence on the page.")
+section("Paper detail", "One paper: its measures, then each question. Open a question to see the answer, its measures and "
+        "its evidence on the page.")
 
 
 def _verdict_word(q):
@@ -606,7 +612,30 @@ def _verdict_word(q):
         return "correct"
     if q["correct"] == 0:
         return "wrong"
-    return "no gold"
+    return "no gold answer"
+
+
+def _judge_word(q):
+    retried = q["route"] == "retry"
+    return {"PASS": "accepted after a second try" if retried else "accepted",
+            "FAIL": "rejected (also after a second try)" if retried else "rejected",
+            "AUDIT_ERROR": "judge error"}.get(q["audit"], "no judge")
+
+
+ROUTE_WORD = {"batch": "one prompt for all questions", "agent": "the agent (question asks for it)",
+              "escalated": "the agent (first answer was \"not found\")", "retry": "the agent (judge sent it back)"}
+VERDICT_STYLE = {"supports": ("#DCF0E6", "#0A5C40"), "not supported": ("#FBE7D4", "#8F4407"),
+                 "contradicts": ("#F7DCE0", "#8E1A28"), "cited": ("rgba(128,128,128,.18)", "inherit")}
+VERDICT_LEGEND = ('<div class="bt-sub" style="margin-top:6px">Citation colours: '
+                  + " · ".join(f'<span class="bt-chip" style="font-family:inherit;background:{VERDICT_STYLE[k][0]};color:{VERDICT_STYLE[k][1]}">{t}</span>'
+                               for k, t in (("supports", "supports"), ("not supported", "does not support"),
+                                            ("contradicts", "contradicts"), ("cited", "cited, not checked one by one")))
+                  + "</div>")
+
+
+@st.cache_data(max_entries=64, show_spinner=False)
+def _page(pdf_path, pg, boxes):
+    return rd.page_png(pdf_path, pg, [list(b) for b in boxes])
 
 
 pr = rd.glance_row(pq)
@@ -625,147 +654,113 @@ st.html(card(f'<span class="bt-mono" style="font-size:15px">{esc(doc)}</span>',
                                               for k, v, s in kpis) + "</div>",
              eyebrow=f'{rd.label_of(paper["group"])} · {len(pq)} questions'))
 
-st.markdown("**Questions**")
-qids = [q["qid"] for q in pq]
-qtab = pd.DataFrame([{"#": f"Q{i + 1}", "Question": q["question"], "Result": _verdict_word(q),
-                      "Faithfulness": q["faith"], "Citation F1": q["cit_f1"],
-                      "Evidence kind": {"CORRECT": "right", "MISMATCH": "other", "NO_CITATIONS": "none"}.get(q["mod_status"], "–"),
-                      "CMCI": ("conflict" if q["cmci"] and q["cmci"] > 0 else ("no conflict" if q["cmci"] is not None else "–")),
-                      "Judge": {"PASS": "accepted", "FAIL": "rejected", "AUDIT_ERROR": "error"}.get(q["audit"], "–"),
-                      "Cost ($)": q["cost"]} for i, q in enumerate(pq)])
-qev = st.dataframe(qtab, hide_index=True, width="stretch", height=min(35 * len(pq) + 38, 390), on_select="rerun",
-                   selection_mode="single-row", key=f"res_qtable_{doc}",
-                   column_config={"#": st.column_config.TextColumn(width="small"),"Question": st.column_config.TextColumn(width="large"),
-                                  "Faithfulness": st.column_config.NumberColumn(format="%.0f"),
-                                  "Citation F1": st.column_config.NumberColumn(format="%.0f"),
-                                  "Cost ($)": st.column_config.NumberColumn(format="$%.4f")})
-qsel = (qev.selection.rows if qev and hasattr(qev, "selection") else [])
-if qsel and ss.get("_res_qsel") != (doc, qsel[0]):
-    ss._res_qsel = (doc, qsel[0])
-    ss.res_q = qids[qsel[0]]
-qi = qids.index(ss.get("res_q")) if ss.get("res_q") in qids else 0
-st.caption(f"Click a row to open the question. Showing Q{qi + 1}.")
-q = pq[qi]
-verdicts = rd.citation_verdicts(q)
-vcol = {"supports": ("#DCF0E6", "#0A5C40"), "not supported": ("#FBE7D4", "#8F4407"), "contradicts": ("#F7DCE0", "#8E1A28"),
-        "cited": ("rgba(128,128,128,.18)", "inherit")}
-
-
-def _answer_html(text):
-    def chip(m):
-        ids = [x.strip() for x in m.group(1).split(",")]
-        return " ".join(f'<span class="bt-chip" style="background:{vcol[verdicts.get(i, "cited")][0]};color:{vcol[verdicts.get(i, "cited")][1]}">{esc(i)}</span>'
-                        for i in ids)
-    return re.sub(r"\[((?:txt|tbl|img|docx)_[^\]]+)\]", chip, esc(text))
-
 
 def yn(v, yes="yes", no="no"):
     return "–" if v is None else (yes if v else no)
 
 
-with st.container(border=True):
-    st.html(f'<div class="bt-card-e">Q{qi + 1} · <span class="bt-mono">{esc(q["qid"])}</span></div>'
-            f'<div style="font-weight:600;font-size:16px;margin:4px 0 2px 0">{esc(q["question"])}</div>')
-    a, g = st.columns([3, 2], gap="large")
-    a.caption("ANSWER")
-    a.html(f'<div style="font-size:14.5px;line-height:1.6">{_answer_html(q["answer"])}</div>')
-    g.caption("GOLD ANSWER")
-    g.markdown(q["gold"] if q["gold"] else ":gray[no gold answer: only the reference-free measures apply]")
-    chips = st.container(horizontal=True)
-    with chips:
-        if q["correct"] is not None:
-            kit.badge(f"Correct: {'yes' if q['correct'] == 1 else 'no'}", "supported" if q["correct"] == 1 else "unsupported")
-        elif q["abstained"]:
-            kit.badge("Declined: not in the paper", "na")
-        if q["faith"] is not None:
-            kit.badge(f"Faithfulness {q['faith']:.0f}", "supported" if q["faith"] >= 60 else "unsupported")
-        if q["cmci"] and q["cmci"] > 0:
-            kit.badge("CMCI: conflict", "contradicted")
-        kit.badge({"PASS": "Judge accepted", "FAIL": "Judge rejected", "AUDIT_ERROR": "Judge error"}.get(q["audit"], "No judge"), "na")
-        kit.badge({"batch": "Answered in the batch prompt", "agent": "Agent (by wording)", "escalated": "Agent after \"not found\"",
-                   "retry": "Agent after the judge"}.get(q["route"], q["route"] or "Route not recorded"), "na")
+def _answer_html(text, verdicts):
+    def chip(m):
+        ids = [x.strip() for x in m.group(1).split(",")]
+        return " ".join(f'<span class="bt-chip" style="background:{VERDICT_STYLE[verdicts.get(i, "cited")][0]};'
+                        f'color:{VERDICT_STYLE[verdicts.get(i, "cited")][1]}">{esc(i)}</span>' for i in ids)
+    return re.sub(r"\[((?:txt|tbl|img|docx)_[^\]]+)\]", chip, esc(text))
 
-# every measure of this answer, in the three families
-na = '<span class="bt-mut">does not apply</span>'
-if q["gold"] and q["correct"] is not None:
-    ref = [("Correct", "correct", "<b>" + yn(q["correct"]) + "</b>")]
-    if q["correct_kind"] == "label":
-        ref += [("§", "Labels (ORKG)"), ("Predicted", None, esc(q["labels"] or "–")), ("Precision", "label_p", num(q["label_p"])),
-                ("Recall", "label_r", num(q["label_r"])), ("F1", "label_f1", num(q["label_f1"]))]
-    ref += [("§", "Wording and meaning"), ("Exact match", "em", yn(q["em"])), ("Contains gold", "contains", yn(q["contains"])),
-            ("Token F1", "token_f1", num(q["token_f1"])), ("Semantic F1", "semantic_f1", num(q["semantic_f1"])),
-            ("BERTScore", "bertscore", num(q["bertscore"])), ("Similarity", "neural", num(q["neural"]))]
-    ref_html = kv(ref) + (f'<div class="bt-sub" style="margin-top:8px">Judge: {esc(q["judge_reason"])}</div>' if q["judge_reason"] else "")
-else:
-    ref_html = '<div class="bt-mut">No gold answer for this question, so nothing to compare with.</div>'
-if q["abstained"]:
-    free_html = '<div class="bt-mut">The system declined: the answer makes no statements, so these are not computed.</div>'
-else:
-    claims = ""
-    if q["claims"] not in (None, "N/A (abstention)"):
-        claims = f'{q["claims"]}' + (f', {q["framed_claims"]} with "the paper says"' if q["framed_claims"] else "")
-    free_html = kv([("§", "Citations"), ("Valid citations", "valid", num(q["valid"], unit="%")),
-                    ("Alignment", "alignment", num(q["alignment"])),
-                    ("§", "Statements" + (f" · {claims}" if claims else "")),
-                    ("Faithfulness (final)", "faith", "<b>" + num(q["faith"]) + "</b>"), ("NLI only", "faith_nli", num(q["faith_nli"])),
-                    ("Text only", "faith_text", num(q["faith_text"])), ("Lenient", "faith_lenient", num(q["faith_lenient"])),
-                    ("Contradicted", "contradiction", num(q["contradiction"], unit="%")),
-                    ("§", "Citation quality"), ("Precision", "cit_p", num(q["cit_p"])), ("Recall", "cit_r", num(q["cit_r"])),
-                    ("F1", "cit_f1", "<b>" + num(q["cit_f1"]) + "</b>")])
-cmci_word = {"SINGLE_MODALITY": "one kind of evidence cited", "NO_DATA": "no citations", "CONSISTENT": "compared: no conflict",
-             "NOT_COMPARABLE": "nothing comparable", "CONFLICT_DETECTED": "conflict"}
-adj = [((d.get("adjudication") or {}).get("verdict") or d.get("status") or "").replace("_", " ").lower() for d in q["cmci_details"]]
-mod_word = {"CORRECT": "right kind", "MISMATCH": "other kind", "NO_CITATIONS": "no citations"}
-cross_items = [("§", "Kind of evidence"), ("Question asks for", None, esc(q["expected_mod"] or "–")),
-               ("Answer cites", None, esc(", ".join(q["cited_mods"]) or "nothing")),
-               ("Verdict", "mod_acc", "<b>" + mod_word.get(q["mod_status"], "–") + "</b>"),
-               ("§", "CMCI"), ("v2.2", "cmci", cmci_word.get(q["cmci_status"], esc(q["cmci_status"] or "–"))),
-               ("Flagged pairs (v2)", "cmci_cand", str(len(q["cmci_details"]))),
-               ("Adjudicator", "cmci_adj", esc(", ".join(sorted(set(adj)))) if adj else "–"),
-               ("v1 score", "cmci_v1", num(q["cmci_v1"]))]
-if q["visual"]:
-    cross_items += [("§", "Image checks")] + [(str(v.get("evidence_id")), None, esc(str(v.get("verdict") or "–").replace("_", " ").lower()))
-                                              for v in q["visual"]]
-abst_html = kv([("Gold says not in the paper", "abstention", yn(q["gold_none"]) if q["gold_none"] is not None else na),
-                ("System declined", None, yn(q["abstained"])),
-                ("§", "How it was answered"),
-                ("Route", None, esc({"batch": "batch prompt", "agent": "agent", "escalated": "agent after 'not found'",
-                                     "retry": "agent after the judge"}.get(q["route"], q["route"] or "–"))),
-                ("Agent steps", None, str(len(q["tools"]))),
-                ("Judge", None, {"PASS": "accepted", "FAIL": "rejected", "AUDIT_ERROR": "error"}.get(q["audit"], esc(q["audit"] or "–"))),
-                ("Cost", None, f'${q["cost"]:.5f}' if q["cost"] is not None else "–"), ("Tokens", None, esc(q["tokens"] or "–"))])
-st.html('<div class="bt-grid" style="grid-template-columns:repeat(auto-fit,minmax(270px,1fr))">'
-        + card("Reference-based", ref_html, eyebrow="with the gold answer")
-        + card("Reference-free", free_html, eyebrow="against the paper's evidence")
-        + card("Evidence kinds", kv(cross_items), eyebrow="modality and cross-modal")
-        + card("Abstention and answering", abst_html, eyebrow="declining · route · cost")
-        + "</div>")
 
-cd = next((d for d in q["cmci_details"] if d.get("status") == "CONFLICT"), None)
-if cd and (cd.get("adjudication") or {}).get("rationale"):
-    st.caption("Why CMCI flagged it: " + cd["adjudication"]["rationale"])
-x1, x2 = st.columns(2)
-with x1.expander("How the answer was reasoned", icon=":material/psychology:"):
-    st.write(q["trajectory"] or "Not recorded.")
-    if q["tools"]:
-        st.caption("Agent steps: " + " → ".join(q["tools"]))
-with x2.expander("Judge's feedback", icon=":material/gavel:"):
-    st.write(q["feedback"] or "No feedback: the judge accepted the answer the first time.")
+def _key_line(q):
+    """The answer's headline values in one row; only the result is coloured."""
+    res = _verdict_word(q)
+    colour = {"correct": "#0A7A55", "wrong": "#B42335"}.get(res, "inherit")
+    items = [("Result", f'<span style="color:{colour}">{res}</span>')]
+    if not q["abstained"]:
+        items += [("Faithfulness", num(q["faith"], 0)), ("Citation F1", num(q["cit_f1"], 0)),
+                  ("Evidence kind", {"CORRECT": "right kind", "MISMATCH": "other kind", "NO_CITATIONS": "no citations"}.get(q["mod_status"], "–")),
+                  ("CMCI", "conflict" if q["cmci"] and q["cmci"] > 0 else ("no conflict" if q["cmci"] is not None else "not compared"))]
+    items += [("Judge", _judge_word(q)), ("Answered by", ROUTE_WORD.get(q["route"], q["route"] or "–"))]
+    return ('<div class="bt-kpis" style="grid-template-columns:repeat(auto-fit,minmax(120px,1fr));margin-top:10px">'
+            + "".join(f'<div class="bt-kpi"><div class="k">{k}</div><div style="font-size:14.5px;font-weight:600">{v}</div></div>'
+                      for k, v in items) + "</div>")
 
-st.markdown(f"**Cited evidence** · {len(q['cited'])}")
-if not q["cited"]:
-    st.caption("This answer cites no evidence.")
-else:
+
+def _measure_cards(q):
+    na = '<span class="bt-mut">does not apply</span>'
+    if q["gold"] and q["correct"] is not None:
+        ref = [("Correct", "correct", "<b>" + yn(q["correct"]) + "</b>")]
+        if q["correct_kind"] == "label":
+            ref += [("§", "Labels (ORKG)"), ("Predicted", None, esc(q["labels"] or "–")), ("Precision", "label_p", num(q["label_p"])),
+                    ("Recall", "label_r", num(q["label_r"])), ("F1", "label_f1", num(q["label_f1"]))]
+        ref += [("§", "Wording and meaning"), ("Exact match", "em", yn(q["em"])), ("Contains gold", "contains", yn(q["contains"])),
+                ("Token F1", "token_f1", num(q["token_f1"])), ("Semantic F1", "semantic_f1", num(q["semantic_f1"])),
+                ("BERTScore", "bertscore", num(q["bertscore"])), ("Similarity", "neural", num(q["neural"]))]
+        ref_html = kv(ref) + (f'<div class="bt-sub" style="margin-top:8px">Judge\'s reason: {esc(q["judge_reason"])}</div>'
+                              if q["judge_reason"] else "")
+    else:
+        ref_html = '<div class="bt-mut">No gold answer for this question, so nothing to compare with.</div>'
+    if q["abstained"]:
+        free_html = '<div class="bt-mut">The system declined: the answer makes no statements, so these are not computed.</div>'
+    else:
+        claims = ""
+        if q["claims"] not in (None, "N/A (abstention)"):
+            claims = f'{q["claims"]}' + (f', {q["framed_claims"]} with "the paper says"' if q["framed_claims"] else "")
+        free_html = kv([("§", "Citations"), ("Valid citations", "valid", num(q["valid"], unit="%")),
+                        ("Alignment", "alignment", num(q["alignment"])),
+                        ("§", "Statements" + (f" · {claims}" if claims else "")),
+                        ("Faithfulness (final)", "faith", "<b>" + num(q["faith"]) + "</b>"), ("NLI only", "faith_nli", num(q["faith_nli"])),
+                        ("Text only", "faith_text", num(q["faith_text"])), ("Lenient", "faith_lenient", num(q["faith_lenient"])),
+                        ("Contradicted", "contradiction", num(q["contradiction"], unit="%")),
+                        ("§", "Citation quality"), ("Precision", "cit_p", num(q["cit_p"])), ("Recall", "cit_r", num(q["cit_r"])),
+                        ("F1", "cit_f1", "<b>" + num(q["cit_f1"]) + "</b>")])
+    cmci_word = {"SINGLE_MODALITY": "one kind of evidence cited", "NO_DATA": "no citations", "CONSISTENT": "compared: no conflict",
+                 "NOT_COMPARABLE": "nothing comparable", "CONFLICT_DETECTED": "conflict"}
+    adj = [((d.get("adjudication") or {}).get("verdict") or d.get("status") or "").replace("_", " ").lower() for d in q["cmci_details"]]
+    cross = [("§", "Kind of evidence"), ("Question asks for", None, esc(q["expected_mod"] or "–")),
+             ("Answer cites", None, esc(", ".join(q["cited_mods"]) or "nothing")),
+             ("Verdict", "mod_acc", "<b>" + {"CORRECT": "right kind", "MISMATCH": "other kind", "NO_CITATIONS": "no citations"}.get(q["mod_status"], "–") + "</b>"),
+             ("§", "CMCI"), ("v2.2", "cmci", cmci_word.get(q["cmci_status"], esc(q["cmci_status"] or "–"))),
+             ("Flagged pairs (v2)", "cmci_cand", str(len(q["cmci_details"]))),
+             ("Adjudicator", "cmci_adj", esc(", ".join(sorted(set(adj)))) if adj else "–"),
+             ("v1 score", "cmci_v1", num(q["cmci_v1"]))]
+    if q["visual"]:
+        cross += [("§", "Image checks")] + [(str(v.get("evidence_id")), None, esc(str(v.get("verdict") or "–").replace("_", " ").lower()))
+                                            for v in q["visual"]]
+    abst = kv([("Gold says not in the paper", "abstention", yn(q["gold_none"]) if q["gold_none"] is not None else na),
+               ("System declined", None, yn(q["abstained"]))])
+    return ('<div class="bt-grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">'
+            + card("Reference-based", ref_html, eyebrow="with the gold answer")
+            + card("Reference-free", free_html, eyebrow="against the paper's evidence")
+            + card("Evidence kinds", kv(cross), eyebrow="modality and cross-modal")
+            + card("Abstention", abst, eyebrow="\"not in the paper\"") + "</div>")
+
+
+def _evidence_on_page(i, q, verdicts):
+    """The cited pieces page by page: the page with the pieces outlined, next to what each piece says."""
     from src.utils.vision import _path
-    left, right = st.columns([1, 1.15], gap="large")
+    pages = sorted({int(c.get("page")) for c in q["cited"] if str(c.get("page") or "").isdigit()})
+    if not pages:
+        st.caption("This answer cites no evidence." if not q["cited"] else "No cited piece has a page.")
+        return
+    pg = st.segmented_control("Page", pages, default=pages[0], key=f"res_page_{doc}_{i}",
+                              format_func=lambda p: f"Page {p} · {len({c.get('asset_id') for c in q['cited'] if str(c.get('page')) == str(p)})} cited") or pages[0]
+    here = list({c.get("asset_id"): c for c in q["cited"] if str(c.get("page")) == str(pg)}.values())   # each piece once
+    left, right = st.columns([1.15, 1], gap="large")
     with left:
-        for c in q["cited"]:
+        pdf_path = rd.source_pdf(doc)
+        boxes = tuple((tuple(c.get("bbox") or ()), verdicts.get(c.get("asset_id"), "cited"), c.get("asset_id")) for c in here)
+        png = _page(pdf_path, pg, boxes) if pdf_path else None
+        if png:
+            st.image(png, width="stretch")
+        else:
+            st.caption("The page could not be drawn (paper file not found on this computer).")
+    with right:
+        for c in here:
             vd = verdicts.get(c.get("asset_id"), "cited")
+            bg, fg = VERDICT_STYLE[vd]
             mod = {"image": "figure"}.get(c.get("modality"), c.get("modality") or "")
-            label = f"{c.get('asset_id')} · {mod} · page {c.get('page') or '?'} · {vd}"
-            with st.expander(label):
-                if c.get("status") and c.get("status") != "GROUNDED":
-                    st.caption(f":red[{c['status'].lower()}: the citation does not point to a known piece of the paper]")
+            with st.container(border=True):
+                st.html(f'<span class="bt-chip" style="background:{bg};color:{fg}">{esc(c.get("asset_id"))}</span> '
+                        f'<span class="bt-sub">{esc(mod)} · {esc(vd if vd != "cited" else "cited, not checked one by one")}</span>'
+                        + ('' if c.get("status") in (None, "GROUNDED") else
+                           '<div class="bt-red" style="font-size:13px">not found in the paper</div>'))
                 if c.get("modality") == "image":
                     p = _path(c.get("file_path"), os.path.join(corpus.EXTRACTED_DIR, doc))
                     if p:
@@ -774,30 +769,58 @@ else:
                 elif c.get("modality") == "table":
                     st.markdown(c.get("text_span") or "")
                 else:
-                    st.write(c.get("text_span") or "")
-    with right:
-        pages = sorted({int(c.get("page")) for c in q["cited"] if str(c.get("page") or "").isdigit()})
-        if not pages:
-            st.caption("No cited piece has a page.")
-        else:
-            pg = st.segmented_control("Show on page", pages, default=pages[0], key=f"res_page_{doc}_{qi}",
-                                      format_func=lambda p: f"Page {p} · {sum(1 for c in q['cited'] if str(c.get('page')) == str(p))}")
-            pdf_path = rd.source_pdf(doc)
-            boxes = [(c.get("bbox"), verdicts.get(c.get("asset_id"), "cited"), c.get("asset_id"))
-                     for c in q["cited"] if str(c.get("page")) == str(pg)]
-            png = rd.page_png(pdf_path, pg, boxes) if pdf_path and pg else None
-            if png:
-                st.image(png, width="stretch")
-            else:
-                st.caption("The page could not be drawn (paper file not found on this computer).")
-            st.caption("Green supports · orange does not support · red contradicts · grey cited (not checked one by one "
-                       "in this run). Verdicts come from the run's image checks and CMCI comparisons.")
+                    st.html(f'<div style="font-size:13.5px;line-height:1.55">{esc(c.get("text_span") or "")}</div>')
+    st.html(VERDICT_LEGEND)
+
+
+def _how_answered(q):
+    st.html(kv([("Answered by", None, esc(ROUTE_WORD.get(q["route"], q["route"] or "–"))),
+                ("Agent steps", None, esc(" → ".join(q["tools"])) if q["tools"] else "none"),
+                ("Judge", None, esc(_judge_word(q))),
+                ("Cost", None, f'${q["cost"]:.5f}' if q["cost"] is not None else "–"), ("Tokens", None, esc(q["tokens"] or "–"))]))
+    st.markdown("**How the answer was reasoned**")
+    st.write(q["trajectory"] or "Not recorded.")
+    st.markdown("**Judge's feedback**")
+    st.write(q["feedback"] or "None: the judge accepted the answer the first time.")
+
+
+st.markdown(f"**Questions** · {len(pq)}")
+st.caption("Each line shows the result and the two main reference-free measures. Open a question for the rest.")
+for i, q in enumerate(pq):
+    verdicts = rd.citation_verdicts(q)
+    res = _verdict_word(q)
+    icon = {"correct": ":material/check_circle:", "wrong": ":material/cancel:", "declined": ":material/block:"}.get(
+        res, ":material/radio_button_unchecked:")
+    head = f"Q{i + 1} · {q['question'][:110]}{'…' if len(q['question']) > 110 else ''}  —  {res}"
+    if not q["abstained"]:
+        head += f" · faithfulness {num(q['faith'], 0)} · citation F1 {num(q['cit_f1'], 0)}"
+    if q["cmci"] and q["cmci"] > 0:
+        head += " · CMCI conflict"
+    with st.expander(head.replace("$", "\\$"), icon=icon, expanded=(q["qid"] == ss.get("res_q"))):
+        st.html(f'<div class="bt-card-e"><span class="bt-mono">{esc(q["qid"])}</span></div>'
+                f'<div style="font-weight:600;font-size:15.5px;margin:3px 0 10px 0">{esc(q["question"])}</div>')
+        a, g = st.columns([3, 2], gap="large")
+        a.html(f'<div class="bt-card-e">Answer</div><div style="font-size:14.5px;line-height:1.6">{_answer_html(q["answer"], verdicts)}</div>')
+        g.html('<div class="bt-card-e">Gold answer</div><div style="font-size:14.5px;line-height:1.6">'
+               + (esc(q["gold"]) if q["gold"] else '<span class="bt-mut">no gold answer: only the reference-free measures apply</span>')
+               + "</div>")
+        st.html(_key_line(q))
+        cd = next((d for d in q["cmci_details"] if d.get("status") == "CONFLICT"), None)
+        if cd and (cd.get("adjudication") or {}).get("rationale"):
+            st.html(f'<div class="bt-sub"><b>Why CMCI flagged it:</b> {esc(cd["adjudication"]["rationale"])}</div>')
+        tq1, tq2, tq3 = st.tabs(["Evidence on the page", "All measures", "How it was answered"])
+        with tq1:
+            _evidence_on_page(i, q, verdicts)
+        with tq2:
+            st.html(_measure_cards(q))
+        with tq3:
+            _how_answered(q)
 
 
 # ------------------------------------------------------------------------------- the paper's files
-section("Inside this paper", f'Everything the system extracted from <span class="bt-mono">{esc(doc)}</span>, the full '
-        "trace the run wrote, and the raw result files.")
-t1, t2, t3 = st.tabs(["Evidence viewer", "Full trace", "Raw data"])
+section("Inside this paper", f'Everything the system extracted from <span class="bt-mono">{esc(doc)}</span>, and the files '
+        "the run wrote for it.")
+t1, t3 = st.tabs(["Evidence viewer", "Result files"])
 with t1:
     man = rd._load(os.path.join(corpus.EXTRACTED_DIR, doc, "extracted_manifest.json"), {}) or {}
     mods = man.get("modalities", {})
@@ -834,28 +857,22 @@ with t1:
             st.html(table([("ID", None, ""), ("Text", None, "")],
                           [[f'<span class="bt-mono">{esc(b["id"])}</span>', esc(b.get("content", ""))]
                            for b in mods.get("text", []) if b.get("page") == pt], widths=["150px", "auto"], compact=True))
-with t2:
-    rep = os.path.join(folder, f"eval_{doc}", "report.html")
-    if not os.path.exists(rep):
-        st.caption("No full trace was written for this paper.")
-    else:
-        st.caption("The report the run wrote for this paper (dark, as generated). Everything in it is also shown above "
-                   "in Paper detail.")
-        if st.toggle("Show the full trace here (large)", key=f"res_trace_{doc}"):
-            st.iframe(open(rep, encoding="utf-8").read(), height=900)
-        st.download_button("Download report.html", open(rep, "rb").read(), f"{doc}_report.html", "text/html")
 with t3:
-    sp = os.path.join(folder, f"eval_{doc}", "eval_summary.json")
-    tp = os.path.join(folder, f"eval_{doc}", "pipeline_trace.json")
-    r1, r2 = st.columns(2, gap="large")
-    for col, path, name in ((r1, sp, "eval_summary.json"), (r2, tp, "pipeline_trace.json")):
-        with col:
-            st.markdown(f"**{name}**")
+    st.caption("The files the run wrote for this paper. Everything in them is shown on this page; they are here for "
+               "checking and archiving. report.html is the run's original per-paper report.")
+    files = [("eval_summary.json", "the paper's measures"), ("pipeline_trace.json", "every question: answer, citations, measures"),
+             ("report.html", "original report (dark, as generated)")]
+    fcols = st.columns(len(files), gap="medium")
+    for col, (name, what) in zip(fcols, files):
+        path = os.path.join(folder, f"eval_{doc}", name)
+        with col.container(border=True):
+            st.html(f'<div class="bt-mono">{name}</div><div class="bt-sub">{what}</div>')
             if os.path.exists(path):
-                st.download_button(f"Download {name}", open(path, "rb").read(), f"{doc}_{name}", width="stretch")
-                st.json(rd._load(path, {}), expanded=1)
+                st.download_button("Download", open(path, "rb").read(), f"{doc}_{name}", width="stretch", key=f"res_dl_{name}")
             else:
                 st.caption("Not written for this paper.")
+    with st.expander("Look inside eval_summary.json"):
+        st.json(rd._load(os.path.join(folder, f"eval_{doc}", "eval_summary.json"), {}), expanded=1)
 
 
 # ----------------------------------------------------------------------------------------- cost
@@ -876,16 +893,20 @@ st.html(table([(row_word, None, ""), ("Questions", None, "r"), ("Billed", None, 
                 fmt_secs(c["seconds_q"]), f'{c["correct"]["mean"]:.1f}%' if c["correct"] else '<span class="bt-mut">no gold</span>',
                 num(c["faith"]["mean"]) if c["faith"] else "–"] for c in cpg],
               widths=["24%", "11%", "11%", "14%", "14%", "13%", "13%"], min_width=860))
-top_c = sorted(papers, key=lambda p: -p["billed"])[:5]
-top_t = sorted([p for p in papers if p["seconds"]], key=lambda p: -p["seconds"])[:5]
-out_c = table([("Paper", None, ""), ("Group", None, ""), ("Billed", None, "r")],
-              [[f'<span class="bt-mono">{esc(p["doc"])}</span>', esc(rd.label_of(p["group"])), f'${p["billed"]:.3f}'] for p in top_c],
-              widths=["44%", "36%", "20%"], compact=True)
-out_t = table([("Paper", None, ""), ("Group", None, ""), ("Time", None, "r")],
-              [[f'<span class="bt-mono">{esc(p["doc"])}</span>', esc(rd.label_of(p["group"])), fmt_secs(p["seconds"])] for p in top_t],
-              widths=["44%", "36%", "20%"], compact=True) if top_t else '<div class="bt-mut">No times recorded.</div>'
-st.html('<div class="bt-grid">' + card("Most expensive papers", out_c, eyebrow="outliers")
-        + card("Slowest papers", out_t, eyebrow="outliers") + "</div>")
+top_c = sorted(papers, key=lambda p: -p["billed"])[:10]
+top_t = sorted([p for p in papers if p["seconds"]], key=lambda p: -p["seconds"])[:10]
+o1, o2 = st.columns(2, gap="medium")
+with o1.expander(f"Most expensive papers · top {len(top_c)}", icon=":material/payments:"):
+    st.html(table([("Paper", None, ""), ("Group", None, ""), ("Billed", None, "r")],
+                  [[f'<span class="bt-mono">{esc(p["doc"])}</span>', esc(rd.label_of(p["group"])), f'${p["billed"]:.3f}'] for p in top_c],
+                  widths=["44%", "36%", "20%"], compact=True))
+with o2.expander(f"Slowest papers · top {len(top_t)}", icon=":material/timer:"):
+    if top_t:
+        st.html(table([("Paper", None, ""), ("Group", None, ""), ("Time", None, "r")],
+                      [[f'<span class="bt-mono">{esc(p["doc"])}</span>', esc(rd.label_of(p["group"])), fmt_secs(p["seconds"])] for p in top_t],
+                      widths=["44%", "36%", "20%"], compact=True))
+    else:
+        st.caption("No times recorded.")
 
 
 # --------------------------------------------------------------------- slim bar when scrolled past the summary
