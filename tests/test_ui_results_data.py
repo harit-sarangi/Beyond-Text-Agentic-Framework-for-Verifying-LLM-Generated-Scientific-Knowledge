@@ -43,7 +43,7 @@ def test_mixed_run_groups_and_averages(tmp_path):
     _paper(folder, "orkg_R1", [_q("orkg_R1_rq", True, label=True, gold_none=True, answerable=False)], "orkg_empire")
     _paper(folder, "own1", [_q("cli_adhoc_q1")])
     data = rd.load(str(folder), {"docbench_1_a": "docbench", "orkg_R1": "orkg"})
-    assert rd.groups_in(data) == ["orkg", "docbench", "own"] and not rd.per_paper_mode(data)
+    assert rd.groups_in(data) == ["orkg", "docbench", "own"]
     rows = {r["key"]: r for r in rd.glance(data)}
     assert rows["docbench"]["correct"]["mean"] == 50.0 and rows["docbench"]["faith"]["mean"] == 50.0
     assert rows["orkg"]["correct_kind"] == "label" and rows["orkg"]["decline_caught"] == 1.0
@@ -59,14 +59,25 @@ def test_a_dataset_named_by_the_questions_beats_the_corpus_default_own():
     assert rd.group_of("orkg_R1", {"orkg_R1": "orkg"}, {"dataset": "orkg_empire"}) == "orkg"
 
 
-def test_own_files_only_are_shown_paper_by_paper(tmp_path):
+def test_own_files_are_one_group_like_a_dataset(tmp_path):
     folder = _run(tmp_path, {"doc_ids": ["a", "b"]})
     _paper(folder, "a", [_q("cli_adhoc_q1", faith="80.0%")])
     _paper(folder, "b", [_q("cli_adhoc_q1", faith="20.0%")])
     data = rd.load(str(folder), {})
     rows = rd.glance(data)
-    assert rd.per_paper_mode(data) and [r["label"] for r in rows] == ["a", "b", "All papers"]
-    assert rows[-1]["faith"]["mean"] == 50.0 and rows[-1]["total"]
+    assert [r["label"] for r in rows] == ["Your own files"] and rows[0]["faith"]["mean"] == 50.0
+    assert rows[0]["papers"] == 2 and rows[0]["answered"] == 2 and rows[0]["correct_n"] == 0
+
+
+def test_dismissed_sample_is_fixed_and_leaves_out_conflicts(tmp_path):
+    folder = _run(tmp_path, {"doc_ids": ["docbench_1_a"]})
+    details = [{"status": "REJECTED_BY_ADJUDICATOR", "adjudication": {"verdict": v, "statement_a": f"a{i}", "statement_b": "b"}}
+               for i, v in enumerate(["CONSISTENT", "NOT_ADDRESSED", "SCOPE_DIFFERENCE"] * 10)]
+    details.append({"status": "CONFLICT", "adjudication": {"verdict": "CONFLICT"}})
+    _paper(folder, "docbench_1_a", [_q("docbench_1_a_q0", True, cmci_details=details)], "docbench")
+    data = rd.load(str(folder), {"docbench_1_a": "docbench"})
+    s1, s2 = rd.dismissed_sample(data), rd.dismissed_sample(data)
+    assert len(s1) == 20 and s1 == s2 and all(x["verdict"] != "CONFLICT" for x in s1)
 
 
 def test_conflicts_verdicts_and_cost_split(tmp_path):

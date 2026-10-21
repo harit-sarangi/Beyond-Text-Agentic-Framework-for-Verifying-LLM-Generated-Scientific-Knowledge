@@ -190,11 +190,6 @@ def groups_in(data: dict) -> list:
     return [g for g in GROUP_ORDER if g in present] + sorted(present - set(GROUP_ORDER))
 
 
-def per_paper_mode(data: dict) -> bool:
-    """A run of only own files is shown paper by paper (an average would hide the papers)."""
-    return groups_in(data) == ["own"]
-
-
 def modality_accuracy(rows: list):
     """Share of answers that cite the kind of evidence the question expects (text, table, figure), over the
     answers with citations; None if no answer cites anything."""
@@ -223,6 +218,7 @@ def glance_row(rows: list) -> dict:
     gold_known = [r for r in rows if r["gold_none"] is not None]
     gn = [r for r in gold_known if r["gold_none"]]
     ab = [r for r in gold_known if r["abstained"]]
+    with_gold = [r for r in rows if r["correct"] is not None]
     return {
         "papers": len({r["doc"] for r in rows}), "questions": len(rows),
         "correct": corr, "correct_kind": kinds.most_common(1)[0][0] if kinds else None,
@@ -232,18 +228,18 @@ def glance_row(rows: list) -> dict:
         "decline_caught": (sum(1 for r in gn if r["abstained"]) / len(gn)) if gn else None,
         "decline_precision": (sum(1 for r in ab if r["gold_none"]) / len(ab)) if ab else None,
         "gold_none": len(gn), "mod_acc": modality_accuracy(rows),
+        # counts behind the shares, so every value can be read as 'x of n'
+        "correct_yes": sum(1 for r in with_gold if r["correct"] == 1), "correct_n": len(with_gold),
+        "caught": sum(1 for r in gn if r["abstained"]), "declined_n": len(ab),
+        "declined_right": sum(1 for r in ab if r["gold_none"]),
+        "answered": sum(1 for r in rows if r["faith"] is not None),
     }
 
 
 def glance(data: dict) -> list:
-    """Rows of 'Results at a glance': one per group, or one per paper (+ all papers) for own files only."""
+    """Rows of 'Results at a glance': one per group. The same view for every run: a dataset is a group, own
+    files are the group 'Your own files' (papers one by one are in the papers table and Paper detail)."""
     qs = data["questions"]
-    if per_paper_mode(data):
-        out = [{"label": p["doc"], "key": p["doc"], **glance_row([r for r in qs if r["doc"] == p["doc"]])}
-               for p in data["papers"]]
-        if len(out) > 1:
-            out.append({"label": "All papers", "key": "_all", "total": True, **glance_row(qs)})
-        return out
     return [{"label": label_of(g), "key": g, **glance_row([r for r in qs if r["group"] == g])} for g in groups_in(data)]
 
 
@@ -346,8 +342,6 @@ def _rows_of(data: dict, row: dict) -> list:
     """The questions behind one 'at a glance' row (a group, a paper, or all papers)."""
     if row.get("total"):
         return data["questions"]
-    if per_paper_mode(data):
-        return [r for r in data["questions"] if r["doc"] == row["key"]]
     return [r for r in data["questions"] if r["group"] == row["key"]]
 
 
@@ -421,6 +415,27 @@ def conflicts(data: dict) -> list:
     return out
 
 
+def dismissed_sample(data: dict, n: int = 20, seed: int = 7) -> list:
+    """A fixed random sample of statement pairs the adjudicator dismissed (agree / not the same point / different
+    scope), for a hand check of conflicts CMCI may have missed. Same seed, same sample."""
+    pool = []
+    for r in data["questions"]:
+        for i, d in enumerate(r["cmci_details"]):
+            if d.get("status") == "CONFLICT":
+                continue
+            adj = d.get("adjudication") or {}
+            if not adj.get("verdict"):
+                continue
+            sides = [(k, d[k]) for k in ("text", "table", "image") if isinstance(d.get(k), dict)]
+            pool.append({"doc": r["doc"], "qid": r["qid"], "idx": i, "pair": d.get("modality_pair"),
+                         "verdict": adj["verdict"], "why": adj.get("rationale", ""), "claim": d.get("claim", ""),
+                         "a": adj.get("statement_a") or (sides[0][1].get("evidence") if sides else ""),
+                         "b": adj.get("statement_b") or (sides[1][1].get("evidence") if len(sides) > 1 else "")})
+    pool.sort(key=lambda x: (x["doc"], x["qid"], x["idx"]))
+    random.Random(seed).shuffle(pool)
+    return pool[:n]
+
+
 def declines(data: dict) -> dict:
     gk = [r for r in data["questions"] if r["gold_none"] is not None]
     return {"wrongly_declined": [r for r in gk if r["abstained"] and not r["gold_none"]],
@@ -460,7 +475,7 @@ def cost_per_group(data: dict) -> list:
     for row in glance(data):
         if row.get("total"):
             continue
-        ps = [p for p in data["papers"] if (p["doc"] == row["key"] if per_paper_mode(data) else p["group"] == row["key"])]
+        ps = [p for p in data["papers"] if p["group"] == row["key"]]
         nq = sum(p["questions"] for p in ps) or 1
         secs = [p for p in ps if p["seconds"]]
         out.append({"label": row["label"], "billed_q": sum(p["billed"] for p in ps) / nq,

@@ -28,6 +28,7 @@ pages = [
     st.Page("pages/4_evidence.py", title="Evidence", icon=":material/plagiarism:", url_path="evidence"),
     st.Page("pages/5_comparison.py", title="Compare", icon=":material/compare_arrows:", url_path="compare"),
     st.Page("pages/6_query_bank.py", title="Questions", icon=":material/quiz:", url_path="questions"),
+    st.Page("views/glossary.py", title="Glossary", icon=":material/menu_book:", url_path="glossary"),
     st.Page("pages/1_upload.py", title="Upload (classic)", icon=":material/history:", url_path="upload-classic"),
     st.Page("pages/2_pipeline.py", title="Live run (classic)", icon=":material/history:", url_path="monitor-classic"),
     st.Page("pages/3_dashboard.py", title="Results (classic)", icon=":material/history:", url_path="results-classic"),
