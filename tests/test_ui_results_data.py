@@ -102,6 +102,15 @@ def test_reference_free_and_based_measures_and_cmci_funnel(tmp_path):
     assert f["candidates"] == 2 and f["confirmed"] == 0 and f["verdicts"]["CONSISTENT"] == 1 and f["v1_mean"] == 40.0
 
 
+def test_judge_rounds_any_number_of_attempts():
+    hist = [{"attempt": a, "audit": {"per_query_audit": [{"query_id": "q1", "status": s, "issues": i},
+                                                         {"query_id": "q2", "status": "PASS", "issues": []}]}}
+            for a, s, i in ((1, "FAIL", ["uncited claim"]), (2, "FAIL", ["number not in evidence"]), (3, "PASS", []))]
+    r = rd.judge_rounds({"run_info": {"audit_history": hist}})
+    assert [x["status"] for x in r["q1"]] == ["FAIL", "FAIL", "PASS"] and r["q1"][1]["issues"] == ["number not in evidence"]
+    assert len(r["q2"]) == 3 and rd.judge_rounds({}) == {}
+
+
 def test_cmci_marks_are_kept_outside_the_run(tmp_path, monkeypatch):
     monkeypatch.setattr(rd, "MARKS_FILE", str(tmp_path / "annotations" / "marks.json"))
     rd.save_mark("final_A", "doc", "q1", "real")

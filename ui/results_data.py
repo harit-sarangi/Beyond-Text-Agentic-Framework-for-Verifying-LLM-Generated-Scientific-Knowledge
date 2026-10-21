@@ -102,6 +102,7 @@ def load(folder: str, dataset_map: dict = None, runner_state=None) -> dict:
         s = _load(f.replace("pipeline_trace.json", "eval_summary.json"), {}) or {}
         doc = t.get("doc_id") or os.path.basename(os.path.dirname(f))[5:]
         grp = group_of(doc, dataset_map, s)
+        rounds = judge_rounds(s)
         qrows = []
         for q in t.get("queries", []):
             m = q.get("metrics") or {}
@@ -145,6 +146,7 @@ def load(folder: str, dataset_map: dict = None, runner_state=None) -> dict:
                 # how it was made
                 "cost": _pct(str(m.get("query_cost") or "").lstrip("$")), "tokens": m.get("query_tokens"),
                 "trajectory": q.get("reasoning_trajectory") or "",
+                "rounds": rounds.get(q.get("query_id"), []),
             })
         questions += qrows
         cs = s.get("cost_summary") or {}
@@ -168,6 +170,18 @@ def load(folder: str, dataset_map: dict = None, runner_state=None) -> dict:
             "models_used": s.get("models_used") or {},
         })
     return {"run": run, "config": cfg, "papers": papers, "questions": questions}
+
+
+def judge_rounds(summary: dict) -> dict:
+    """query id -> [{'round', 'status', 'issues'}] from the paper's judge history (one entry per attempt the
+    question was judged in; any number of attempts). The trace keeps only the last round's feedback."""
+    out = defaultdict(list)
+    for h in ((summary or {}).get("run_info") or {}).get("audit_history") or []:
+        for p in (h.get("audit") or {}).get("per_query_audit") or []:
+            issues = p.get("issues") or []
+            out[p.get("query_id")].append({"round": h.get("attempt"), "status": p.get("status"),
+                                           "issues": [str(i) for i in issues] if isinstance(issues, list) else [str(issues)]})
+    return dict(out)
 
 
 # ------------------------------------------------------------------------------------------ summary
