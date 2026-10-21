@@ -204,7 +204,8 @@ def estimate(plan: dict) -> tuple:
 
 def check_budget(plan: dict) -> list:
     usd, sec = estimate(plan)
-    out = [Finding("INFO", "budget", f"estimate (half-A rates, before stored answers): ${usd:.2f}, {sec / 3600:.1f} h")]
+    out = [Finding("INFO", "budget", f"estimate (half-A rates, before stored answers): ${usd:.2f}, {sec / 3600:.1f} h"
+                   " (figures of documents not extracted yet are not included)")]
     try:
         sys.path.insert(0, os.getcwd())
         from check_api_budget import key_status
