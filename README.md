@@ -9,13 +9,15 @@ A framework that answers questions about scientific documents with an LLM and th
 
 The pipeline needs no domain- or paper-specific schema: every document becomes the same generic evidence model, and runs can mix papers from different datasets and domains.
 
-## 📌 Status (October 19, 2026)
+## 📌 Status (October 21, 2026)
 
-- **Code freeze — tag [`code-freeze-2026-10-19`](../../tree/code-freeze-2026-10-19).** The pipeline, evaluation metrics, models and command line used for the final thesis runs are frozen at this tag. The final evaluation set is processed in two halves (581 papers each, one week apart) in WSL with the pinned environment in `requirements-lock.txt`; every run records the code commit it ran on, and a run cannot be continued on a different commit. Changes to the pipeline after this tag are not part of the reported results.
-- **UI work continues after the freeze.** The Streamlit redesign changes only `ui/` (how runs are started, followed and shown), not how papers are processed or scored.
+- **Code freeze — tag [`code-freeze-2026-10-21`](../../tree/code-freeze-2026-10-21).** The pipeline, evaluation metrics, models and command line used for the final thesis runs are frozen at this tag. It replaces `code-freeze-2026-10-19` after two fixes found in the check of the first final run: figure descriptions now work when papers extracted on Windows are processed on Linux (F76), and faithfulness and citation quality accept a claim whose quote is wrapped in a reporting phrase such as "the document states: ..." (F77). The first half of the evaluation set is therefore run again on this tag. Every run records the code commit it ran on, and a run cannot be continued on a different commit.
+- **Final runs:** the evaluation set is processed in two halves (581 papers each) in WSL with the pinned environment in `requirements-lock.txt`. Before each run: `check_final_run.py` and an inspected demo run (`inspect_run.py`).
+- **Dataset independence (E10):** the frozen code is also run, without any code change, on three datasets never used in development (QASPER, SPIQA, MMLongBench-Doc; `experiments/new_datasets/`). See "Use your own dataset".
+- **UI work continues after the freeze** on a separate branch. The Streamlit redesign changes only `ui/` (how runs are started, followed and shown), not how papers are processed or scored.
   - Done: **New run** (step-by-step setup, question plan, cost estimate) and **Live run** (progress, pause/stop, continue a stopped run, retry failed papers, reuse a run's setup).
   - Pending: **Results** (grouped reference-based / reference-free / abstentions, billed vs nominal cost, JSON/CSV/Excel and PDF downloads, cited evidence shown on the page image), **Questions**, **Compare two runs**, **Home and glossary**, final look and feel.
-  - Known issue to fix with it: the New run cost estimate leaves out figure descriptions for papers that were extracted earlier but whose figures were not described yet.
+  - Known issues to fix with it: the New run cost estimate leaves out figure descriptions for papers extracted earlier but not yet described; Live run counts failures of an earlier session until the paper is redone.
 
 ---
 
