@@ -15,7 +15,10 @@ from ui import corpus, kit, results_data as rd
 
 ss = st.session_state
 REPORTS = os.path.join("reports", "Stage_2_Reports")
-TEAL, BLUE, ORANGE, RED = "#0E6B66", "#1F5FAD", "#C2610F", "#B42335"
+# one colour per measure family (validated reference palette, first three slots); never shown without its name
+REF, FREE, ABST = "#2a78d6", "#eb6834", "#1baf7a"
+REF_L, FREE_L = "#86b6ef", "#f3a37f"        # the same hues, lighter: 95% range bars
+NEUT, RED = "#7d7b74", "#B42335"           # cost and other non-measure marks
 
 kit.header("Results", "One run at a time. Several runs side by side are on the Compare page.",
            eyebrow="See the results")
@@ -281,7 +284,7 @@ def _correct_cell(r):
         return '<span class="bt-mut">no gold answers</span>'
     kind = {"label": "label accuracy", "judge": "correctness judge"}.get(r["correct_kind"], "")
     sub = " · ".join(x for x in (kind, rng(c)) if x)
-    return f'<b>{c["mean"]:.1f}%</b>{bar(c["mean"], TEAL)}<div class="bt-sub">{sub}</div>'
+    return f'<b>{c["mean"]:.1f}</b>{bar(c["mean"], REF)}<div class="bt-sub">{sub}</div>'
 
 
 def _num_cell(ci, color):
@@ -302,8 +305,146 @@ def _decline_cell(r):
     if r["decline_caught"] is None:
         return '<span class="bt-mut">no such questions</span>'
     p = r["decline_precision"]
-    return (f'<b>{100 * r["decline_caught"]:.1f}%</b>{bar(100 * r["decline_caught"], "#6B5BA8")}'
-            + (f'<div class="bt-sub">precision {100 * p:.1f}%</div>' if p is not None else ""))
+    return (f'<b>{100 * r["decline_caught"]:.1f}</b>{bar(100 * r["decline_caught"], ABST)}'
+            + (f'<div class="bt-sub">precision {100 * p:.1f}</div>' if p is not None else ""))
+
+
+def _vals(rows, key, scale=1.0):
+    """[(group label, value)] of one measure over the glance rows that have it."""
+    out = []
+    for r in rows:
+        if r.get("total"):
+            continue
+        v = r[key]
+        v = v["mean"] if isinstance(v, dict) else v
+        if v is not None:
+            out.append((r["label"], v * scale))
+    return out
+
+
+def _kpi(label, tipkey, colour, vals, sub_one, sub_many):
+    if not vals:
+        value, sub = "–", '<span class="bt-mut">does not apply</span>'
+    elif len(vals) == 1:
+        value, sub = f"{vals[0][1]:.1f}", sub_one
+    else:
+        value = " · ".join(f"{v:.0f}" for _, v in vals)
+        sub = sub_many or " · ".join(esc(k.split(",")[0].replace(" with questions", "").replace(" general questions", " general"))
+                                     for k, _ in vals)
+    return (f'<div class="bt-card" style="border-top:3px solid {colour};padding:12px 14px">'
+            f'<div class="bt-card-e">{label}{tip(tipkey) if tipkey else ""}</div>'
+            f'<div style="font-size:24px;font-weight:600;font-variant-numeric:tabular-nums;margin:2px 0">{value}</div>'
+            f'<div class="bt-sub">{sub}</div></div>')
+
+
+def _kpi_cards(rows, papers, qs):
+    """Headline cards: one per family measure, plus conflicts and cost (filtered to the chosen dataset)."""
+    if per_paper:                      # own files: the cards show the total over all papers
+        rows = [dict(r, total=False) for r in rows if r.get("total")] or rows
+    corr, faith, cit = _vals(rows, "correct"), _vals(rows, "faith"), _vals(rows, "cit_f1")
+    decl = _vals(rows, "decline_caught", 100)
+    comp = sum(r["cmci_applies_n"] for r in rows if not r.get("total"))
+    conf = sum(r["conflicts"] for r in rows if not r.get("total"))
+    billed = sum(p["billed"] for p in papers)
+    return ('<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:4px 0 2px 0">'
+            + _kpi("Correct", "correct", REF, corr, "of 100 answers with a gold answer", "")
+            + _kpi("Faithfulness", "faith", FREE, faith, "0–100, backed by cited evidence", "")
+            + _kpi("Citation F1", "cit_f1", FREE, cit, "0–100", "")
+            + f'<div class="bt-card" style="border-top:3px solid {FREE};padding:12px 14px"><div class="bt-card-e">CMCI conflicts{tip("cmci")}</div>'
+              f'<div style="font-size:24px;font-weight:600;margin:2px 0">{conf if comp else "–"}</div>'
+              f'<div class="bt-sub">{f"of {comp:,} answers compared" if comp else "nothing to compare"}</div></div>'
+            + _kpi("Declined correctly", "decline", ABST, decl, "of 100 'not in the paper' questions", "")
+            + f'<div class="bt-card" style="border-top:3px solid {NEUT};padding:12px 14px"><div class="bt-card-e">Billed</div>'
+              f'<div style="font-size:24px;font-weight:600;margin:2px 0">${billed:.2f}</div>'
+              f'<div class="bt-sub">${billed / max(len(qs), 1):.4f} per question</div></div>'
+            + "</div>")
+
+
+def _dot_range_svg(rows):
+    """Correct and faithfulness per group on one 0-100 scale: dot = average, bar = 95% range. Plain HTML
+    (st.html removes SVG), positioned in percent so it fits any width and both themes."""
+    rs = [r for r in rows if not r.get("total")][:12]
+    pos = lambda v: max(0.0, min(100.0, v))
+
+    def track(ci, col, lite, name, label):
+        if not ci:
+            return ('<div style="position:relative;height:16px"><span class="bt-sub" style="position:absolute;left:4px;top:0">'
+                    + ("no gold answers" if name == "correct" else "–") + "</span></div>")
+        lo, hi, m = ci["lo"], ci["hi"], ci["mean"]
+        rng_t = f" · 95% range {lo:.1f}–{hi:.1f}" if lo is not None else ""
+        band = (f'<div style="position:absolute;top:5px;height:6px;border-radius:3px;background:{lite};'
+                f'left:{pos(lo):.2f}%;width:{max(pos(hi) - pos(lo), 0.6):.2f}%"></div>') if lo is not None else ""
+        return (f'<div title="{esc(label)}: {name} {m:.1f}{rng_t}" style="position:relative;height:16px">{band}'
+                f'<div style="position:absolute;top:2px;left:calc({pos(m):.2f}% - 6px);width:12px;height:12px;border-radius:50%;'
+                f'background:{col};box-shadow:0 0 0 1.5px rgba(128,128,128,.35)"></div></div>')
+
+    grid = ('<div style="position:absolute;inset:0;pointer-events:none;'
+            'background:linear-gradient(to right, rgba(128,128,128,.25) 1px, transparent 1px) 0 0 / 50% 100%"></div>')
+    body = ""
+    for r in rs:
+        body += (f'<div style="display:grid;grid-template-columns:170px 1fr 92px;gap:12px;align-items:center;padding:6px 0">'
+                 f'<span style="font-size:13px">{esc(r["label"])}</span>'
+                 f'<div style="position:relative">{grid}{track(r["correct"], REF, REF_L, "correct", r["label"])}'
+                 f'{track(r["faith"], FREE, FREE_L, "faithfulness", r["label"])}</div>'
+                 f'<span class="bt-sub" style="text-align:right;font-variant-numeric:tabular-nums">'
+                 f'<span style="color:{REF}">{num(r["correct"]["mean"] if r["correct"] else None, 0)}</span> · '
+                 f'<span style="color:{FREE}">{num(r["faith"]["mean"] if r["faith"] else None, 0)}</span></span></div>')
+    axis = ('<div style="display:grid;grid-template-columns:170px 1fr 92px;gap:12px"><span></span>'
+            '<div class="bt-sub" style="display:flex;justify-content:space-between"><span>0</span><span>50</span><span>100</span></div>'
+            '<span></span></div>')
+    legend = (f'<div class="bt-sub" style="display:flex;flex-wrap:wrap;gap:4px 16px;margin-bottom:4px">'
+              f'<span><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:{REF};margin-right:6px"></span>correct</span>'
+              f'<span><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:{FREE};margin-right:6px"></span>faithfulness</span>'
+              '<span>dot: average · bar: 95% range</span></div>')
+    return legend + body + axis
+
+
+def _bars(items, colour, scale=100.0, fmt=lambda v: f"{v:.0f}", label_w=170):
+    out = ""
+    for label, v, note in items:
+        wv = 0 if not scale else max(0.0, min(100.0, 100 * v / scale))
+        out += (f'<div style="display:grid;grid-template-columns:{label_w}px 1fr 52px;gap:10px;align-items:center;font-size:13px;margin:7px 0">'
+                f'<span>{label}{f" <span class=bt-sub>· {note}</span>" if note else ""}</span>'
+                f'<div style="height:10px;background:rgba(128,128,128,.16);border-radius:3px;overflow:hidden">'
+                f'<div style="height:10px;width:{wv:.1f}%;background:{colour}"></div></div>'
+                f'<span style="text-align:right;font-weight:600">{fmt(v)}</span></div>')
+    return out
+
+
+def _overview_tiles(rows, data):
+    """Chart tiles: correct and faithfulness by dataset, the CMCI funnel, declines, cost by stage."""
+    fun = rd.cmci_funnel(data)
+    flagged = sum(f["candidates"] for f in fun)
+    verd = {}
+    for f in fun:
+        for k, n in f["verdicts"].items():
+            verd[k] = verd.get(k, 0) + n
+    confirmed = sum(f["confirmed"] for f in fun)
+    cm = _bars([("Flagged pairs (v2)", flagged, ""), ("Not the same point", verd.get("NOT_ADDRESSED", 0), ""),
+                ("Agree", verd.get("CONSISTENT", 0), ""), ("Different scope", verd.get("SCOPE_DIFFERENCE", 0), "")],
+               NEUT, scale=max(flagged, 1), fmt=lambda v: f"{v:,.0f}") + \
+        _bars([("<b>Confirmed conflict (v2.2)</b>", confirmed, "")], FREE, scale=max(flagged, 1), fmt=lambda v: f"{v:,.0f}")
+    dec = [(esc(r["label"]), 100 * r["decline_caught"], f'{r["gold_none"]:,}') for r in rows
+           if not r.get("total") and r["decline_caught"] is not None]
+    dec_html = _bars(dec, ABST) if dec else '<div class="bt-mut">No question of this selection has a gold answer saying "not in the paper".</div>'
+    split = rd.cost_split(data)
+    tot = sum(v for _, v in split) or 1
+    shades = ["#3a3936", "#6b6a65", "#9c9a93", "#c8c6be", "#dedcd5"]
+    stack = "".join(f'<div title="{esc(b)} ${v:.2f}" style="width:{100 * v / tot:.2f}%;background:{shades[i % 5]};height:18px"></div>'
+                    for i, (b, v) in enumerate(split))
+    leg = "".join(f'<span style="display:inline-flex;align-items:center;gap:6px;margin:4px 14px 0 0;font-size:12.5px">'
+                  f'<span style="width:10px;height:10px;background:{shades[i % 5]}"></span>{esc(b)} <b>${v:.2f}</b></span>'
+                  for i, (b, v) in enumerate(split))
+    tiles = [
+        card("Correct and faithfulness by dataset", _dot_range_svg(rows), eyebrow="one 0–100 scale"),
+        card("CMCI: from flagged pairs to confirmed conflicts", cm + f'<div class="bt-sub">{sum(r["cmci_applies_n"] for r in rows if not r.get("total")):,} answers compared</div>',
+             eyebrow="reference-free · cross-modal"),
+        card("Declined correctly", dec_html + '<div class="bt-sub">number after the name: questions whose gold says "not in the paper"</div>',
+             eyebrow="abstention · of 100"),
+        card("Cost by stage", f'<div style="display:flex;gap:2px;border-radius:4px;overflow:hidden">{stack}</div><div>{leg}</div>',
+             eyebrow="nominal"),
+    ]
+    return '<div class="bt-grid" style="grid-template-columns:repeat(auto-fit,minmax(460px,1fr));margin-top:4px">' + "".join(tiles) + "</div>"
 
 
 status_label = {"finished": ("Finished", "#1E4A3C", "#9FE0C2"), "running": ("Running", "#1D3A5C", "#A9CBF2"),
@@ -364,6 +505,21 @@ with st.container(key="res_summary"):
         st.caption(":material/info: This run did not record everything (runs before Oct 18 recorded less). "
                    "What it did not record is shown as \"not recorded\", never guessed.")
 
+    # dataset filter: everything below it shows the chosen group (the run band above always shows the whole run)
+    all_groups = rd.groups_in(data)
+    if not per_paper and len(all_groups) > 1:
+        names = {rd.label_of(g): g for g in all_groups}
+        gsel = st.pills("Dataset", ["All datasets"] + list(names), default="All datasets", key=f"res_grp_{run.run_id}",
+                        label_visibility="collapsed") or "All datasets"
+        if gsel != "All datasets":
+            g = names[gsel]
+            data = {**data, "papers": [p for p in papers if p["group"] == g], "questions": [q for q in qs if q["group"] == g]}
+            papers, qs, rows = data["papers"], data["questions"], rd.glance(data)
+            st.caption(f"Everything below shows {gsel} only.")
+    st.html(_kpi_cards(rows, papers, qs))
+    if not per_paper:
+        st.html(_overview_tiles(rows, data))
+
     with st.container(border=True):
         h1, h2 = st.columns([3, 2], vertical_alignment="bottom")
         h1.markdown("**Results at a glance**")
@@ -375,17 +531,16 @@ with st.container(key="res_summary"):
             sub = f'{r["papers"]} paper{"s" if r["papers"] != 1 else ""} · {r["questions"]:,} questions'
             name = (f'<span class="bt-mono">{esc(r["label"])}</span>' if per_paper and not r.get("total") else f'<b>{esc(r["label"])}</b>')
             body.append([f'{name}<div class="bt-sub">{sub}</div>', "", _correct_cell(r), "",
-                         _num_cell(r["faith"], BLUE), _num_cell(r["cit_f1"], BLUE), _cmci_cell(r), "", _decline_cell(r)])
+                         _num_cell(r["faith"], FREE), _num_cell(r["cit_f1"], FREE), _cmci_cell(r), "", _decline_cell(r)])
         st.html(table([(row_word, None, ""), ("", None, "bt-gap"), ("Correct", "correct", ""), ("", None, "bt-gap"),
                        ("Faithfulness", "faith", ""), ("Citation F1", "cit_f1", ""), ("CMCI", "cmci", ""),
-                       ("", None, "bt-gap"), ("Not in the paper", "decline", "")],
+                       ("", None, "bt-gap"), ("Declined correctly", "decline", "")],
                       body, widths=["22%", "14px", "15%", "14px", "15%", "15%", "15%", "14px", "15%"], min_width=980,
                       groups=[("", None, 2), ("Reference-based", "ref_based", 1), ("", None, 1),
                               ("Reference-free", "ref_free", 3), ("", None, 1), ("Abstention", "abstention", 1)],
                       total_last=per_paper and len(rows) > 1)
-                + f'<div class="bt-sub" style="margin-top:8px">Small numbers under a value: the 95% range{tip("range")}. '
-                  'Reference-based: with gold answers · reference-free: no gold answers needed · '
-                  'abstention: questions the paper cannot answer.</div>')
+                + f'<div class="bt-sub" style="margin-top:8px">All values on one 0–100 scale. Small numbers under a value: '
+                  f'the 95% range{tip("range")}.</div>')
 
     with st.container(border=True):
         nr = '<span class="bt-mut">not recorded</span>'
@@ -426,11 +581,11 @@ with t_gold:
             bd = rd.breakdown(data, g)
             has_f1 = any(extra is not None for _, _, _, extra in bd)
             cols = [("Category", None, ""), ("Correct", None, "")] + ([("Label F1", "label_f1", "r")] if has_f1 else []) + [("n", None, "r")]
-            trs = [[esc(SUBJECT.get(k, k)), f'<div style="display:flex;align-items:center;gap:10px"><span style="width:48px">{v:.1f}%</span>'
-                            f'<div class="bt-bar" style="margin:0;flex:1;max-width:110px"><div style="width:{v:.1f}%;background:{TEAL}"></div></div></div>']
+            trs = [[esc(SUBJECT.get(k, k)), f'<div style="display:flex;align-items:center;gap:10px"><span style="width:44px;text-align:right">{v:.1f}</span>'
+                            f'<div class="bt-bar" style="margin:0;flex:1;max-width:110px"><div style="width:{v:.1f}%;background:{REF}"></div></div></div>']
                    + ([num(extra)] if has_f1 else []) + [f"{n:,}"] for k, v, n, extra in bd]
             kind = {"label": "label accuracy", "judge": "correctness judge"}.get(r["correct_kind"], "")
-            right = f'<b style="font-size:18px">{c["mean"]:.1f}%</b><div class="bt-sub" style="text-align:right">{rng(c)}</div>'
+            right = f'<b style="font-size:18px">{c["mean"]:.1f}</b><div class="bt-sub" style="text-align:right">{rng(c)}</div>'
             cards += card(esc(rd.label_of(g)) + f'<div class="bt-sub" style="font-weight:400">{BREAKDOWN_BY.get(g, "by question type")}</div>', table(cols, trs, widths=(["44%", "30%", "14%", "12%"] if has_f1 else ["50%", "36%", "14%"]),
                                                      compact=True), eyebrow=kind, right=right)
         st.html(f'<div class="bt-grid" style="grid-template-columns:repeat(auto-fill,minmax(420px,1fr))">{cards}</div>')
@@ -558,7 +713,7 @@ with t_sys:
                     num(v["retry_correct"], unit="%"), num(v["rest_correct"], unit="%")] for g, v in sysd.items()],
                   widths=["32%", "17%", "17%", "17%", "17%"]))
     st.markdown("**How answers were made**")
-    rc = {"batch": "#B9C2CC", "agent": TEAL, "escalated": BLUE, "retry": ORANGE}
+    rc = {"batch": "#C8C6BE", "agent": "#6250d6", "escalated": "#e87ba4", "retry": "#eda100"}   # routes, not measures
     html_rows = ""
     for g, v in sysd.items():
         segs = "".join(f'<span title="{k}: {n}" style="width:{100 * n / v["n"]:.1f}%;background:{rc.get(k, "#9A9DA3")}"></span>'
@@ -924,9 +1079,9 @@ section("Cost and time", "What the whole run cost, split by pipeline stage and b
 split = rd.cost_split(data)
 bm = rd.cost_by_model(data)
 st.html('<div class="bt-grid">'
-        + card("Whole run · by stage", hbars(split, ORANGE, fmt=lambda v: f"${v:.2f}", scale=max((v for _, v in split), default=1)),
+        + card("Whole run · by stage", hbars(split, NEUT, fmt=lambda v: f"${v:.2f}", scale=max((v for _, v in split), default=1)),
                eyebrow="nominal cost")
-        + card("Whole run · by model", hbars([(m.split("/")[-1], v) for m, v in bm], ORANGE, fmt=lambda v: f"${v:.2f}",
+        + card("Whole run · by model", hbars([(m.split("/")[-1], v) for m, v in bm], NEUT, fmt=lambda v: f"${v:.2f}",
                                  scale=max((v for _, v in bm), default=1), label_mono=True), eyebrow="nominal cost")
         + "</div>")
 cpg = rd.cost_per_group(data)
