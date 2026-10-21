@@ -265,6 +265,11 @@ python evaluate_multi_papers.py --corpus-dir data/raw_inputs/vectara --repeat 1
 
 # Remaining API budget (OpenRouter key) and next reset
 python check_api_budget.py
+
+# Before a final run (in the run's environment, e.g. WSL): code, environment, data as this system sees it,
+# budget, other processes; then a demo run of a few papers, inspected (also usable on a running run)
+python check_final_run.py --corpus-dir data/raw_inputs/eval_A
+python inspect_run.py <run-id>
 ```
 
 | Flag | Meaning |
