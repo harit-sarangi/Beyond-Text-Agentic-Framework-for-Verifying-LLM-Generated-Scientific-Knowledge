@@ -266,6 +266,10 @@ class Stage2Evaluator:
                 "visual_support": visual_records,
                 "faithfulness_lenient": f"{nli_result.get('faithfulness_lenient', 0.0)}%",
                 "faithfulness_status": nli_result["status"],
+                # claims, claims with a reporting frame, and claims entailed only without it (F77)
+                "claims": nli_result.get("total_claims", 0),
+                "framed_claims": nli_result.get("framed_claims", 0),
+                "frame_supported_claims": nli_result.get("frame_supported_claims", 0),
                 "contradiction_rate": f"{nli_result['contradiction_rate']}%",
                 "citation_precision": f"{citation_quality['citation_precision']}%",
                 "citation_recall": f"{citation_quality['citation_recall']}%",
@@ -278,6 +282,7 @@ class Stage2Evaluator:
             if abstained:
                 for k in ("grounding_rate", "evidence_alignment", "grounding_status", "faithfulness_score",
                           "faithfulness_nli_only", "faithfulness_text", "faithfulness_lenient", "faithfulness_status",
+                          "claims", "framed_claims", "frame_supported_claims",
                           "contradiction_rate", "citation_precision", "citation_recall", "citation_f1"):
                     per_query_metrics[k] = "N/A (abstention)"
             if label_score:
@@ -301,7 +306,8 @@ class Stage2Evaluator:
                 })
                 if q_meta.get("out_of_scope"):
                     per_query_metrics["out_of_scope"] = q_meta["out_of_scope"]
-                judge_rows.append({"type": q_meta.get("docbench_type") or q_meta.get("raw_source_type") or "all",
+                judge_rows.append({"type": (q_meta.get("question_type") or q_meta.get("docbench_type")
+                                            or q_meta.get("raw_source_type") or "all"),
                                    "correct": verdict.get("correct"),
                                    "abstained": abstained, "none_gold": bool(q_meta.get("none_gold")),
                                    "out_of_scope": bool(q_meta.get("out_of_scope"))})
@@ -462,6 +468,9 @@ class Stage2Evaluator:
 
         eval_summary = {
             "doc_id": doc_id,
+            # the dataset named by the paper's questions (field "dataset"), for grouping in reports; None for
+            # questions without it (reports then fall back to the paper ID). Never part of a prompt.
+            "dataset": next((q.get("dataset") for q in (query_metadata or []) if isinstance(q, dict) and q.get("dataset")), None),
             "mode": "REFERENCE_BASED" if has_refs else "REFERENCE_FREE_EXPLORATION",
             "evaluated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
             "spatial_localization": spatial_metrics,

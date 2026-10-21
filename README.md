@@ -9,13 +9,15 @@ A framework that answers questions about scientific documents with an LLM and th
 
 The pipeline needs no domain- or paper-specific schema: every document becomes the same generic evidence model, and runs can mix papers from different datasets and domains.
 
-## 📌 Status (October 19, 2026)
+## 📌 Status (October 21, 2026)
 
-- **Code freeze — tag [`code-freeze-2026-10-19`](../../tree/code-freeze-2026-10-19).** The pipeline, evaluation metrics, models and command line used for the final thesis runs are frozen at this tag. The final evaluation set is processed in two halves (581 papers each, one week apart) in WSL with the pinned environment in `requirements-lock.txt`; every run records the code commit it ran on, and a run cannot be continued on a different commit. Changes to the pipeline after this tag are not part of the reported results.
-- **UI work continues after the freeze.** The Streamlit redesign changes only `ui/` (how runs are started, followed and shown), not how papers are processed or scored.
+- **Code freeze — tag [`code-freeze-2026-10-21`](../../tree/code-freeze-2026-10-21).** The pipeline, evaluation metrics, models and command line used for the final thesis runs are frozen at this tag. It replaces `code-freeze-2026-10-19` after two fixes found in the check of the first final run: figure descriptions now work when papers extracted on Windows are processed on Linux (F76), and faithfulness and citation quality accept a claim whose quote is wrapped in a reporting phrase such as "the document states: ..." (F77). The first half of the evaluation set is therefore run again on this tag. Every run records the code commit it ran on, and a run cannot be continued on a different commit.
+- **Final runs:** the evaluation set is processed in two halves (581 papers each) in WSL with the pinned environment in `requirements-lock.txt`. Before each run: `check_final_run.py` and an inspected demo run (`inspect_run.py`).
+- **Dataset independence (E10):** the frozen code is also run, without any code change, on three datasets never used in development (QASPER, SPIQA, MMLongBench-Doc; `experiments/new_datasets/`). See "Use your own dataset".
+- **UI work continues after the freeze** on a separate branch. The Streamlit redesign changes only `ui/` (how runs are started, followed and shown), not how papers are processed or scored.
   - Done: **New run** (step-by-step setup, question plan, cost estimate) and **Live run** (progress, pause/stop, continue a stopped run, retry failed papers, reuse a run's setup).
   - Pending: **Results** (grouped reference-based / reference-free / abstentions, billed vs nominal cost, JSON/CSV/Excel and PDF downloads, cited evidence shown on the page image), **Questions**, **Compare two runs**, **Home and glossary**, final look and feel.
-  - Known issue to fix with it: the New run cost estimate leaves out figure descriptions for papers that were extracted earlier but whose figures were not described yet.
+  - Known issues to fix with it: the New run cost estimate leaves out figure descriptions for papers extracted earlier but not yet described; Live run counts failures of an earlier session until the paper is redone.
 
 ---
 
@@ -265,6 +267,11 @@ python evaluate_multi_papers.py --corpus-dir data/raw_inputs/vectara --repeat 1
 
 # Remaining API budget (OpenRouter key) and next reset
 python check_api_budget.py
+
+# Before a final run (in the run's environment, e.g. WSL): code, environment, data as this system sees it,
+# budget, other processes; then a demo run of a few papers, inspected (also usable on a running run)
+python check_final_run.py --corpus-dir data/raw_inputs/eval_A
+python inspect_run.py <run-id>
 ```
 
 | Flag | Meaning |
@@ -323,6 +330,46 @@ RUN_MCP_E2E=1 python -m pytest tests/test_mcp_servers.py   # MCP run = CLI run (
 ```
 
 ---
+
+## 🧩 Use your own dataset
+
+The pipeline has no dataset-specific logic: any PDF or Word document becomes the same evidence model, and which scores a question gets depends only on the fields of the question. A new dataset needs **no code change**, only two things:
+
+1. **Documents** in a folder (`*.pdf`, `*.docx`; searched recursively). The file name without extension is the document ID.
+2. **Questions** in one JSON file, `{document ID: [question, ...]}`, passed with `--queries-file`. Documents without an entry get the 8 general questions (reference-free scoring only).
+
+| Field | Required | Effect |
+|---|---|---|
+| `query_id` | yes | Unique within the document |
+| `question` | yes | The only field the answering model and the judge see (the evaluation judges also see `ground_truth`); put any dataset-specific instruction, e.g. a label list, into the question text |
+| `ground_truth` | no | Gold answer: enables the reference-based scores (token F1, semantic F1, BERTScore) |
+| `judge_correctness` | no | `true`: an LLM judge decides whether the answer is right compared with `ground_truth` (free-text gold answers) |
+| `none_gold` | no | `true`: the gold says the document does not contain the answer; "not found" answers are scored as correct abstentions |
+| `answer_type`, `gold_labels` | no | `label`, `label_set` or `text_list` with the gold labels: label accuracy and label F1 (as for ORKG EmpiRE) |
+| `expected_modality` | no | `text`, `table`, `image` or `multi`: the modality check of the citations |
+| `question_type` | no | Category used to break results down (e.g. `yes/no`, `extractive`) |
+| `dataset` | no | Name used to group results in reports and the cost ledger |
+
+Reference-free scores (citation validity, faithfulness, citation quality, CMCI) are computed for every answer, with or without gold.
+
+```json
+{
+  "paper_001": [
+    {"query_id": "q1", "question": "Which corpus is used for training?",
+     "ground_truth": "<gold answer from the dataset>", "judge_correctness": true,
+     "question_type": "extractive", "dataset": "qasper"},
+    {"query_id": "q2", "question": "Do the authors report results on a second language?",
+     "ground_truth": "Unanswerable", "none_gold": true, "judge_correctness": true,
+     "question_type": "unanswerable", "dataset": "qasper"}
+  ]
+}
+```
+
+```bash
+python evaluate_multi_papers.py --corpus-dir data/raw_inputs/my_dataset --queries-file my_dataset_questions.json
+```
+
+The adapters in `src/datasets/` (Vectara, ORKG EmpiRE, DocBench) are three examples of converting a benchmark into this format.
 
 ## 🖥️ Streamlit UI
 

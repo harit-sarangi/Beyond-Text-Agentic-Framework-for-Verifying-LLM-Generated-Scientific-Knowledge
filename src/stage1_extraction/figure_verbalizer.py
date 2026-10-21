@@ -12,9 +12,24 @@ from concurrent.futures import ThreadPoolExecutor
 logger = logging.getLogger(__name__)
 
 
+def _local(path: str, doc_dir: str = None):
+    """The stored path as a usable local path: manifests extracted on Windows store backslashes, which
+    Linux (WSL) does not read as separators (F76: 94% of half A's figures got "File not found")."""
+    from src.utils.vision import _path
+    return _path(path, doc_dir)
+
+
+def _unusable(parsed: dict) -> bool:
+    """A stored result that is not a description: a parse error, or the "File not found" placeholder
+    the parser returned for an unreadable path (stored by runs before the F76 fix)."""
+    return bool(parsed) and (parsed.get("figure_type") == "parse_error"
+                             or str(parsed.get("key_trend", "")).strip().lower() == "file not found")
+
+
 def _source_hash(path: str) -> str:
     """sha256 of the source document, or None if it is not available."""
-    if not path or not os.path.exists(path):
+    path = _local(path)
+    if not path:
         return None
     h = hashlib.sha256()
     with open(path, "rb") as f:
@@ -54,27 +69,37 @@ def enrich_manifest_figures(manifest_path: str, parser=None, force: bool = False
         # A description by another vision model is replaced when the configured model changes
         # (figure descriptions moved to a model from a third vendor, 2026-10-13)
         other_model = bool(existing) and existing.get("model") not in (None, getattr(parser, "model_name", None))
-        if existing and not force and not other_model and existing.get("figure_type") != "parse_error":
+        if existing and not force and not other_model and not _unusable(existing):
             counts["skipped"] += 1
         else:
             todo.append(img)
+
+    doc_dir = os.path.dirname(manifest_path)
 
     def describe(img):
         caption = img.get("caption", "")
         if caption.startswith("Fallback"):
             caption = ""
-        return parser.parse_figure(img.get("image_path"), existing_caption=caption,
-                                   figure_key=_figure_key(doc_hash, img))
+        path = _local(img.get("image_path"), doc_dir)
+        if not path:     # never store a placeholder as if it were a description: retried next time
+            return {"figure_type": "parse_error", "chart_labels": [], "key_trend": "",
+                    "numerical_data": [], "error": f"image file not found: {img.get('image_path')}"}
+        return parser.parse_figure(path, existing_caption=caption, figure_key=_figure_key(doc_hash, img))
 
     # Figures are independent: describe several at once (each call mostly waits on the network).
     # Results are written back in manifest order, so the output does not depend on timing.
     with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
         results = list(pool.map(describe, todo))
     for img, parsed in zip(todo, results):
-        img["parsed_vision"] = parsed
-        if parsed.get("figure_type") == "parse_error":
+        if _unusable(parsed):
+            # not stored as parsed_vision: every consumer (answering, judge, grounder, retrieval) reads that
+            # field as evidence text; the figure stays caption-only and is tried again on the next run
+            img.pop("parsed_vision", None)
+            img["parsed_vision_error"] = parsed.get("error") or parsed.get("key_trend") or "parse error"
             counts["failed"] += 1
         else:
+            img["parsed_vision"] = parsed
+            img.pop("parsed_vision_error", None)
             counts["described"] += 1
 
     with open(manifest_path, "w", encoding="utf-8") as f:

@@ -18,6 +18,8 @@ def test_enrich_manifest_figures_describes_once(tmp_path):
     ]}}
     path = tmp_path / "extracted_manifest.json"
     path.write_text(json.dumps(manifest), encoding="utf-8")
+    (tmp_path / "a.png").write_bytes(b"png a")
+    (tmp_path / "b.png").write_bytes(b"png b")
 
     parser = FakeParser()
     counts = enrich_manifest_figures(str(path), parser=parser)
@@ -57,3 +59,52 @@ def test_figure_cache_survives_different_png_bytes(tmp_path):
     a = parser.parse_figure(str(win), "Figure 1: X.", figure_key=key)
     b = parser.parse_figure(str(linux), "Figure 1: X.", figure_key=key)
     assert a["key_trend"] == b["key_trend"] == "rises" and len(calls) == 1
+
+
+def _manifest(tmp_path, images):
+    path = tmp_path / "extracted_manifest.json"
+    path.write_text(json.dumps({"doc_id": "d", "modalities": {"text": [], "tables": [], "images": images}}),
+                    encoding="utf-8")
+    return path
+
+
+def test_windows_paths_are_found(tmp_path):
+    """F76: a manifest extracted on Windows stores backslashes; on Linux the figure must still be found."""
+    (tmp_path / "images").mkdir()
+    (tmp_path / "images" / "img_p1_1.png").write_bytes(b"png")
+    path = _manifest(tmp_path, [{"id": "img_p1_1", "caption": "Figure 1: A.",
+                                 "image_path": "data\extracted_modalities\d\images\img_p1_1.png"}])
+    parser = FakeParser()
+    counts = enrich_manifest_figures(str(path), parser=parser)
+    assert counts["described"] == 1 and parser.calls == 1
+    img = json.loads(path.read_text(encoding="utf-8"))["modalities"]["images"][0]
+    import os
+    used = img["parsed_vision"]["key_trend"].replace("described ", "", 1)
+    assert img["parsed_vision"]["figure_type"] == "bar_chart" and os.path.exists(used)   # a real, readable path
+
+
+def test_file_not_found_placeholder_is_described_again(tmp_path):
+    """Runs before the F76 fix stored a "File not found" placeholder; it is not a description."""
+    (tmp_path / "a.png").write_bytes(b"png")
+    path = _manifest(tmp_path, [{"id": "img_p1_1", "image_path": "a.png", "caption": "Figure 1: A.",
+                                 "parsed_vision": {"figure_type": "unknown", "chart_labels": [],
+                                                   "key_trend": "File not found", "numerical_data": []}}])
+    parser = FakeParser()
+    counts = enrich_manifest_figures(str(path), parser=parser)
+    assert counts == {"figures": 1, "described": 1, "skipped": 0, "failed": 0} and parser.calls == 1
+
+
+def test_missing_image_is_a_failure_not_a_description(tmp_path):
+    """A figure whose image cannot be found gets no parsed_vision (consumers would read it as evidence
+    text), is counted as failed and is tried again on the next run."""
+    path = _manifest(tmp_path, [{"id": "img_p1_1", "image_path": "missing.png", "caption": "Figure 1: A."}])
+    parser = FakeParser()
+    counts = enrich_manifest_figures(str(path), parser=parser)
+    assert counts["failed"] == 1 and counts["described"] == 0 and parser.calls == 0
+    img = json.loads(path.read_text(encoding="utf-8"))["modalities"]["images"][0]
+    assert "parsed_vision" not in img and "not found" in img["parsed_vision_error"]
+    (tmp_path / "missing.png").write_bytes(b"png")              # the image appears: described next time
+    counts = enrich_manifest_figures(str(path), parser=parser)
+    assert counts["described"] == 1 and parser.calls == 1
+    img = json.loads(path.read_text(encoding="utf-8"))["modalities"]["images"][0]
+    assert "parsed_vision_error" not in img
