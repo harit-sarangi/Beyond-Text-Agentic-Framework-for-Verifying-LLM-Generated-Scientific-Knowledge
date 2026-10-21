@@ -1,0 +1,86 @@
+"""Results page data: groups, per-paper mode for own files, averages, conflicts, declines, models, cost split."""
+import json
+
+from ui import results_data as rd
+
+
+def _q(qid, correct=None, faith="50.0%", cmci="N/A", gold_none=None, answerable=True, route="batch", cited=(),
+       cmci_details=(), label=False):
+    m = {"faithfulness_score": faith, "citation_f1": "40.0%", "grounding_rate": "100.0%", "cmci_score": cmci}
+    if correct is not None:
+        m["label_correct" if label else "answer_correct"] = "YES" if correct else "NO"
+    if gold_none is not None:
+        m["gold_is_none"] = "YES" if gold_none else "NO"
+    return {"query_id": qid, "question": "Q?", "answer": "A", "ground_truth": "G" if correct is not None else None,
+            "metrics": m, "answerable": answerable, "reasoner_route": route, "audit_status": "PASS",
+            "cited_evidence": list(cited), "cmci_details": list(cmci_details)}
+
+
+def _paper(folder, doc, queries, dataset=None, billed=0.01, by_stage=None):
+    d = folder / f"eval_{doc}"
+    d.mkdir(parents=True)
+    (d / "pipeline_trace.json").write_text(json.dumps({"doc_id": doc, "queries": queries}), encoding="utf-8")
+    (d / "eval_summary.json").write_text(json.dumps({
+        "doc_id": doc, "dataset": dataset, "run_info": {"final_status": "PASS"},
+        "cost_summary": {"billed_cost_usd": billed, "total_cost_usd": billed, "total_tokens": 100,
+                         "by_stage": by_stage or {"Stage 4 Agentic Judge": {"cost_usd": billed * 0.8},
+                                                  "Stage 3 Batch Reasoning": {"cost_usd": billed * 0.2}}}}), encoding="utf-8")
+
+
+def _run(tmp_path, cfg):
+    folder = tmp_path / "Stage_2_Report_t"
+    folder.mkdir()
+    (folder / "run_config.json").write_text(json.dumps({"query_source": "CLI Benchmark Execution", "outcome": "completed",
+                                                        "start_time": "2026-10-21 10:00:00", "end_time": "2026-10-21 10:05:00",
+                                                        **cfg}), encoding="utf-8")
+    return folder
+
+
+def test_mixed_run_groups_and_averages(tmp_path):
+    folder = _run(tmp_path, {"doc_ids": ["docbench_1_a", "orkg_R1", "own1"], "models": {"reasoning_model": "x/answer"}})
+    _paper(folder, "docbench_1_a", [_q("docbench_1_a_q0", True, "100.0%", gold_none=False),
+                                    _q("docbench_1_a_q1", False, "0.0%", gold_none=True)], "docbench")
+    _paper(folder, "orkg_R1", [_q("orkg_R1_rq", True, label=True, gold_none=True, answerable=False)], "orkg_empire")
+    _paper(folder, "own1", [_q("cli_adhoc_q1")])
+    data = rd.load(str(folder), {"docbench_1_a": "docbench", "orkg_R1": "orkg"})
+    assert rd.groups_in(data) == ["orkg", "docbench", "own"] and not rd.per_paper_mode(data)
+    rows = {r["key"]: r for r in rd.glance(data)}
+    assert rows["docbench"]["correct"]["mean"] == 50.0 and rows["docbench"]["faith"]["mean"] == 50.0
+    assert rows["orkg"]["correct_kind"] == "label" and rows["orkg"]["decline_caught"] == 1.0
+    assert rows["docbench"]["decline_caught"] == 0.0            # the 'not in the paper' question was answered
+    assert rows["own"]["correct"] is None                         # own questions without gold: not available
+    assert [m for m in rd.models(data) if m[1]] == [("Answering", "x/answer")]   # never guessed
+    assert rd.run_summary(data)["origins"] == {"dataset": 3, "own": 1}
+
+
+def test_own_files_only_are_shown_paper_by_paper(tmp_path):
+    folder = _run(tmp_path, {"doc_ids": ["a", "b"]})
+    _paper(folder, "a", [_q("cli_adhoc_q1", faith="80.0%")])
+    _paper(folder, "b", [_q("cli_adhoc_q1", faith="20.0%")])
+    data = rd.load(str(folder), {})
+    rows = rd.glance(data)
+    assert rd.per_paper_mode(data) and [r["label"] for r in rows] == ["a", "b", "All papers"]
+    assert rows[-1]["faith"]["mean"] == 50.0 and rows[-1]["total"]
+
+
+def test_conflicts_verdicts_and_cost_split(tmp_path):
+    folder = _run(tmp_path, {"doc_ids": ["docbench_1_a"]})
+    detail = {"status": "CONFLICT", "modality_pair": "table vs text",
+              "table": {"asset_id": "tbl_1", "entail": 0.9}, "text": {"asset_id": "txt_1", "entail": 0.0, "contra": 0.9},
+              "adjudication": {"statement_a": "table says 38.40", "statement_b": "text says 38.06", "rationale": "differ"}}
+    cited = [{"asset_id": "tbl_1", "page": 3, "bbox": [1, 2, 3, 4]}, {"asset_id": "txt_1", "page": 3, "bbox": [5, 6, 7, 8]}]
+    _paper(folder, "docbench_1_a", [_q("docbench_1_a_q0", False, cmci="100.0%", cited=cited, cmci_details=[detail])],
+           "docbench", billed=0.02, by_stage={"Stage 4 Agentic Judge": {"cost_usd": 0.015}, "Stage 1 Figure Verbalization": {"cost_usd": 0.005}})
+    data = rd.load(str(folder), {"docbench_1_a": "docbench"})
+    c = rd.conflicts(data)
+    assert len(c) == 1 and c[0]["a"] == "table says 38.40" and ("table", "tbl_1", 3) in c[0]["assets"]
+    assert rd.citation_verdicts(data["questions"][0]) == {"tbl_1": "supports", "txt_1": "contradicts"}
+    assert rd.cost_split(data) == [("Judge", 0.015), ("Figure descriptions", 0.005)]
+
+
+def test_cmci_marks_are_kept_outside_the_run(tmp_path, monkeypatch):
+    monkeypatch.setattr(rd, "MARKS_FILE", str(tmp_path / "annotations" / "marks.json"))
+    rd.save_mark("final_A", "doc", "q1", "real")
+    assert rd.load_marks("final_A") == {"doc|q1": "real"}
+    rd.save_mark("final_A", "doc", "q1", None)
+    assert rd.load_marks("final_A") == {}

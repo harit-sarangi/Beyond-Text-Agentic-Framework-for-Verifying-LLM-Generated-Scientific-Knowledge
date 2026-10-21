@@ -1,0 +1,467 @@
+"""Data for the Results page (no Streamlit code here): one run's results, read from its folder.
+
+Everything comes from what the run wrote: run_config.json (settings, models, sessions, progress) and, per
+finished paper, eval_<paper>/eval_summary.json and pipeline_trace.json. Nothing is recomputed with models and
+nothing in the run folder is written. Groups are the datasets of the papers (as on the New run page); papers of
+no dataset form "Your own files", and a run made only of own files is shown paper by paper.
+"""
+import glob
+import json
+import os
+import random
+import re
+from collections import Counter, defaultdict
+from statistics import mean
+
+from ui import corpus, runs
+
+GROUP_ORDER = ["orkg", "docbench", "vectara", "vectara_noq", "own"]
+GROUP_LABEL = {"orkg": "ORKG EmpiRE", "docbench": "DocBench", "vectara": "Vectara with questions",
+               "vectara_noq": "Vectara general questions", "own": "Your own files"}
+STAGE_BUCKETS = [("Judge", "Stage 4"), ("Answering", "Stage 3"), ("Evaluation", "Stage 2"),
+                 ("Figure descriptions", "Stage 1")]
+ROLE_LABEL = [("vision_model", "Figure descriptions"), ("reasoning_model", "Answering"), ("auditor_model", "Judge"),
+              ("answer_judge_model", "Correctness judge"), ("visual_support_model", "Image check"),
+              ("cmci_model", "CMCI check")]
+MARKS_FILE = os.path.join("data", "annotations", "cmci_marks.json")
+BOOT = 1000
+
+
+def _pct(v):
+    if isinstance(v, (int, float)):
+        return float(v)
+    m = re.match(r"^\s*(-?[\d.]+)\s*%?\s*$", str(v)) if v is not None else None
+    return float(m.group(1)) if m else None
+
+
+def _load(path, default=None):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return default
+
+
+def boot_ci(groups, n=BOOT, seed=7):
+    """Mean over all values and its 95% range, resampling papers (values of one paper are not independent)."""
+    groups = [g for g in groups if g]
+    if not groups:
+        return None
+    flat = [x for g in groups for x in g]
+    if len(groups) < 2:
+        return {"mean": mean(flat), "lo": None, "hi": None, "n": len(flat)}
+    rnd = random.Random(seed)
+    ms = []
+    for _ in range(n):
+        pick = [groups[rnd.randrange(len(groups))] for _ in groups]
+        vals = [x for g in pick for x in g]
+        ms.append(sum(vals) / len(vals))
+    ms.sort()
+    return {"mean": mean(flat), "lo": ms[int(0.025 * n)], "hi": ms[int(0.975 * n)], "n": len(flat)}
+
+
+# ------------------------------------------------------------------------------------------- groups
+def group_of(doc_id: str, dataset_map: dict, summary: dict = None) -> str:
+    """Dataset key of a paper: the New run page's assignment (question banks), else the dataset its
+    questions name, else own files."""
+    key = dataset_map.get(doc_id)
+    if key in GROUP_LABEL:
+        return key
+    named = (summary or {}).get("dataset")
+    if named:
+        return {"orkg_empire": "orkg"}.get(named, named)
+    return "own"
+
+
+def question_origin(q: dict, group: str) -> str:
+    qid = str(q.get("query_id", ""))
+    if re.match(r"^g\d+_", qid):
+        return "general"
+    if group in ("orkg", "docbench", "vectara") and qid.startswith(("orkg_", "docbench_", "vectara_")):
+        return "dataset"
+    if group not in ("own", "vectara_noq") and q.get("ground_truth") and not qid.startswith(("cli_", "custom", "ui_")):
+        return "dataset"
+    return "own"
+
+
+def label_of(group: str) -> str:
+    return GROUP_LABEL.get(group) or str(group)
+
+
+# --------------------------------------------------------------------------------------------- load
+def load(folder: str, dataset_map: dict = None, runner_state=None) -> dict:
+    """The whole run: meta (settings, models, sessions), papers and questions."""
+    run = runs.load_run(folder, runner_state)
+    cfg = run.config
+    dataset_map = dataset_map or {}
+    seconds = {d.get("doc_id"): d.get("seconds") for d in (run.progress or {}).get("done", [])
+               if d.get("status") in ("PASS", "FAIL")}
+    papers, questions = [], []
+    for f in sorted(glob.glob(os.path.join(folder, "eval_*", "pipeline_trace.json"))):
+        t = _load(f) or {}
+        s = _load(f.replace("pipeline_trace.json", "eval_summary.json"), {}) or {}
+        doc = t.get("doc_id") or os.path.basename(os.path.dirname(f))[5:]
+        grp = group_of(doc, dataset_map, s)
+        qrows = []
+        for q in t.get("queries", []):
+            m = q.get("metrics") or {}
+            correct = {"YES": 1.0, "NO": 0.0}.get(m.get("answer_correct"))
+            kind = "judge"
+            if correct is None:
+                correct = {"YES": 1.0, "NO": 0.0}.get(m.get("label_correct"))
+                kind = "label" if correct is not None else None
+            abstained = q.get("answerable") is False or m.get("abstention") == "YES"
+            qrows.append({
+                "doc": doc, "group": grp, "qid": q.get("query_id"), "question": q.get("question", ""),
+                "answer": q.get("answer") or "", "gold": q.get("ground_truth"), "origin": question_origin(q, grp),
+                "correct": correct, "correct_kind": kind, "label_f1": _pct(m.get("label_f1")),
+                "faith": _pct(m.get("faithfulness_score")), "faith_text": _pct(m.get("faithfulness_text")),
+                "faith_nli": _pct(m.get("faithfulness_nli_only")), "faith_lenient": _pct(m.get("faithfulness_lenient")),
+                "cit_p": _pct(m.get("citation_precision")), "cit_r": _pct(m.get("citation_recall")),
+                "cit_f1": _pct(m.get("citation_f1")), "valid": _pct(m.get("grounding_rate")),
+                "cmci": _pct(m.get("cmci_score")), "cmci_status": m.get("cmci_status"),
+                "abstained": abstained, "gold_none": (m.get("gold_is_none") == "YES") if "gold_is_none" in m else None,
+                "audit": q.get("audit_status"), "route": q.get("reasoner_route"),
+                "tools": [c.get("tool") for c in q.get("reasoner_tool_calls") or []],
+                "cited": q.get("cited_evidence") or [], "visual": m.get("visual_support") or [],
+                "cmci_details": q.get("cmci_details") or [], "feedback": q.get("audit_feedback"),
+                "field": str(q.get("query_id", ""))[len(doc) + 1:] if str(q.get("query_id", "")).startswith(doc + "_") else "",
+            })
+        questions += qrows
+        cs = s.get("cost_summary") or {}
+        info = s.get("run_info") or {}
+        cv = [r["correct"] for r in qrows if r["correct"] is not None]
+        fv = [r["faith"] for r in qrows if r["faith"] is not None]
+        papers.append({
+            "doc": doc, "group": grp, "questions": len(qrows),
+            "correct": mean(cv) * 100 if cv else None, "faith": mean(fv) if fv else None,
+            "cit_f1": (lambda v: mean(v) if v else None)([r["cit_f1"] for r in qrows if r["cit_f1"] is not None]),
+            "judge": {"PASS": "all accepted", "FAIL": "some rejected", "NO_AUDIT": "no judge",
+                      "AUDIT_ERROR": "judge error"}.get(info.get("final_status"), info.get("final_status") or ""),
+            "conflicts": sum(1 for r in qrows if r["cmci"] and r["cmci"] > 0),
+            "billed": cs.get("billed_cost_usd") or 0.0, "nominal": cs.get("total_cost_usd") or 0.0,
+            "tokens": cs.get("total_tokens") or 0, "seconds": seconds.get(doc),
+            "by_stage": cs.get("by_stage") or {}, "by_model": cs.get("by_model") or {},
+            "models_used": s.get("models_used") or {},
+        })
+    return {"run": run, "config": cfg, "papers": papers, "questions": questions}
+
+
+# ------------------------------------------------------------------------------------------ summary
+def groups_in(data: dict) -> list:
+    present = {p["group"] for p in data["papers"]}
+    return [g for g in GROUP_ORDER if g in present] + sorted(present - set(GROUP_ORDER))
+
+
+def per_paper_mode(data: dict) -> bool:
+    """A run of only own files is shown paper by paper (an average would hide the papers)."""
+    return groups_in(data) == ["own"]
+
+
+def _clusters(rows, key):
+    by = defaultdict(list)
+    for r in rows:
+        if r[key] is not None:
+            by[r["doc"]].append(r[key])
+    return list(by.values())
+
+
+def glance_row(rows: list) -> dict:
+    """Headline measures of a set of questions."""
+    corr = boot_ci([[x * 100 for x in g] for g in _clusters(rows, "correct")])
+    kinds = Counter(r["correct_kind"] for r in rows if r["correct_kind"])
+    applies = [r for r in rows if r["cmci"] is not None]
+    gold_known = [r for r in rows if r["gold_none"] is not None]
+    gn = [r for r in gold_known if r["gold_none"]]
+    ab = [r for r in gold_known if r["abstained"]]
+    return {
+        "papers": len({r["doc"] for r in rows}), "questions": len(rows),
+        "correct": corr, "correct_kind": kinds.most_common(1)[0][0] if kinds else None,
+        "faith": boot_ci(_clusters(rows, "faith")), "cit_f1": boot_ci(_clusters(rows, "cit_f1")),
+        "cmci_applies": (len(applies) / len(rows)) if rows else 0.0, "cmci_applies_n": len(applies),
+        "conflicts": sum(1 for r in applies if r["cmci"] > 0),
+        "decline_caught": (sum(1 for r in gn if r["abstained"]) / len(gn)) if gn else None,
+        "decline_precision": (sum(1 for r in ab if r["gold_none"]) / len(ab)) if ab else None,
+        "gold_none": len(gn),
+    }
+
+
+def glance(data: dict) -> list:
+    """Rows of 'Results at a glance': one per group, or one per paper (+ all papers) for own files only."""
+    qs = data["questions"]
+    if per_paper_mode(data):
+        out = [{"label": p["doc"], "key": p["doc"], **glance_row([r for r in qs if r["doc"] == p["doc"]])}
+               for p in data["papers"]]
+        if len(out) > 1:
+            out.append({"label": "All papers", "key": "_all", "total": True, **glance_row(qs)})
+        return out
+    return [{"label": label_of(g), "key": g, **glance_row([r for r in qs if r["group"] == g])} for g in groups_in(data)]
+
+
+def models(data: dict) -> list:
+    """(role label, model or None) for the six roles; None = not recorded by this run."""
+    cfg = data["config"]
+    rec = dict(cfg.get("models") or {})
+    if not rec:                                  # runs before Oct 17 recorded two models
+        rec = {"reasoning_model": cfg.get("reasoning_model"), "auditor_model": cfg.get("auditor_model")}
+    used = Counter(json.dumps(p["models_used"], sort_keys=True) for p in data["papers"] if p["models_used"])
+    if not cfg.get("models") and used:
+        rec.update({k: v for k, v in json.loads(used.most_common(1)[0][0]).items() if v})
+    return [(label, rec.get(role)) for role, label in ROLE_LABEL]
+
+
+def settings(data: dict) -> list:
+    """(label, value or None) of the run's settings; None = not recorded."""
+    c = data["config"]
+    mode = {"routed": "routed: the agent for document-level and figure questions", "batch": "batch: all questions in one prompt",
+            "agentic": "agentic: every question with tools", "hybrid": "hybrid: batch, the agent for 'not found' answers"}
+    judge = {"agentic": "agentic, one call per answer", "llm": "one-shot judge for all answers", "none": "no judge"}
+    j = judge.get(c.get("audit_mode"), c.get("audit_mode"))
+    if j and c.get("max_retries") is not None and c.get("audit_mode") != "none":
+        j += f", up to {c['max_retries']} attempts"
+    onoff = lambda v: None if v is None else ("on" if v else "off")
+    rep = c.get("repeat")
+    return [("Answering", mode.get(c.get("reasoner_mode"), c.get("reasoner_mode"))), ("Judge", j),
+            ("Agents see images", onoff(c.get("see_evidence"))), ("Figure descriptions", onoff(c.get("verbalize_figures"))),
+            ("Repeat", None if rep is None else ("no (normal run)" if not rep else f"repeat {rep}"))]
+
+
+def cost_split(data: dict) -> list:
+    """(bucket, nominal $) by pipeline stage, largest first."""
+    tot = Counter()
+    for p in data["papers"]:
+        for stage, v in p["by_stage"].items():
+            bucket = next((b for b, prefix in STAGE_BUCKETS if stage.startswith(prefix)), "Other")
+            tot[bucket] += (v or {}).get("cost_usd", 0) if isinstance(v, dict) else 0
+    return [(b, tot[b]) for b, _ in STAGE_BUCKETS if tot[b] > 0] + ([("Other", tot["Other"])] if tot["Other"] else [])
+
+
+def run_summary(data: dict) -> dict:
+    run, papers, qs = data["run"], data["papers"], data["questions"]
+    secs = [p["seconds"] for p in papers if p["seconds"]]
+    processing = sum(secs) if secs else ((run.ended - run.started) if run.ended and run.started else None)
+    origins = Counter(r["origin"] for r in qs)
+    failed = [r for r in runs.paper_rows(run, {}) if r["State"] == "failed"]
+    return {
+        "papers": len(papers), "total": run.total, "questions": len(qs), "origins": dict(origins),
+        "groups": len(groups_in(data)), "processing": processing,
+        "per_question_s": (sum(secs) / sum(p["questions"] for p in papers if p["seconds"])) if secs else None,
+        "billed": sum(p["billed"] for p in papers), "nominal": sum(p["nominal"] for p in papers),
+        "tokens": sum(p["tokens"] for p in papers), "failed": failed,
+        "rejected": sum(1 for r in qs if r["audit"] == "FAIL"),
+        "rejected_papers": sum(1 for p in papers if p["judge"] == "some rejected"),
+        "judge_errors": sum(1 for r in qs if r["audit"] == "AUDIT_ERROR"),
+        "sessions": data["config"].get("sessions") or [],
+    }
+
+
+# ----------------------------------------------------------------------------------------- measures
+_VEC_PHYSICS = ("astro-ph", "cond-mat", "hep-", "quant-ph", "physics", "gr-qc", "nucl-", "nlin")
+
+
+def _vectara_subject(doc: str, cats: dict) -> str:
+    cat = cats.get(doc) or ""
+    head = cat.split(".")[0]
+    return "physics" if cat.startswith(_VEC_PHYSICS) else head or "other"
+
+
+def breakdown(data: dict, group: str) -> list:
+    """(category, correct %, n, extra) inside one group: DocBench domain, ORKG question field, Vectara subject,
+    else the question type."""
+    rows = [r for r in data["questions"] if r["group"] == group and r["correct"] is not None]
+    if not rows:
+        return []
+    by = defaultdict(list)
+    if group == "docbench":
+        from src.datasets.docbench_adapter import domain_of
+        key = lambda r: domain_of(int(r["doc"].split("_")[1])).capitalize()
+    elif group == "orkg":
+        names = {"rq": "Research questions", "validity": "Validity threats", "data_type": "Data type",
+                 "data_collection": "Data collection", "paradigm": "Paradigm", "data_analysis": "Data analysis"}
+        key = lambda r: names.get(r["field"], r["field"] or "other")
+    elif group == "vectara":
+        cats = _load(os.path.join("experiments", "generalisation", "vectara_arxiv_categories.json"), {}) or {}
+        key = lambda r: _vectara_subject(r["doc"], cats)
+    else:
+        key = lambda r: r["origin"]
+    for r in rows:
+        by[key(r)].append(r)
+    out = []
+    for k, rs in by.items():
+        f1 = [r["label_f1"] for r in rs if r["label_f1"] is not None]
+        out.append((k, 100 * mean(r["correct"] for r in rs), len(rs), mean(f1) if f1 else None))
+    return sorted(out, key=lambda x: -x[1])
+
+
+def evidence_measures(data: dict) -> list:
+    out = []
+    for row in glance(data):
+        rs = [r for r in data["questions"] if (r["doc"] == row["key"] if per_paper_mode(data) and not row.get("total")
+                                                 else (row.get("total") or r["group"] == row["key"]))]
+        m = lambda k: (lambda v: mean(v) if v else None)([r[k] for r in rs if r[k] is not None])
+        out.append({"label": row["label"], "valid": m("valid"), "faith": row["faith"], "cit_p": m("cit_p"),
+                    "cit_r": m("cit_r"), "cit_f1": row["cit_f1"], "faith_text": m("faith_text"),
+                    "faith_nli": m("faith_nli"), "faith_lenient": m("faith_lenient")})
+    return out
+
+
+def conflicts(data: dict) -> list:
+    """Every CMCI conflict: the two clashing statements, their evidence and pages."""
+    out = []
+    for r in data["questions"]:
+        if not (r["cmci"] and r["cmci"] > 0):
+            continue
+        for d in r["cmci_details"]:
+            if d.get("status") != "CONFLICT":
+                continue
+            adj = d.get("adjudication") or {}
+            sides = [(k, d[k]) for k in ("text", "table", "image") if isinstance(d.get(k), dict)]
+            pages = {c.get("asset_id"): c.get("page") for c in r["cited"]}
+            out.append({"doc": r["doc"], "qid": r["qid"], "pair": d.get("modality_pair"),
+                        "a": adj.get("statement_a") or (sides[0][1].get("evidence") if sides else ""),
+                        "b": adj.get("statement_b") or (sides[1][1].get("evidence") if len(sides) > 1 else ""),
+                        "why": adj.get("rationale", ""),
+                        "assets": [(k, v.get("asset_id"), pages.get(v.get("asset_id"))) for k, v in sides]})
+            break
+    return out
+
+
+def declines(data: dict) -> dict:
+    gk = [r for r in data["questions"] if r["gold_none"] is not None]
+    return {"wrongly_declined": [r for r in gk if r["abstained"] and not r["gold_none"]],
+            "wrongly_answered": [r for r in gk if r["gold_none"] and not r["abstained"]],
+            "rightly_declined": [r for r in gk if r["gold_none"] and r["abstained"]]}
+
+
+def system(data: dict) -> dict:
+    out = {}
+    for g in groups_in(data):
+        rs = [r for r in data["questions"] if r["group"] == g]
+        if not rs:
+            continue
+        retry = [r for r in rs if r["route"] == "retry"]
+        rest = [r for r in rs if r["route"] != "retry"]
+        c = lambda xs: (lambda v: 100 * mean(v) if v else None)([r["correct"] for r in xs if r["correct"] is not None])
+        mods = Counter(c2.get("modality") for r in rs for c2 in r["cited"])
+        tools = Counter(t for r in rs for t in r["tools"])
+        out[g] = {"n": len(rs), "sent_back": len(retry) / len(rs), "still_rejected": sum(r["audit"] == "FAIL" for r in rs) / len(rs),
+                  "retry_correct": c(retry), "rest_correct": c(rest),
+                  "routes": Counter(r["route"] for r in rs), "cited": mods,
+                  "looked_pages": tools.get("view_page", 0), "looked_items": tools.get("view_evidence", 0),
+                  "image_checks": sum(len(r["visual"]) for r in rs)}
+    return out
+
+
+def cost_by_model(data: dict) -> list:
+    tot = Counter()
+    for p in data["papers"]:
+        for m, v in p["by_model"].items():
+            tot[m] += (v or {}).get("cost_usd", 0) if isinstance(v, dict) else (v or 0)
+    return tot.most_common()
+
+
+def cost_per_group(data: dict) -> list:
+    out = []
+    for row in glance(data):
+        if row.get("total"):
+            continue
+        ps = [p for p in data["papers"] if (p["doc"] == row["key"] if per_paper_mode(data) else p["group"] == row["key"])]
+        nq = sum(p["questions"] for p in ps) or 1
+        secs = [p for p in ps if p["seconds"]]
+        out.append({"label": row["label"], "billed_q": sum(p["billed"] for p in ps) / nq,
+                    "seconds_q": (sum(p["seconds"] for p in secs) / (sum(p["questions"] for p in secs) or 1)) if secs else None,
+                    "correct": row["correct"]})
+    return out
+
+
+# ------------------------------------------------------------------------------------ CMCI hand marks
+def load_marks(run_id: str) -> dict:
+    return (_load(MARKS_FILE, {}) or {}).get(run_id, {})
+
+
+def save_mark(run_id: str, doc: str, qid: str, value: str):
+    """'real' | 'false' | None (clear). Kept outside the run folders (a running run is never touched)."""
+    allm = _load(MARKS_FILE, {}) or {}
+    marks = allm.setdefault(run_id, {})
+    key = f"{doc}|{qid}"
+    if value:
+        marks[key] = value
+    else:
+        marks.pop(key, None)
+    os.makedirs(os.path.dirname(MARKS_FILE), exist_ok=True)
+    tmp = MARKS_FILE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(allm, f, indent=1)
+    os.replace(tmp, MARKS_FILE)
+
+
+# ------------------------------------------------------------------------------------- show on page
+VERDICT_COLOR = {"supports": (14, 122, 85), "not supported": (194, 97, 15), "contradicts": (180, 35, 53),
+                 "cited": (107, 111, 118)}
+
+
+def citation_verdicts(q: dict) -> dict:
+    """asset id -> supports | not supported | contradicts | cited, from what the run recorded: the image checks
+    of figures/tables and the CMCI comparisons. Other citations are 'cited' (no per-citation record)."""
+    out = {c.get("asset_id"): "cited" for c in q["cited"]}
+    for d in q["cmci_details"]:
+        conflict = d.get("status") == "CONFLICT"
+        for k in ("text", "table", "image"):
+            side = d.get(k)
+            if isinstance(side, dict) and side.get("asset_id") in out:
+                if (side.get("entail") or 0) >= 0.5:
+                    out[side["asset_id"]] = "supports"
+                elif conflict and out[side["asset_id"]] != "supports":
+                    out[side["asset_id"]] = "contradicts"
+    for v in q["visual"]:
+        eid, verdict = v.get("evidence_id"), str(v.get("verdict") or "").upper()
+        if eid in out and out[eid] == "cited":
+            out[eid] = {"SUPPORTED": "supports", "CONTRADICTED": "contradicts", "NOT_SHOWN": "not supported"}.get(verdict, "cited")
+    return out
+
+
+def page_png(pdf_path: str, page: int, boxes: list, zoom: float = 1.5):
+    """PNG of one PDF page with boxes [(bbox in PDF points, verdict, label)] outlined; None if unavailable."""
+    try:
+        import io
+        import fitz
+        from PIL import Image, ImageDraw
+        with fitz.open(pdf_path) as doc:
+            if not 1 <= page <= doc.page_count:
+                return None
+            pix = doc[page - 1].get_pixmap(matrix=fitz.Matrix(zoom, zoom))
+            img = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
+        draw = ImageDraw.Draw(img)
+        try:
+            from PIL import ImageFont
+            font = ImageFont.load_default(size=15)
+        except Exception:
+            font = None
+        for bbox, verdict, label in boxes:
+            if not bbox or len(bbox) != 4:
+                continue
+            x0, y0, x1, y1 = [v * zoom for v in bbox]
+            color = VERDICT_COLOR.get(verdict, VERDICT_COLOR["cited"])
+            draw.rectangle([x0 - 3, y0 - 3, x1 + 3, y1 + 3], outline=color, width=4)
+            text = f"{label} · {verdict}"
+            tx, ty = x0 - 3, max(0, y0 - 24)
+            box = draw.textbbox((tx, ty), text, font=font)
+            draw.rectangle([box[0] - 3, box[1] - 2, box[2] + 3, box[3] + 2], fill=(255, 255, 255), outline=color)
+            draw.text((tx, ty), text, fill=color, font=font)
+        buf = io.BytesIO()
+        img.save(buf, format="PNG")
+        return buf.getvalue()
+    except Exception:
+        return None
+
+
+def source_pdf(doc: str):
+    """The paper's PDF on this machine: the path recorded at extraction (Windows or Linux separators), else the
+    same file name under data/raw_inputs (same rule as the answering agent's page view)."""
+    man = _load(os.path.join(corpus.EXTRACTED_DIR, doc, "extracted_manifest.json"), {}) or {}
+    src = str(man.get("source_file") or "").replace("\\", "/")
+    if src and os.path.exists(src):
+        return src
+    name = os.path.basename(src) if src else f"{doc}.pdf"
+    hits = glob.glob(os.path.join("data", "raw_inputs", "**", name), recursive=True)
+    return hits[0] if hits else None
