@@ -40,8 +40,9 @@ def _pct(v):
     return None
 
 
-def _dataset(doc_id: str) -> str:
-    return "docbench" if doc_id.startswith("docbench_") else "orkg" if doc_id.startswith("orkg_") else "vectara/other"
+def _dataset(doc_id: str, summary: dict = None) -> str:
+    from src.datasets import dataset_of
+    return dataset_of(doc_id, summary, other="vectara/other")
 
 
 def load_run(run: str) -> dict:
@@ -63,7 +64,7 @@ def load_run(run: str) -> dict:
                 "citation_f1": _pct(m.get("citation_f1")), "contradiction": _pct(m.get("contradiction_rate")),
             }
         papers[t["doc_id"]] = {
-            "dataset": _dataset(t["doc_id"]), "questions": qs,
+            "dataset": _dataset(t["doc_id"], summ), "questions": qs,
             "system_cost": sum(v.get("cost_usd", 0) for k, v in stages.items() if k.startswith(SYSTEM_STAGES)),
             "eval_cost": sum(v.get("cost_usd", 0) for k, v in stages.items() if not k.startswith(SYSTEM_STAGES)),
         }

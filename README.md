@@ -324,6 +324,46 @@ RUN_MCP_E2E=1 python -m pytest tests/test_mcp_servers.py   # MCP run = CLI run (
 
 ---
 
+## 🧩 Use your own dataset
+
+The pipeline has no dataset-specific logic: any PDF or Word document becomes the same evidence model, and which scores a question gets depends only on the fields of the question. A new dataset needs **no code change**, only two things:
+
+1. **Documents** in a folder (`*.pdf`, `*.docx`; searched recursively). The file name without extension is the document ID.
+2. **Questions** in one JSON file, `{document ID: [question, ...]}`, passed with `--queries-file`. Documents without an entry get the 8 general questions (reference-free scoring only).
+
+| Field | Required | Effect |
+|---|---|---|
+| `query_id` | yes | Unique within the document |
+| `question` | yes | The only field the answering model and the judge see (the evaluation judges also see `ground_truth`); put any dataset-specific instruction, e.g. a label list, into the question text |
+| `ground_truth` | no | Gold answer: enables the reference-based scores (token F1, semantic F1, BERTScore) |
+| `judge_correctness` | no | `true`: an LLM judge decides whether the answer is right compared with `ground_truth` (free-text gold answers) |
+| `none_gold` | no | `true`: the gold says the document does not contain the answer; "not found" answers are scored as correct abstentions |
+| `answer_type`, `gold_labels` | no | `label`, `label_set` or `text_list` with the gold labels: label accuracy and label F1 (as for ORKG EmpiRE) |
+| `expected_modality` | no | `text`, `table`, `image` or `multi`: the modality check of the citations |
+| `question_type` | no | Category used to break results down (e.g. `yes/no`, `extractive`) |
+| `dataset` | no | Name used to group results in reports and the cost ledger |
+
+Reference-free scores (citation validity, faithfulness, citation quality, CMCI) are computed for every answer, with or without gold.
+
+```json
+{
+  "paper_001": [
+    {"query_id": "q1", "question": "Which corpus is used for training?",
+     "ground_truth": "<gold answer from the dataset>", "judge_correctness": true,
+     "question_type": "extractive", "dataset": "qasper"},
+    {"query_id": "q2", "question": "Do the authors report results on a second language?",
+     "ground_truth": "Unanswerable", "none_gold": true, "judge_correctness": true,
+     "question_type": "unanswerable", "dataset": "qasper"}
+  ]
+}
+```
+
+```bash
+python evaluate_multi_papers.py --corpus-dir data/raw_inputs/my_dataset --queries-file my_dataset_questions.json
+```
+
+The adapters in `src/datasets/` (Vectara, ORKG EmpiRE, DocBench) are three examples of converting a benchmark into this format.
+
 ## 🖥️ Streamlit UI
 
 ```bash

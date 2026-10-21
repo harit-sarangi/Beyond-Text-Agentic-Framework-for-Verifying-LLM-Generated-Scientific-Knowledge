@@ -63,7 +63,8 @@ def summarize_run_dir(run_dir: str) -> dict:
         c = s.get("cost_summary") or {}
         papers += 1
         doc = s.get("doc_id", "")
-        ds = "docbench" if doc.startswith("docbench_") else "orkg" if doc.startswith("orkg_") else "other"
+        from src.datasets import dataset_of
+        ds = dataset_of(doc, s)
         datasets[ds] = datasets.get(ds, 0) + 1
         billed += c.get("billed_cost_usd", 0) or 0
         nominal += c.get("total_cost_usd", 0) or 0
