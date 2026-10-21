@@ -111,6 +111,8 @@ def load(folder: str, dataset_map: dict = None, runner_state=None) -> dict:
                 correct = {"YES": 1.0, "NO": 0.0}.get(m.get("label_correct"))
                 kind = "label" if correct is not None else None
             abstained = q.get("answerable") is False or m.get("abstention") == "YES"
+            rm = q.get("resource_matching") or {}
+            yes = lambda k: {"YES": 1.0, "NO": 0.0, "PASS": 1.0, "FAIL": 0.0}.get(m.get(k))
             qrows.append({
                 "doc": doc, "group": grp, "qid": q.get("query_id"), "question": q.get("question", ""),
                 "answer": q.get("answer") or "", "gold": q.get("ground_truth"), "origin": question_origin(q, grp),
@@ -126,13 +128,34 @@ def load(folder: str, dataset_map: dict = None, runner_state=None) -> dict:
                 "cited": q.get("cited_evidence") or [], "visual": m.get("visual_support") or [],
                 "cmci_details": q.get("cmci_details") or [], "feedback": q.get("audit_feedback"),
                 "field": str(q.get("query_id", ""))[len(doc) + 1:] if str(q.get("query_id", "")).startswith(doc + "_") else "",
+                # reference-based (with gold answers)
+                "judge_reason": m.get("answer_judge_reasoning"), "label_p": _pct(m.get("label_precision")),
+                "label_r": _pct(m.get("label_recall")), "labels": m.get("predicted_labels"),
+                "em": yes("exact_match"), "contains": yes("answer_containment"), "token_f1": _pct(m.get("token_f1")),
+                "semantic_f1": _pct(m.get("semantic_f1")), "bertscore": _pct(m.get("bertscore_f1")),
+                "neural": _pct(m.get("neural_similarity")),
+                # reference-free (no gold answers needed)
+                "alignment": _pct(m.get("evidence_alignment")), "contradiction": _pct(m.get("contradiction_rate")),
+                "grounding_status": m.get("grounding_status"), "faith_status": m.get("faithfulness_status"),
+                "cmci_v1": _pct(m.get("cmci_v1_score")),
+                "expected_mod": rm.get("expected_modality"), "cited_mods": rm.get("cited_modalities") or [],
+                "mod_status": rm.get("status"),
+                "claims": m.get("claims"), "framed_claims": m.get("framed_claims"),
+                "frame_supported": m.get("frame_supported_claims"),
+                # how it was made
+                "cost": _pct(str(m.get("query_cost") or "").lstrip("$")), "tokens": m.get("query_tokens"),
+                "trajectory": q.get("reasoning_trajectory") or "",
             })
         questions += qrows
         cs = s.get("cost_summary") or {}
         info = s.get("run_info") or {}
         cv = [r["correct"] for r in qrows if r["correct"] is not None]
         fv = [r["faith"] for r in qrows if r["faith"] is not None]
+        sl = s.get("spatial_localization") or {}
         papers.append({
+            "citations": sl.get("total_citations"), "grounded": sl.get("grounded_citations"),
+            "modality_acc": modality_accuracy(qrows),
+            "wrong": sum(1 for r in qrows if r["correct"] == 0),
             "doc": doc, "group": grp, "questions": len(qrows),
             "correct": mean(cv) * 100 if cv else None, "faith": mean(fv) if fv else None,
             "cit_f1": (lambda v: mean(v) if v else None)([r["cit_f1"] for r in qrows if r["cit_f1"] is not None]),
@@ -156,6 +179,18 @@ def groups_in(data: dict) -> list:
 def per_paper_mode(data: dict) -> bool:
     """A run of only own files is shown paper by paper (an average would hide the papers)."""
     return groups_in(data) == ["own"]
+
+
+def modality_accuracy(rows: list):
+    """Share of answers that cite the kind of evidence the question expects (text, table, figure), over the
+    answers with citations; None if no answer cites anything."""
+    checked = [r for r in rows if r["mod_status"] in ("CORRECT", "MISMATCH")]
+    return 100 * sum(r["mod_status"] == "CORRECT" for r in checked) / len(checked) if checked else None
+
+
+def _avg(rows, key):
+    v = [r[key] for r in rows if r.get(key) is not None]
+    return mean(v) if v else None
 
 
 def _clusters(rows, key):
@@ -182,7 +217,7 @@ def glance_row(rows: list) -> dict:
         "conflicts": sum(1 for r in applies if r["cmci"] > 0),
         "decline_caught": (sum(1 for r in gn if r["abstained"]) / len(gn)) if gn else None,
         "decline_precision": (sum(1 for r in ab if r["gold_none"]) / len(ab)) if ab else None,
-        "gold_none": len(gn),
+        "gold_none": len(gn), "mod_acc": modality_accuracy(rows),
     }
 
 
@@ -293,15 +328,61 @@ def breakdown(data: dict, group: str) -> list:
     return sorted(out, key=lambda x: -x[1])
 
 
+def _rows_of(data: dict, row: dict) -> list:
+    """The questions behind one 'at a glance' row (a group, a paper, or all papers)."""
+    if row.get("total"):
+        return data["questions"]
+    if per_paper_mode(data):
+        return [r for r in data["questions"] if r["doc"] == row["key"]]
+    return [r for r in data["questions"] if r["group"] == row["key"]]
+
+
 def evidence_measures(data: dict) -> list:
+    """Reference-free measures per row: no gold answer needed."""
     out = []
     for row in glance(data):
-        rs = [r for r in data["questions"] if (r["doc"] == row["key"] if per_paper_mode(data) and not row.get("total")
-                                                 else (row.get("total") or r["group"] == row["key"]))]
-        m = lambda k: (lambda v: mean(v) if v else None)([r[k] for r in rs if r[k] is not None])
+        rs = _rows_of(data, row)
+        m = lambda k: _avg(rs, k)
         out.append({"label": row["label"], "valid": m("valid"), "faith": row["faith"], "cit_p": m("cit_p"),
                     "cit_r": m("cit_r"), "cit_f1": row["cit_f1"], "faith_text": m("faith_text"),
-                    "faith_nli": m("faith_nli"), "faith_lenient": m("faith_lenient")})
+                    "faith_nli": m("faith_nli"), "faith_lenient": m("faith_lenient"), "alignment": m("alignment"),
+                    "contradiction": m("contradiction"), "mod_acc": row["mod_acc"],
+                    "answered": sum(1 for r in rs if r["faith"] is not None),
+                    "declined": sum(1 for r in rs if r["abstained"])})
+    return out
+
+
+def reference_measures(data: dict) -> list:
+    """Reference-based measures per row (only rows with gold answers): the main 'correct' plus the
+    word-overlap and similarity measures, and label precision/recall/F1 where the gold is a set of labels."""
+    out = []
+    for row in glance(data):
+        rs = [r for r in _rows_of(data, row) if r["gold"]]
+        if not rs or not row["correct"]:
+            continue
+        def m(k):
+            v = _avg(rs, k)
+            return 100 * v if v is not None and k in ("em", "contains") else v
+        out.append({"label": row["label"], "kind": row["correct_kind"], "correct": row["correct"], "n": len(rs),
+                    "em": m("em"), "contains": m("contains"), "token_f1": m("token_f1"), "semantic_f1": m("semantic_f1"),
+                    "bertscore": m("bertscore"), "neural": m("neural"),
+                    "label_p": m("label_p"), "label_r": m("label_r"), "label_f1": m("label_f1")})
+    return out
+
+
+def cmci_funnel(data: dict) -> list:
+    """CMCI step by step per row: answers whose evidence could be compared, statement pairs the first pass
+    (v2: NLI and number checks) flagged, what the adjudicator (v2.2) decided, and the v1 baseline."""
+    out = []
+    for row in glance(data):
+        rs = _rows_of(data, row)
+        details = [d for r in rs for d in r["cmci_details"]]
+        verdicts = Counter((d.get("adjudication") or {}).get("verdict") or ("CONFLICT" if d.get("status") == "CONFLICT" else "none")
+                           for d in details)
+        v1 = [r["cmci_v1"] for r in rs if r["cmci_v1"] is not None]
+        out.append({"label": row["label"], "answers": len(rs), "compared": row["cmci_applies_n"],
+                    "candidates": len(details), "verdicts": verdicts, "confirmed": sum(d.get("status") == "CONFLICT" for d in details),
+                    "answers_conflict": row["conflicts"], "v1_mean": mean(v1) if v1 else None, "v1_n": len(v1)})
     return out
 
 
@@ -370,7 +451,8 @@ def cost_per_group(data: dict) -> list:
         secs = [p for p in ps if p["seconds"]]
         out.append({"label": row["label"], "billed_q": sum(p["billed"] for p in ps) / nq,
                     "seconds_q": (sum(p["seconds"] for p in secs) / (sum(p["questions"] for p in secs) or 1)) if secs else None,
-                    "correct": row["correct"]})
+                    "correct": row["correct"], "faith": row["faith"], "papers": len(ps), "questions": nq,
+                    "billed": sum(p["billed"] for p in ps)})
     return out
 
 

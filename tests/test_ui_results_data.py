@@ -78,6 +78,30 @@ def test_conflicts_verdicts_and_cost_split(tmp_path):
     assert rd.cost_split(data) == [("Judge", 0.015), ("Figure descriptions", 0.005)]
 
 
+def test_reference_free_and_based_measures_and_cmci_funnel(tmp_path):
+    folder = _run(tmp_path, {"doc_ids": ["docbench_1_a"]})
+    q0 = _q("docbench_1_a_q0", True, "80.0%", cmci="0.0%")
+    q0["metrics"].update({"exact_match": "FAIL", "answer_containment": "YES", "token_f1": "20.0%", "bertscore_f1": "90.0%",
+                          "evidence_alignment": "60.0%", "contradiction_rate": "10.0%", "cmci_v1_score": "40.0%"})
+    q0["resource_matching"] = {"expected_modality": "table", "cited_modalities": ["table"], "status": "CORRECT"}
+    q0["cmci_details"] = [{"status": "REJECTED_BY_ADJUDICATOR", "adjudication": {"verdict": "CONSISTENT"}},
+                          {"status": "REJECTED_BY_ADJUDICATOR", "adjudication": {"verdict": "NOT_ADDRESSED"}}]
+    q1 = _q("docbench_1_a_q1", False, "40.0%")
+    q1["metrics"].update({"exact_match": "FAIL", "answer_containment": "NO", "token_f1": "0.0%"})
+    q1["resource_matching"] = {"expected_modality": "image", "cited_modalities": ["text"], "status": "MISMATCH"}
+    q2 = _q("docbench_1_a_q2", None, "N/A (abstention)")
+    q2["resource_matching"] = {"expected_modality": "text", "cited_modalities": [], "status": "NO_CITATIONS"}
+    _paper(folder, "docbench_1_a", [q0, q1, q2], "docbench")
+    data = rd.load(str(folder), {"docbench_1_a": "docbench"})
+    assert data["papers"][0]["modality_acc"] == 50.0          # answers without citations are not counted
+    ev = rd.evidence_measures(data)[0]
+    assert ev["alignment"] == 60.0 and ev["faith"]["mean"] == 60.0 and ev["answered"] == 2
+    ref = rd.reference_measures(data)[0]
+    assert ref["em"] == 0.0 and ref["contains"] == 50.0 and ref["token_f1"] == 10.0 and ref["n"] == 2
+    f = rd.cmci_funnel(data)[0]
+    assert f["candidates"] == 2 and f["confirmed"] == 0 and f["verdicts"]["CONSISTENT"] == 1 and f["v1_mean"] == 40.0
+
+
 def test_cmci_marks_are_kept_outside_the_run(tmp_path, monkeypatch):
     monkeypatch.setattr(rd, "MARKS_FILE", str(tmp_path / "annotations" / "marks.json"))
     rd.save_mark("final_A", "doc", "q1", "real")
