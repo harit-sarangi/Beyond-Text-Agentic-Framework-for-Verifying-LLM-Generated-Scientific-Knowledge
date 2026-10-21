@@ -741,7 +741,7 @@ filters = {"All": lambda p: True, "Has wrong answers": lambda p: p["wrong"] > 0,
            "Judge rejected answers": lambda p: p["judge"] == "some rejected", "Faithfulness 0": lambda p: p["faith"] == 0}
 counts = {k: sum(1 for p in papers if f(p)) for k, f in filters.items()}
 f1, f2 = st.columns([3, 1], vertical_alignment="center")
-pick = f1.pills("Show", [f"{k} · {n}" for k, n in counts.items()], default=f"All · {counts['All']}", key="res_filter",
+pick = f1.pills("Show", [f"{k} · {n}" for k, n in counts.items()], default=f"All · {counts['All']}", key=f"res_filter_{run.run_id}",
                 label_visibility="collapsed") or f"All · {counts['All']}"
 find = f2.text_input("Find a paper", key="res_find", placeholder="Find a paper by ID", label_visibility="collapsed")
 flt = filters[pick.split(" · ")[0]]
@@ -756,7 +756,7 @@ else:
                               "Judge": p["judge"], "Conflicts": p["conflicts"], "Billed ($)": p["billed"],
                               "Time (min)": (p["seconds"] / 60) if p["seconds"] else None} for p in shown])
     ev = st.dataframe(pdf_view, hide_index=True, width="stretch", height=min(35 * len(shown) + 38, 420),
-                      on_select="rerun", selection_mode="single-row", key="res_table",
+                      on_select="rerun", selection_mode="single-row", key=f"res_table_{run.run_id}_{pick}_{find}_{len(shown)}",
                       column_config={"Paper": st.column_config.TextColumn(width="medium"),
                                      "Correct": st.column_config.NumberColumn(format="%.1f%%"),
                                      "Faithfulness": st.column_config.NumberColumn(format="%.1f"),
@@ -766,6 +766,7 @@ else:
                                      "Time (min)": st.column_config.NumberColumn(format="%.1f")})
     st.caption(f"{len(shown)} of {len(papers)} papers")
     sel = (ev.selection.rows if ev and hasattr(ev, "selection") else [])
+    sel = [i for i in sel if i < len(shown)]          # a row kept from another run or filter is ignored
     if sel and ss.get("_res_psel") != shown[sel[0]]["doc"]:      # a new click (not the old selection kept by the table)
         ss._res_psel = ss.res_paper = shown[sel[0]]["doc"]
         ss.res_q = None
