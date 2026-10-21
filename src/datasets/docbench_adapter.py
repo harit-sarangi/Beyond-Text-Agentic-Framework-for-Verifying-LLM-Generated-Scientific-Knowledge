@@ -41,7 +41,8 @@ def build_queries(index: int, pdf_stem: str, qa_lines: list, include_una_web: bo
             "question": qa["question"],
             "ground_truth": str(qa["answer"]),
             "gold_evidence": qa.get("evidence", ""),
-            "docbench_type": qtype,
+            "docbench_type": qtype,      # kept for older readers; reports use question_type
+            "question_type": qtype,
             "expected_modality": TYPE_TO_MODALITY.get(qtype, "text"),
             "none_gold": qtype in ("unanswerable", "una-web"),
             "judge_correctness": True,

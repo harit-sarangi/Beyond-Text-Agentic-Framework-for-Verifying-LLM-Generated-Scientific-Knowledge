@@ -175,6 +175,7 @@ class VectaraAdapter:
                     # long-form gold answers: similarity scores reward wording, so a correctness judge
                     # decides whether the answer is right (as for DocBench; added Oct 17)
                     "judge_correctness": True,
+                    "dataset": "vectara",
                 })
 
         # Merge into an existing question file: questions of other papers are kept (Oct 17 fix: the
