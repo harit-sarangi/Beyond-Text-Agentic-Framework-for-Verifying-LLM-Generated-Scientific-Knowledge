@@ -229,6 +229,33 @@ STAGE_COST = {
 STAGE_COST["vectara_noq"] = STAGE_COST["own"] = STAGE_COST["vectara"]
 CORRECTNESS_PER_GOLD_Q = 0.00147
 FIGURES_PER_NEW_PAPER = 0.008
+USD_PER_FIGURE = 0.0003      # one figure description with the default model (measured Oct 20-21)
+_FIG_CACHE = {}              # manifest path -> (mtime, figures without a usable description)
+
+
+def _described(pv) -> bool:
+    """A stored figure description that is real: not a parse error and not the "File not found" placeholder
+    stored by runs before the F76 fix (such figures are described again by the next run)."""
+    return bool(pv) and pv.get("figure_type") != "parse_error"         and str(pv.get("key_trend", "")).strip().lower() != "file not found"
+
+
+def figures_to_describe(doc) -> int:
+    """Figures of a paper read before that still have no usable description: the next run describes them
+    (one vision call each). 0 for papers never read (their figures are estimated per paper)."""
+    if not doc.extracted:
+        return 0
+    mp = os.path.join(EXTRACTED_DIR, doc.doc_id, "extracted_manifest.json")
+    try:
+        mtime = os.path.getmtime(mp)
+    except OSError:
+        return 0
+    hit = _FIG_CACHE.get(mp)
+    if hit and hit[0] == mtime:
+        return hit[1]
+    images = (_load_json(mp, {}).get("modalities") or {}).get("images", [])
+    n = sum(1 for im in images if not _described(im.get("parsed_vision")))
+    _FIG_CACHE[mp] = (mtime, n)
+    return n
 SECONDS_PER_Q = {"orkg": 4.6, "docbench": 9.1, "vectara": 6.0, "vectara_noq": 6.0, "own": 6.0}
 FIRST_READING_SECONDS = 60.0
 STAGE_ROLE = {"answering": "reasoning_model", "judge": "auditor_model", "image_check": "visual_support_model",
@@ -262,8 +289,8 @@ the cost of every stage was recorded. Per question, in thousandths of a dollar:
 | Image check | 0.09 | 0.42 | 1.62 |
 | Conflict check | 0.02 | 0.23 | 0.49 |
 
-Plus 1.47 per question with a gold answer (correctness judge) and 8 per paper read for the first time
-(figure descriptions).
+Plus 1.47 per question with a gold answer (correctness judge), and for figure descriptions 8 per paper read
+for the first time or 0.3 per figure of a paper read before that has no description yet.
 
 **Your run.** For each paper: number of planned questions x these numbers, then
 
@@ -301,7 +328,8 @@ def estimate_doc(doc: Doc, queries: list, models: dict, defaults: dict, s: dict)
         "cmci": n * c["cmci"] * ratio["cmci"],
         "correctness": sum(1 for q in queries if q.get("judge_correctness") and q.get("ground_truth"))
                        * CORRECTNESS_PER_GOLD_Q * ratio["correctness"],
-        "figures": FIGURES_PER_NEW_PAPER * ratio["figures"] if (not doc.extracted and s["verbalize"]) else 0.0,
+        "figures": ((FIGURES_PER_NEW_PAPER if not doc.extracted else figures_to_describe(doc) * USD_PER_FIGURE)
+                    * ratio["figures"]) if s["verbalize"] else 0.0,
     }
     usd = sum(stages.values())
     sec = n * SECONDS_PER_Q[doc.dataset] * (ANSWERING_MODE[s["reasoner"]] if s["reasoner"] == "agentic" else 1)
@@ -384,8 +412,8 @@ def role_used(role: str, has_gold_judging: bool, audit_mode: str, verbalize_figu
     if role == "vision_model" and not verbalize_figures:
         return False, "figure descriptions are switched off"
     if role == "vision_model" and not any_unread:
-        return False, ("all selected papers were read before; their figure descriptions are stored and reused "
-                       "(a different model here would only apply to new papers)")
+        return False, ("every figure of the selected papers already has a description; the stored descriptions "
+                       "are reused")
     return True, ""
 
 

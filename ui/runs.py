@@ -23,6 +23,25 @@ def _load(path, default=None):
         return default
 
 
+_SUMMARY_CACHE = {}          # path -> (mtime, data): a refresh re-reads only result files that changed
+
+
+def _load_cached(path):
+    """A paper's result file, read again only when it changed (a full run has 581 of them, and the app may
+    read them over a slow file system, e.g. /mnt/d from WSL: re-reading all every few seconds made the
+    page dim on each refresh)."""
+    try:
+        mtime = os.path.getmtime(path)
+    except OSError:
+        return None
+    hit = _SUMMARY_CACHE.get(path)
+    if hit and hit[0] == mtime:
+        return hit[1]
+    data = _load(path)
+    _SUMMARY_CACHE[path] = (mtime, data)
+    return data
+
+
 def _ts(text):
     try:
         return datetime.strptime(text, "%Y-%m-%d %H:%M:%S").timestamp()
@@ -75,11 +94,13 @@ def load_run(folder, runner_state=None) -> Run:
     run_id = os.path.basename(folder).replace("Stage_2_Report_", "")
     summaries = {}
     for f in glob.glob(os.path.join(folder, "eval_*", "eval_summary.json")):
-        s = _load(f)
+        s = _load_cached(f)
         if s:
             summaries[s.get("doc_id") or os.path.basename(os.path.dirname(f))[5:]] = s
-    files = glob.glob(os.path.join(folder, "**", "*"), recursive=True)
-    last = max((os.path.getmtime(f) for f in files), default=os.path.getmtime(folder))
+    # latest activity: the run record (rewritten after every paper) and the folder itself (a new paper folder);
+    # listing every file of a 581-paper run on each refresh was slow
+    stamps = [folder] + glob.glob(os.path.join(folder, "run_config*.json"))
+    last = max((os.path.getmtime(f) for f in stamps if os.path.exists(f)), default=None)
     source = "command line" if cfg.get("query_source") == "CLI Benchmark Execution" else "UI"
     doc_ids = cfg.get("doc_ids") or sorted(summaries)
     run = Run(run_id=run_id, folder=folder, source=source, config=cfg, doc_ids=doc_ids,
@@ -138,6 +159,8 @@ def paper_rows(run: Run, datasets: dict) -> list:
             cost = s.get("cost_summary", {})
             info = s.get("run_info", {})
             corr = (s.get("answer_correctness") or {}).get("accuracy")
+            if corr is None:            # label-based gold (ORKG EmpiRE): share of exactly right label answers
+                corr = (s.get("label_evaluation") or {}).get("label_accuracy")
             state = "done"
             judge = {"PASS": "all accepted", "FAIL": "some rejected",
                      "NO_AUDIT": "no judge", "AUDIT_ERROR": "judge error"}.get(info.get("final_status"),
@@ -148,10 +171,16 @@ def paper_rows(run: Run, datasets: dict) -> list:
                          "Faithfulness": (s.get("reference_free_evaluation") or {}).get("avg_faithfulness"),
                          "Time (s)": d.get("seconds"), "Billed": cost.get("billed_cost_usd"),
                          "Nominal": cost.get("total_cost_usd"), "Note": d.get("error", "")})
-        elif did in failed or d.get("status") in ("STAGE_1_FAIL", "ERROR"):
-            e = failed.get(did, d)
+        elif did in failed:             # failed in the latest session (each session starts a new list)
+            e = failed[did]
             rows.append({"No.": i, "Paper": did, "Dataset": datasets.get(did, ""), "State": "failed",
                          "Judge": "", "Note": f"{e.get('stage', 'failed')}: {str(e.get('error', ''))[:160]}"})
+        elif d.get("status") in ("STAGE_1_FAIL", "ERROR") and did != run.current:
+            # failed in an EARLIER session and not reached again yet: redone when the run gets to it
+            active = run.status in ("running", "paused", "stopping")
+            rows.append({"No.": i, "Paper": did, "Dataset": datasets.get(did, ""),
+                         "State": "waiting (redo)" if active else "not run (failed earlier)",
+                         "Judge": "", "Note": f"earlier session: {str(d.get('error', ''))[:140]}"})
         elif did == run.current and run.status in ("running", "paused", "stopping"):
             rows.append({"No.": i, "Paper": did, "Dataset": datasets.get(did, ""), "State": "in progress",
                          "Note": run.current_step or ""})
@@ -184,7 +213,7 @@ def _eta_by_dataset(rows: list, plan: dict):
     speed = done_actual / done_planned
     left = 0.0
     for r in rows:
-        if r["State"] not in ("waiting", "in progress") or r["Paper"] not in plan:
+        if r["State"] not in ("waiting", "waiting (redo)", "in progress") or r["Paper"] not in plan:
             continue
         ds, n_q, planned = plan[r["Paper"]]
         m = measured.get(ds)
@@ -197,7 +226,7 @@ def totals(run: Run, rows: list, plan: dict = None) -> dict:
     """plan (optional): {doc_id: (dataset, questions, planned s/question)} for a time-left estimate per dataset;
     without it, the average time of the finished papers x papers left."""
     n_done = sum(1 for r in rows if r["State"] == "done")
-    n_failed = sum(1 for r in rows if r["State"] == "failed")
+    n_failed = sum(1 for r in rows if r["State"] == "failed")      # latest session only
     end = run.ended or (time.time() if run.status in ("running", "paused", "stopping") else run.last_activity)
     elapsed = (end - run.started) if run.started and end else None
     secs = [r["Time (s)"] for r in rows if r.get("Time (s)")]

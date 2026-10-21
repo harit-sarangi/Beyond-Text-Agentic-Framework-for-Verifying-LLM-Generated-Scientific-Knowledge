@@ -13,7 +13,7 @@ from ui import corpus, kit, runs
 
 ss = st.session_state
 STATUS = {   # status -> (label, badge kind, plain explanation)
-    "running": ("Running", "info", "Working now. This page refreshes itself every few seconds."),
+    "running": ("Running", "info", "Working now. This part of the page refreshes itself every 15 seconds."),
     "paused": ("Paused", "unsupported", "Paused from the UI. Resume to continue with the next step."),
     "stopping": ("Stopping…", "contradicted", "Stop was requested. The run ends at the next safe point, after the step "
                                              "it is on (loading a model or finishing the current paper's step)."),
@@ -47,6 +47,9 @@ def _standard_questions(cfg: dict) -> bool:
                 or src.startswith(("Custom", "Add Custom")))
 
 
+REFRESH_SECONDS = 15        # papers take 1-5 minutes; refreshing more often only made the page dim (Oct 19)
+
+
 def _fmt_secs(s):
     return corpus.fmt_seconds(s) if s else "–"
 
@@ -68,9 +71,17 @@ if ss.get("lr_run_next") in ids:            # a queued run has started: follow i
 if ss.get("lr_run") not in ids:
     ss.lr_run = (active[0] if active else all_runs[0]).run_id
 c1, c2 = st.columns([3, 1], vertical_alignment="bottom")
-c1.selectbox("Run", ids, key="lr_run",
-             format_func=lambda i: next(f"{r.run_id}  ·  {r.source}  ·  {STATUS[r.status][0].lower()}  ·  "
-                                        f"{len(r.summaries)}/{r.total} papers" for r in all_runs if r.run_id == i))
+def _run_label(run_id):
+    """The picker shows only what does not change (it is drawn once per page load); the live status and
+    counts are in the card below, which refreshes itself."""
+    r = next((r for r in all_runs if r.run_id == run_id), None)
+    if r is None:
+        return run_id
+    when = datetime.fromtimestamp(r.started).strftime("%b %d, %H:%M") if r.started else ""
+    return "  ·  ".join(x for x in (r.run_id, r.source, f"started {when}" if when else "") if x)
+
+
+c1.selectbox("Run", ids, key="lr_run", format_func=_run_label)
 c2.page_link("views/new_run.py", label="Start a new run", icon=":material/play_circle:")
 
 
@@ -160,7 +171,7 @@ def run_actions(run, tot):
         _copy_to_new_run({**run.config, "doc_ids": run.doc_ids}, run.run_id)   # doc_ids: also older runs
 
 
-@st.fragment(run_every=4 if active else None)
+@st.fragment(run_every=REFRESH_SECONDS if active else None)
 def live_view():
     run = runs.load_run(next(r.folder for r in all_runs if r.run_id == ss.lr_run), pipeline_runner.get_status())
     now = pipeline_runner.get_status()
@@ -223,7 +234,8 @@ def live_view():
     t1, t2, t3 = st.tabs(["Papers", "What happened", "Full log"])
     with t1:
         df = pd.DataFrame(rows)
-        states = [s for s in ("in progress", "failed", "done", "waiting", "not run") if s in set(df["State"])]
+        states = [s for s in ("in progress", "failed", "done", "waiting", "waiting (redo)", "not run",
+                              "not run (failed earlier)") if s in set(df["State"])]
         f1, f2 = st.columns(2)
         pick_state = f1.multiselect("Show", states, default=states, key="lr_states")
         dsets = sorted(x for x in df["Dataset"].unique() if x)
@@ -238,8 +250,9 @@ def live_view():
                 "Judge": st.column_config.TextColumn(help="After the last attempt: did the judge accept every answer "
                                                           "(all accepted) or reject some (some rejected)?"),
                 "Correct": st.column_config.ProgressColumn("Correct", format="percent", min_value=0, max_value=1,
-                                                           help="Share of answers the correctness judge marked right "
-                                                                "(papers with gold answers only)."),
+                                                           help="Share of answers right against the gold answer: the "
+                                                                "correctness judge's verdicts, or for ORKG EmpiRE the label "
+                                                                "accuracy (papers with gold answers only)."),
                 "Faithfulness": st.column_config.NumberColumn(format="%.1f%%",
                                                               help="Share of answer claims supported by the cited evidence."),
                 "Billed": st.column_config.NumberColumn(format="$%.3f"),

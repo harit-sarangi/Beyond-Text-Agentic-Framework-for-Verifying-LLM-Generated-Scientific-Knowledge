@@ -1,0 +1,39 @@
+"""New run's cost estimate counts figure descriptions for papers read before whose figures were never
+described (e.g. after F76), not only for papers read for the first time."""
+import json
+
+from ui import corpus
+
+DEFAULTS = {r: "x/model" for r in ("reasoning_model", "auditor_model", "visual_support_model", "cmci_model",
+                                   "answer_judge_model", "vision_model")}
+S = {"reasoner": "routed", "audit": "agentic", "judge_budget": 0, "attempts": 2, "verbalize": True}
+
+
+def _doc(tmp_path, monkeypatch, images, extracted=True):
+    monkeypatch.setattr(corpus, "EXTRACTED_DIR", str(tmp_path))
+    (tmp_path / "p1").mkdir()
+    (tmp_path / "p1" / "extracted_manifest.json").write_text(
+        json.dumps({"modalities": {"text": [], "tables": [], "images": images}}), encoding="utf-8")
+    return corpus.Doc("p1", "p1.pdf", "vectara", "eval_A", extracted)
+
+
+def test_placeholders_and_missing_descriptions_are_counted(tmp_path, monkeypatch):
+    doc = _doc(tmp_path, monkeypatch, [
+        {"parsed_vision": {"figure_type": "unknown", "key_trend": "File not found"}},
+        {},
+        {"parsed_vision": {"figure_type": "line_plot", "key_trend": "rises"}}])
+    assert corpus.figures_to_describe(doc) == 2
+    est = corpus.estimate_doc(doc, [{"question": "q"}], DEFAULTS, DEFAULTS, S)
+    assert abs(est["stages"]["figures"] - 2 * corpus.USD_PER_FIGURE) < 1e-9
+
+
+def test_fully_described_paper_costs_nothing_for_figures(tmp_path, monkeypatch):
+    doc = _doc(tmp_path, monkeypatch, [{"parsed_vision": {"figure_type": "bar_chart", "key_trend": "x"}}])
+    assert corpus.figures_to_describe(doc) == 0
+    assert corpus.estimate_doc(doc, [{"question": "q"}], DEFAULTS, DEFAULTS, S)["stages"]["figures"] == 0.0
+
+
+def test_vision_role_is_used_when_figures_need_describing():
+    used, _ = corpus.role_used("vision_model", False, "agentic", True, True)
+    unused, why = corpus.role_used("vision_model", False, "agentic", True, False)
+    assert used and not unused and "already has a description" in why

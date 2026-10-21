@@ -106,3 +106,41 @@ def test_time_left_without_a_plan_or_finished_papers(tmp_path):
     assert abs(runs.totals(run, rows, plan)["eta"] - 2 * 3 * 5.0 * (30 / 15)) < 1e-6
     assert runs.totals(run, rows)["eta"] == 30.0 * 2          # no plan: average per paper x papers left
     assert runs._eta_by_dataset([_row("p3", "waiting")], plan) is None   # nothing finished yet
+
+
+def test_failure_of_an_earlier_session_is_not_counted_while_redone(tmp_path):
+    """A continued run keeps the progress records of earlier sessions; a paper that failed then and is not
+    reached again yet is 'waiting (redo)', not failed (Oct 19: 568 'failed' shown during session 2)."""
+    folder = _make_run(tmp_path, exceptions=[],                     # the new session has no failure yet
+                       progress={"current": "p3", "done": [{"doc_id": "p1", "status": "PASS", "seconds": 30.0},
+                                                           {"doc_id": "p2", "status": "STAGE_1_FAIL", "error": "db"}]})
+    run = runs.load_run(str(folder))
+    rows = runs.paper_rows(run, {})
+    assert [r["State"] for r in rows] == ["done", "waiting (redo)", "in progress", "waiting"]
+    assert runs.totals(run, rows)["failed"] == 0
+    cfg = json.loads((folder / "run_config.json").read_text(encoding="utf-8"))
+    cfg.update(outcome="completed", end_time="2026-10-19 03:00:00")
+    (folder / "run_config.json").write_text(json.dumps(cfg), encoding="utf-8")
+    finished = runs.load_run(str(folder))
+    assert runs.paper_rows(finished, {})[1]["State"] == "not run (failed earlier)"
+
+
+def test_label_accuracy_fills_the_correct_column(tmp_path):
+    folder = _make_run(tmp_path)
+    s = json.loads((folder / "eval_p1" / "eval_summary.json").read_text(encoding="utf-8"))
+    s["label_evaluation"] = {"label_accuracy": 50.0}
+    (folder / "eval_p1" / "eval_summary.json").write_text(json.dumps(s), encoding="utf-8")
+    rows = runs.paper_rows(runs.load_run(str(folder)), {})
+    assert rows[0]["Correct"] == 0.5
+
+
+def test_result_files_are_read_again_only_when_changed(tmp_path):
+    folder = _make_run(tmp_path)
+    path = folder / "eval_p1" / "eval_summary.json"
+    first = runs.load_run(str(folder)).summaries["p1"]
+    assert runs.load_run(str(folder)).summaries["p1"] is first          # unchanged file: served from memory
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["run_info"]["attempts"] = 2
+    path.write_text(json.dumps(data), encoding="utf-8")
+    os.utime(path, (time.time() + 5, time.time() + 5))
+    assert runs.load_run(str(folder)).summaries["p1"]["run_info"]["attempts"] == 2

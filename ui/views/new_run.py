@@ -108,7 +108,7 @@ def repeat_note(source: str):
         if len(hits) > 8:
             st.caption(f"... and {len(hits) - 8} more (see step 4).")
 has_gold_judging = any(q.get("judge_correctness") and q.get("ground_truth") for p in plan.values() for q, _ in p)
-any_unread = any(not d.extracted for d in sel)
+any_unread = any(not d.extracted or corpus.figures_to_describe(d) for d in sel)   # figures to describe
 models = {role: normalize_model_name(ss[f"nr_model_{role}"]) for role in core.MODEL_ROLES}
 need_image = corpus.image_roles(ss.nr_see)
 gold_replaced = any(d.dataset in ("docbench", "vectara") for d in sel) and not has_gold_judging
