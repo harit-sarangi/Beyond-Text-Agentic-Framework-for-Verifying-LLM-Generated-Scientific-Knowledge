@@ -50,6 +50,7 @@ st.html("""<style>
   font-size: 10px; text-transform: none; letter-spacing: 0; align-items: center; justify-content: center; cursor: help;
   margin-left: 4px; vertical-align: 1px; font-style: normal; font-weight: 500; }
 .bt-red { color: #B42335; font-weight: 600; }
+.bt-pill { border-radius: 999px; padding: 1px 9px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
 .bt-chip { font-family: 'IBM Plex Mono', monospace; font-size: 12px; border-radius: 4px; padding: 1px 5px; white-space: nowrap; }
 .bt-mono { font-family: 'IBM Plex Mono', monospace; font-size: 12.5px; }
 .bt-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); align-items: stretch; }
@@ -83,6 +84,19 @@ SUBJECT = {"cs": "Computer science", "q-bio": "Quantitative biology", "eess": "E
 def tip(key):
     """Info icon; its text is the glossary's (short line + explanation), the same words as the Glossary page."""
     return f'<span class="bt-i" title="{html.escape(help_text(key) + chr(10) + chr(10) + "More: Glossary page.")}">i</span>'
+
+
+# outcome colours (light tints with dark text, readable in light and dark mode); kept apart from the three family colours
+MD_DOLLAR = "\\$"          # a dollar sign in widget labels (Markdown would read "$...$" as maths)
+STATUS = {"good":("#DCF0E6", "#0A5C40"), "warn": ("#FBEBCB", "#7A4B00"), "bad": ("#F7DCE0", "#8E1A28")}
+
+
+def pill(word, kind=None):
+    """An outcome as a coloured label: good (green), warn (amber), bad (red); no kind = plain text."""
+    if kind not in STATUS:
+        return esc(word)
+    bg, fg = STATUS[kind]
+    return f'<span class="bt-pill" style="background:{bg};color:{fg}">{esc(word)}</span>'
 
 
 def esc(x):
@@ -791,6 +805,21 @@ def _sent_back(q):
     return 1 if q["route"] == "retry" else 0          # runs without a judge history
 
 
+def _judge_kind(q):
+    if q["audit"] == "PASS":
+        return "warn" if _sent_back(q) else "good"
+    return "bad" if q["audit"] in ("FAIL", "AUDIT_ERROR") else None
+
+
+def _abstention_outcome(q):
+    """(word, kind) of a question whose gold says whether the paper answers it."""
+    if q["gold_none"] is None:
+        return None, None
+    if q["gold_none"]:
+        return ("rightly declined", "good") if q["abstained"] else ("wrongly answered", "bad")
+    return ("wrongly declined", "warn") if q["abstained"] else ("answered (the paper has an answer)", None)
+
+
 def _judge_word(q):
     n = _sent_back(q)
     again = "" if not n else (" after one rewrite" if n == 1 else f" after {n} rewrites")
@@ -825,7 +854,8 @@ kpis = [("Correct", "correct", f'{paper["correct"]:.1f}' if paper["correct"] is 
          "point to a real piece of the paper"),
         ("CMCI", "cmci", f'{paper["conflicts"]} conflict{"s" if paper["conflicts"] != 1 else ""}' if pr["cmci_applies_n"] else "–",
          f'of {pr["cmci_applies_n"]} answers compared' if pr["cmci_applies_n"] else "nothing to compare"),
-        ("Judge", "judge", paper["judge"] or "–", f'{sum(1 for q in pq if _sent_back(q))} of {len(pq)} answers rewritten'),
+        ("Judge", "judge", pill(paper["judge"] or "–", {"all accepted": "good", "some rejected": "warn", "judge error": "bad"}.get(paper["judge"])),
+         f'{sum(1 for q in pq if _sent_back(q))} of {len(pq)} answers rewritten'),
         ("Cost · time", None, f'${paper["billed"]:.3f}', fmt_secs(paper["seconds"]))]
 st.html(card(f'<span class="bt-mono" style="font-size:15px">{esc(doc)}</span>',
              '<div class="bt-kpis">' + "".join(f'<div class="bt-kpi"><div class="k">{k}{tip(t) if t else ""}</div><div class="v">{v}</div>'
@@ -833,7 +863,7 @@ st.html(card(f'<span class="bt-mono" style="font-size:15px">{esc(doc)}</span>',
              eyebrow=f'{rd.label_of(paper["group"])} · {len(pq)} questions'))
 p_split = [(stage, (v or {}).get("cost_usd", 0)) for stage, v in sorted(paper["by_stage"].items()) if isinstance(v, dict)]
 if p_split:
-    with st.expander(f'Cost of this paper: ${paper["billed"]:.4f} actually paid · ${paper["nominal"]:.4f} at list price',
+    with st.expander(f'Cost of this paper: {MD_DOLLAR}{paper["billed"]:.4f} actually paid · {MD_DOLLAR}{paper["nominal"]:.4f} at list price',
                      icon=":material/payments:"):
         cached = paper.get("cached_calls") or 0
         calls = paper.get("api_calls") or 0
@@ -862,12 +892,12 @@ def _answer_html(text, verdicts):
 def _key_line(q):
     """The answer's headline values in one row; only the result is coloured."""
     res = _verdict_word(q)
-    colour = {"correct": "#0A7A55", "wrong": "#B42335"}.get(res, "inherit")
-    items = [("Result", "result", f'<span style="color:{colour}">{res}</span>')]
+    items = [("Result", "result", pill(res, {"correct": "good", "wrong": "bad"}.get(res)))]
     if not q["abstained"]:
         items += [("Faithfulness", "faith", num(q["faith"], 0)), ("Citation F1", "cit_f1", num(q["cit_f1"], 0)),
-                  ("CMCI", "cmci", "conflict" if q["cmci"] and q["cmci"] > 0 else ("no conflict" if q["cmci"] is not None else "not compared"))]
-    items += [("Judge", "judge", _judge_word(q)), ("Answered by", None, ROUTE_WORD.get(q["route"], q["route"] or "–"))]
+                  ("CMCI", "cmci", pill("conflict", "bad") if q["cmci"] and q["cmci"] > 0
+                   else ("no conflict" if q["cmci"] is not None else "not compared"))]
+    items += [("Judge", "judge", pill(_judge_word(q), _judge_kind(q))), ("Answered by", None, esc(ROUTE_WORD.get(q["route"], q["route"] or "–")))]
     return ('<div class="bt-kpis" style="grid-template-columns:repeat(auto-fit,minmax(120px,1fr));margin-top:10px">'
             + "".join(f'<div class="bt-kpi"><div class="k">{k}{tip(t) if t else ""}</div><div style="font-size:14.5px;font-weight:600">{v}</div></div>'
                       for k, t, v in items) + "</div>")
@@ -908,16 +938,22 @@ def _measure_cards(q):
     cross = [("§", "Modality match"),
              ("Question asks for", None, esc((q["expected_mod"] or "–").replace("-", " or ").replace("image", "figure"))),
              ("Answer cites", None, esc(", ".join(q["cited_mods"]).replace("image", "figure") or "nothing")),
-             ("Result", "mod_acc", "<b>" + EVTYPE_WORD.get(q["mod_status"], "–") + "</b>"),
-             ("§", "CMCI"), ("v2.2", "cmci", cmci_word.get(q["cmci_status"], esc(q["cmci_status"] or "–"))),
+             ("Result", "mod_acc", pill(EVTYPE_WORD.get(q["mod_status"], "–"),
+                                        {"CORRECT": "good", "MISMATCH": "bad", "NO_CITATIONS": "warn"}.get(q["mod_status"]))),
+             ("§", "CMCI"), ("v2.2", "cmci", pill("conflict", "bad") if q["cmci_status"] == "CONFLICT_DETECTED"
+                             else cmci_word.get(q["cmci_status"], esc(q["cmci_status"] or "–"))),
              ("Flagged pairs (v2)", "cmci_cand", str(len(q["cmci_details"]))),
              ("Adjudicator", "cmci_adj", esc(", ".join(sorted(set(adj)))) if adj else "–")]
     if q["visual"]:
-        cross += [("§", "Image checks")] + [(str(v.get("evidence_id")), None, esc(str(v.get("verdict") or "–").replace("_", " ").lower()))
+        cross += [("§", "Image checks")] + [(str(v.get("evidence_id")), None,
+                                             pill(str(v.get("verdict") or "–").replace("_", " ").lower(),
+                                                  {"SUPPORTED": "good", "NOT_SHOWN": "warn", "CONTRADICTED": "bad"}.get(str(v.get("verdict")).upper())))
                                             for v in q["visual"]]
     cross += [("§", "Baseline"), ("CMCI v1", "cmci_v1", num(q["cmci_v1"]))]
+    ow, ok = _abstention_outcome(q)
     abst = kv([("Gold says not in the paper", "abstention", yn(q["gold_none"]) if q["gold_none"] is not None else na),
-               ("System declined", None, yn(q["abstained"]))])
+               ("System declined", None, yn(q["abstained"]))]
+              + ([("Outcome", None, pill(ow, ok))] if ow else []))
     return ('<div class="bt-grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">'
             + card("Reference-based", ref_html, eyebrow="with the gold answer")
             + card("Reference-free", free_html, eyebrow="against the paper's evidence")
@@ -953,7 +989,7 @@ def _evidence_on_page(i, q, verdicts):
                 st.html(f'<span class="bt-chip" style="background:{bg};color:{fg}">{esc(c.get("asset_id"))}</span> '
                         f'<span class="bt-sub">{esc(mod)} · {esc(vd if vd != "cited" else "cited, not checked one by one")}</span>'
                         + ('' if c.get("status") in (None, "GROUNDED") else
-                           '<div class="bt-red" style="font-size:13px">not found in the paper</div>'))
+                           f'<div style="margin-top:4px">{pill("not found in the paper", "bad")}</div>'))
                 if c.get("modality") == "image":
                     p = _path(c.get("file_path"), os.path.join(corpus.EXTRACTED_DIR, doc))
                     if p:
@@ -969,7 +1005,7 @@ def _evidence_on_page(i, q, verdicts):
 def _how_answered(q):
     st.html(kv([("Answered by", None, esc(ROUTE_WORD.get(q["route"], q["route"] or "–"))),
                 ("Agent steps", None, esc(" → ".join(q["tools"])) if q["tools"] else "none"),
-                ("Judge", "judge", esc(_judge_word(q))),
+                ("Judge", "judge", pill(_judge_word(q), _judge_kind(q))),
                 ("Cost", None, f'${q["cost"]:.5f}' if q["cost"] is not None else "–"), ("Tokens", None, esc(q["tokens"] or "–"))]))
     sub("How the answer was reasoned", extra="The answering model's own short account of how it found the answer (Stage 3).")
     st.write(q["trajectory"] or "Not recorded.")
@@ -983,7 +1019,8 @@ def _how_answered(q):
             found = "<br>".join(esc(x) for x in r["issues"]) if r["issues"] else ""
             over = "<br>".join(f'Statement {esc(c)}: flag "{esc(f)}" overruled: {esc(why)}' for c, f, why in r.get("overruled") or [])
             what = "<br>".join(x for x in (found and f"<b>Problems:</b> {found}", over) if x) or '<span class="bt-mut">nothing to note</span>'
-            rows_.append([f'Round {r["round"]}', f"<b>{word}</b>", f'{r.get("flagged", 0)}', what])
+            kind = {"PASS": "good", "FAIL": "bad", "AUDIT_ERROR": "bad"}.get(r["status"])
+            rows_.append([f'Round {r["round"]}', pill(word, kind), f'{r.get("flagged", 0)}', what])
         st.html(table([("Round", None, ""), ("Verdict", None, ""), ("Flags", None, "r"), ("The judge's findings and reasons", None, "")],
                       rows_, widths=["80px", "100px", "60px", "auto"], compact=True)
                 + '<div class="bt-sub" style="margin-top:6px">A rejected answer is rewritten by the agent with the judge\'s '
@@ -1000,11 +1037,12 @@ for i, q in enumerate(pq):
     res = _verdict_word(q)
     icon = {"correct": ":material/check_circle:", "wrong": ":material/cancel:", "declined": ":material/block:"}.get(
         res, ":material/radio_button_unchecked:")
-    head = f"Q{i + 1} · {q['question'][:110]}{'…' if len(q['question']) > 110 else ''}  —  {res}"
+    res_md = {"correct": ":green[correct]", "wrong": ":red[wrong]"}.get(res, res)
+    head = f"Q{i + 1} · {q['question'][:110]}{'…' if len(q['question']) > 110 else ''}  —  {res_md}"
     if not q["abstained"]:
         head += f" · faithfulness {num(q['faith'], 0)} · citation F1 {num(q['cit_f1'], 0)}"
     if q["cmci"] and q["cmci"] > 0:
-        head += " · CMCI conflict"
+        head += " · :red[CMCI conflict]"
     with st.expander(head.replace("$", "\\$"), icon=icon, expanded=(q["qid"] == ss.get("res_q"))):
         st.html(f'<div class="bt-card-e"><span class="bt-mono">{esc(q["qid"])}</span></div>'
                 f'<div style="font-weight:600;font-size:15.5px;margin:3px 0 10px 0">{esc(q["question"])}</div>')
