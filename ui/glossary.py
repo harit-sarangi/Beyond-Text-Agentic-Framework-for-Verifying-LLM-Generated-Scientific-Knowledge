@@ -125,10 +125,11 @@ GLOSSARY = {
     "cit_p": {"term": "Citation precision", "group": "Reference-free", "short": "Out of 100 cited pieces, how many support at least one statement of the answer."},
     "cit_r": {"term": "Citation recall", "group": "Reference-free", "short": "Out of 100 statements, how many at least one cited piece supports."},
     "cit_f1": {"term": "Citation F1", "group": "Reference-free", "short": "Citation precision and recall in one number (0–100): do the citations fit the answer?"},
-    "mod_acc": {"term": "Evidence type match", "group": "Reference-free",
-                "short": "Out of 100 answers with citations, how many cite the type of evidence the question asks for.",
-                "long": "Each question says which type it needs: text, table, figure, or one of several (e.g. text or figure). "
-                        "A match = at least one cited piece of that type. Answers without citations are not counted."},
+    "mod_acc": {"term": "Modality match", "group": "Reference-free",
+                "short": "Out of 100 answers with citations, how many cite the type of evidence (modality) the question asks for.",
+                "long": "Each question says which modality it needs: text, table, figure, or one of several (e.g. text or figure). "
+                        "A match = at least one cited piece of that modality. Answers without citations are not counted. "
+                        "Called 'modality accuracy' in the earlier report."},
     "alignment": {"term": "Alignment", "group": "Reference-free · baselines",
                   "short": "How close the answer's wording is to its cited evidence (0–100). A baseline; faithfulness is the real check."},
     "cmci": {"term": "CMCI (cross-modal conflict index)", "group": "Reference-free",

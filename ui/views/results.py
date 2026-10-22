@@ -118,7 +118,11 @@ def table(cols, rows, widths=None, compact=False, min_width=None, groups=None, t
         head += "<tr>" + "".join(
             (f'<th colspan="{n}" class="bt-grp">{esc(g)}{tip(t) if t else ""}</th>' if g else f'<th colspan="{n}" style="border:none"></th>')
             for g, t, n in groups) + "</tr>"
-    head += "<tr>" + "".join(f'<th class="{a or ""}"><span style="white-space:nowrap">{c}{tip(t) if t else ""}</span></th>' for c, t, a in cols) + "</tr>"
+    def _th(c, t):
+        words = str(c).rsplit(" ", 1)
+        last = f'<span style="white-space:nowrap">{words[-1]}{tip(t) if t else ""}</span>'
+        return (words[0] + " " + last) if len(words) == 2 else last
+    head += "<tr>" + "".join(f'<th class="{a or ""}">{_th(c, t)}</th>' for c, t, a in cols) + "</tr>"
     body = ""
     for i, r in enumerate(rows):
         cls = "bt-total" if total_last and i == len(rows) - 1 else ""
@@ -511,13 +515,14 @@ with t_gold:
             c = r["correct"]
             bd = rd.breakdown(data, g)
             has_f1 = any(extra is not None for _, _, _, extra in bd)
-            cols = [("Category", None, ""), ("Correct", None, "")] + ([("Label F1", "label_f1", "r")] if has_f1 else []) + [("n", None, "r")]
+            cols = ([("Category", None, ""), ("Correct", "correct", "")] + ([("Label F1", "label_f1", "r")] if has_f1 else [])
+                    + [("Questions", None, "r")])
             trs = [[esc(SUBJECT.get(k, k)), f'<div style="display:flex;align-items:center;gap:10px"><span style="width:44px;text-align:right">{v:.1f}</span>'
                             f'<div class="bt-bar" style="margin:0;flex:1;max-width:110px"><div style="width:{v:.1f}%;background:{REF}"></div></div></div>']
                    + ([num(extra)] if has_f1 else []) + [f"{n:,}"] for k, v, n, extra in bd]
             kind = {"label": "label accuracy", "judge": "correctness judge"}.get(r["correct_kind"], "")
             right = f'<b style="font-size:18px">{c["mean"]:.1f}</b><div class="bt-sub" style="text-align:right">{rng(c)}</div>'
-            cards += card(esc(rd.label_of(g)) + f'<div class="bt-sub" style="font-weight:400">{BREAKDOWN_BY.get(g, "by question type")}</div>', table(cols, trs, widths=(["44%", "30%", "14%", "12%"] if has_f1 else ["50%", "36%", "14%"]),
+            cards += card(esc(rd.label_of(g)) + f'<div class="bt-sub" style="font-weight:400">{BREAKDOWN_BY.get(g, "by question type")}</div>', table(cols, trs, widths=(["36%", "30%", "17%", "17%"] if has_f1 else ["46%", "36%", "18%"]),
                                                      compact=True), eyebrow=kind, right=right)
         st.html(f'<div class="bt-grid" style="grid-template-columns:repeat(auto-fill,minmax(420px,1fr))">{cards}</div>')
         refm = rd.reference_measures(data)
@@ -526,15 +531,15 @@ with t_gold:
                 st.caption("The main measure is Correct. The others compare wording and meaning with the gold answer; they were "
                            "kept to show why word overlap alone does not judge a free-text answer well.")
                 trs = [[f'<b>{esc(m["label"])}</b><div class="bt-sub">{m["n"]:,} questions with gold</div>',
-                        f'{m["correct"]["mean"]:.1f}', num(m["em"]), num(m["contains"]), num(m["token_f1"]),
+                        f'{m["correct"]["mean"]:.1f}', num(m["em"]), num(m["token_f1"]),
                         num(m["semantic_f1"]), num(m["bertscore"]), num(m["neural"]),
                         " · ".join(num(m[k]) for k in ("label_p", "label_r", "label_f1")) if m["label_f1"] is not None
                         else '<span class="bt-mut">not a label task</span>']
                        for m in refm]
-                st.html(table([("Group", None, ""), ("Correct", "correct", "r"), ("Exact match", "em", "r"), ("Contains gold", "contains", "r"),
+                st.html(table([("Group", None, ""), ("Correct", "correct", "r"), ("Exact match", "em", "r"),
                                ("Token F1", "token_f1", "r"), ("Semantic F1", "semantic_f1", "r"), ("BERTScore", "bertscore", "r"),
                                ("Similarity", "neural", "r"), ("Labels P · R · F1", "label_f1", "r")],
-                              trs, widths=["20%", "9%", "9%", "10%", "9%", "10%", "10%", "9%", "14%"], min_width=1000))
+                              trs, widths=["22%", "10%", "10%", "10%", "11%", "10%", "10%", "17%"], min_width=980))
 
 with t_ev:
     st.html(f'<div class="bt-sec">{SECTIONS["ref_free"]} Declined answers make no statements and are left out.</div>')
@@ -545,7 +550,7 @@ with t_ev:
             (f'<b>{m["faith"]["mean"]:.1f}</b><div class="bt-sub">{rng(m["faith"])}</div>' if m["faith"] else none_),
             num(m["contradiction"], none=none_), num(m["cit_p"], none=none_), num(m["cit_r"], none=none_),
             f'<b>{m["cit_f1"]["mean"]:.1f}</b>' if m["cit_f1"] else none_] for m in em]
-    st.html(table([("Group", None, ""), ("Valid citations", "valid", "r"), ("Evidence type match", "mod_acc", "r"),
+    st.html(table([("Group", None, ""), ("Valid citations", "valid", "r"), ("Modality match", "mod_acc", "r"),
                    ("Alignment (baseline)", "alignment", "r"), ("Faithfulness", "faith", "r"), ("Contradicted", "contradiction", "r"),
                    ("Precision", "cit_p", "r"), ("Recall", "cit_r", "r"), ("F1", "cit_f1", "r")],
                   trs, widths=["19%", "9%", "10%", "10%", "11%", "10%", "10%", "9%", "12%"], min_width=1060,
@@ -669,10 +674,19 @@ with t_decl:
                                column_config={"Question": st.column_config.TextColumn(width="large"),
                                               "System's answer": st.column_config.TextColumn(width="large")})
             csel = [i for i in (cev.selection.rows if cev and hasattr(cev, "selection") else []) if i < len(items)]
-            if csel and ss.get("_res_csel") != (case, csel[0]):
-                ss._res_csel = (case, csel[0])
-                ss.res_paper, ss.res_q = items[csel[0]]["doc"], items[csel[0]]["qid"]
-                st.toast("Opened in Paper detail, below.")
+            if not csel:
+                st.caption("Click a row to read it in full here.")
+            else:
+                it = items[csel[0]]
+                with st.container(border=True):
+                    st.html(f'<div class="bt-card-e"><span class="bt-mono">{esc(it["doc"])}</span> · {esc(case.lower())}</div>'
+                            f'<div style="font-weight:600;font-size:15px;margin:4px 0 10px 0">{esc(it["question"])}</div>')
+                    k1, k2 = st.columns(2, gap="large")
+                    k1.html(f'<div class="bt-card-e">Gold answer</div><div style="line-height:1.6">{esc(it["gold"] or "–")}</div>')
+                    k2.html(f'<div class="bt-card-e">System\'s answer</div><div style="line-height:1.6">{esc(it["answer"])}</div>')
+                    if st.button("Open this question in Paper detail", key=f"res_case_open_{run.run_id}_{case}_{csel[0]}"):
+                        ss.res_paper, ss.res_q = it["doc"], it["qid"]
+                        st.toast("Opened in Paper detail, further down the page.")
 
 with t_sys:
     st.html(f'<div class="bt-sec">{SECTIONS["system"]}</div>')
@@ -785,7 +799,7 @@ def _judge_word(q):
 
 ROUTE_WORD = {"batch": "one prompt for all questions", "agent": "the agent (question asks for it)",
               "escalated": "the agent (first answer was \"not found\")", "retry": "the agent (rewritten after the judge)"}
-EVTYPE_WORD = {"CORRECT": "as asked", "MISMATCH": "other type", "NO_CITATIONS": "no citations"}
+EVTYPE_WORD = {"CORRECT": "match", "MISMATCH": "no match", "NO_CITATIONS": "no citations"}
 VERDICT_STYLE = {"supports": ("#DCF0E6", "#0A5C40"), "not supported": ("#FBE7D4", "#8F4407"),
                  "contradicts": ("#F7DCE0", "#8E1A28"), "cited": ("rgba(128,128,128,.18)", "inherit")}
 VERDICT_LEGEND = ('<div class="bt-sub" style="margin-top:6px">Citation colours: '
@@ -819,8 +833,14 @@ st.html(card(f'<span class="bt-mono" style="font-size:15px">{esc(doc)}</span>',
              eyebrow=f'{rd.label_of(paper["group"])} · {len(pq)} questions'))
 p_split = [(stage, (v or {}).get("cost_usd", 0)) for stage, v in sorted(paper["by_stage"].items()) if isinstance(v, dict)]
 if p_split:
-    with st.expander(f'Cost of this paper by stage · ${paper["nominal"]:.4f} nominal, ${paper["billed"]:.4f} billed',
+    with st.expander(f'Cost of this paper: ${paper["billed"]:.4f} actually paid · ${paper["nominal"]:.4f} at list price',
                      icon=":material/payments:"):
+        cached = paper.get("cached_calls") or 0
+        calls = paper.get("api_calls") or 0
+        st.html(f'<div class="bt-sub" style="margin-bottom:6px"><b>Actually paid: ${paper["billed"]:.4f}</b>'
+                + (f' · {calls - cached} of {calls} model calls paid, {cached} reused stored answers from earlier runs (free)' if calls else "")
+                + '. The run records the paid cost per paper, not per stage, so the split below is at list price (nominal): '
+                  'it shows where the cost arises.</div>')
         tot_p = sum(v for _, v in p_split) or 1
         st.html(table([("Stage", None, ""), ("Nominal cost", "billed", "r"), ("Share", None, "r")],
                       [[esc(k), f"${v:.4f}", f"{100 * v / tot_p:.0f}"] for k, v in sorted(p_split, key=lambda x: -x[1])],
@@ -860,7 +880,7 @@ def _measure_cards(q):
         if q["correct_kind"] == "label":
             ref += [("§", "Labels (ORKG)"), ("Predicted", None, esc(q["labels"] or "–")), ("Precision", "label_p", num(q["label_p"])),
                     ("Recall", "label_r", num(q["label_r"])), ("F1", "label_f1", num(q["label_f1"]))]
-        ref += [("§", "Baselines: wording and meaning"), ("Exact match", "em", yn(q["em"])), ("Contains gold", "contains", yn(q["contains"])),
+        ref += [("§", "Baselines: wording and meaning"), ("Exact match", "em", yn(q["em"])),
                 ("Token F1", "token_f1", num(q["token_f1"])), ("Semantic F1", "semantic_f1", num(q["semantic_f1"])),
                 ("BERTScore", "bertscore", num(q["bertscore"])), ("Similarity", "neural", num(q["neural"]))]
         ref_html = kv(ref) + (f'<div class="bt-sub" style="margin-top:8px"><b>Correctness judge\'s reason</b> '
@@ -885,7 +905,7 @@ def _measure_cards(q):
     cmci_word = {"SINGLE_MODALITY": "one kind of evidence cited", "NO_DATA": "no citations", "CONSISTENT": "compared: no conflict",
                  "NOT_COMPARABLE": "nothing comparable", "CONFLICT_DETECTED": "conflict"}
     adj = [((d.get("adjudication") or {}).get("verdict") or d.get("status") or "").replace("_", " ").lower() for d in q["cmci_details"]]
-    cross = [("§", "Evidence type match"),
+    cross = [("§", "Modality match"),
              ("Question asks for", None, esc((q["expected_mod"] or "–").replace("-", " or ").replace("image", "figure"))),
              ("Answer cites", None, esc(", ".join(q["cited_mods"]).replace("image", "figure") or "nothing")),
              ("Result", "mod_acc", "<b>" + EVTYPE_WORD.get(q["mod_status"], "–") + "</b>"),
@@ -901,7 +921,7 @@ def _measure_cards(q):
     return ('<div class="bt-grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">'
             + card("Reference-based", ref_html, eyebrow="with the gold answer")
             + card("Reference-free", free_html, eyebrow="against the paper's evidence")
-            + card("Evidence types and CMCI", kv(cross), eyebrow="reference-free · modality and cross-modal")
+            + card("Modality and CMCI", kv(cross), eyebrow="reference-free · modality and cross-modal")
             + card("Abstention", abst, eyebrow="\"not in the paper\"") + "</div>")
 
 
@@ -951,17 +971,21 @@ def _how_answered(q):
                 ("Agent steps", None, esc(" → ".join(q["tools"])) if q["tools"] else "none"),
                 ("Judge", "judge", esc(_judge_word(q))),
                 ("Cost", None, f'${q["cost"]:.5f}' if q["cost"] is not None else "–"), ("Tokens", None, esc(q["tokens"] or "–"))]))
-    sub("How the answer was reasoned")
+    sub("How the answer was reasoned", extra="The answering model's own short account of how it found the answer (Stage 3).")
     st.write(q["trajectory"] or "Not recorded.")
-    sub("The judge, round by round")
+    sub("The judge, round by round", extra="Stage 4: the judge checks the answer against the paper before it is final. Automatic checks "
+        "flag statements first; the judge then decides, rejecting the answer (it is rewritten) or accepting it, and gives a reason "
+        "when it overrules a flag.")
     if q["rounds"]:
         rows_ = []
         for r in q["rounds"]:
             word = {"PASS": "accepted", "FAIL": "rejected", "AUDIT_ERROR": "judge error"}.get(r["status"], r["status"] or "–")
-            what = "<br>".join(esc(x) for x in r["issues"]) if r["issues"] else '<span class="bt-mut">no issues</span>'
-            rows_.append([f'Round {r["round"]}', f"<b>{word}</b>", what])
-        st.html(table([("Round", None, ""), ("Verdict", None, ""), ("What the judge found", None, "")], rows_,
-                      widths=["90px", "110px", "auto"], compact=True)
+            found = "<br>".join(esc(x) for x in r["issues"]) if r["issues"] else ""
+            over = "<br>".join(f'Statement {esc(c)}: flag "{esc(f)}" overruled: {esc(why)}' for c, f, why in r.get("overruled") or [])
+            what = "<br>".join(x for x in (found and f"<b>Problems:</b> {found}", over) if x) or '<span class="bt-mut">nothing to note</span>'
+            rows_.append([f'Round {r["round"]}', f"<b>{word}</b>", f'{r.get("flagged", 0)}', what])
+        st.html(table([("Round", None, ""), ("Verdict", None, ""), ("Flags", None, "r"), ("The judge's findings and reasons", None, "")],
+                      rows_, widths=["80px", "100px", "60px", "auto"], compact=True)
                 + '<div class="bt-sub" style="margin-top:6px">A rejected answer is rewritten by the agent with the judge\'s '
                   "findings and judged again, up to the run's number of attempts (1 to 4). Accepted answers are kept, and "
                   "are judged again in later rounds together with the rewritten ones.</div>")

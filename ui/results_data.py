@@ -166,6 +166,7 @@ def load(folder: str, dataset_map: dict = None, runner_state=None) -> dict:
             "conflicts": sum(1 for r in qrows if r["cmci"] and r["cmci"] > 0),
             "billed": cs.get("billed_cost_usd") or 0.0, "nominal": cs.get("total_cost_usd") or 0.0,
             "tokens": cs.get("total_tokens") or 0, "seconds": seconds.get(doc),
+            "api_calls": cs.get("total_api_calls") or 0, "cached_calls": cs.get("cached_api_calls") or 0,
             "by_stage": cs.get("by_stage") or {}, "by_model": cs.get("by_model") or {},
             "models_used": s.get("models_used") or {},
         })
@@ -179,8 +180,14 @@ def judge_rounds(summary: dict) -> dict:
     for h in ((summary or {}).get("run_info") or {}).get("audit_history") or []:
         for p in (h.get("audit") or {}).get("per_query_audit") or []:
             issues = p.get("issues") or []
-            out[p.get("query_id")].append({"round": h.get("attempt"), "status": p.get("status"),
-                                           "issues": [str(i) for i in issues] if isinstance(issues, list) else [str(issues)]})
+            dismissed = [d for d in (p.get("dismissed_flags") or []) if isinstance(d, dict)]
+            flagged = sum(len(t.get("flags") or []) for t in (p.get("tool_report") or []) if isinstance(t, dict))
+            out[p.get("query_id")].append({
+                "round": h.get("attempt"), "status": p.get("status"),
+                "issues": [str(i) for i in issues] if isinstance(issues, list) else [str(issues)],
+                # flags the automatic checks raised, and the judge's reasons for overruling a flag
+                "flagged": flagged,
+                "overruled": [(d.get("claim"), str(d.get("flag", "")).replace("_", " "), str(d.get("reason", ""))) for d in dismissed]})
     return dict(out)
 
 
