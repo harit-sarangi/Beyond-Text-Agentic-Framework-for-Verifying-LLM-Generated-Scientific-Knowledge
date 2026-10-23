@@ -37,3 +37,12 @@ def test_vision_role_is_used_when_figures_need_describing():
     used, _ = corpus.role_used("vision_model", False, "agentic", True, True)
     unused, why = corpus.role_used("vision_model", False, "agentic", True, False)
     assert used and not unused and "already has a description" in why
+
+
+def test_model_price_list_is_read_once_not_per_paper(monkeypatch):
+    calls = []
+    monkeypatch.setattr(corpus, "_CATALOG_MEMO", {"at": 0.0, "data": None})
+    monkeypatch.setattr(corpus, "_model_catalog_from_disk_or_web", lambda: calls.append(1) or {"m/x": {"prompt": 1e-6, "completion": 2e-6}})
+    for _ in range(50):
+        corpus.price_ratio("m/x", "m/x")
+    assert len(calls) == 1          # 456 papers asked 12 times each used to read the file 5,472 times per click

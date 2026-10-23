@@ -134,7 +134,8 @@ def test_label_accuracy_fills_the_correct_column(tmp_path):
     assert rows[0]["Correct"] == 0.5
 
 
-def test_result_files_are_read_again_only_when_changed(tmp_path):
+def test_result_files_are_read_again_only_when_changed(tmp_path, monkeypatch):
+    monkeypatch.setattr(runs, "FULL_CHECK_SECONDS", 0)      # the periodic full check, done at once here
     folder = _make_run(tmp_path)
     path = folder / "eval_p1" / "eval_summary.json"
     first = runs.load_run(str(folder)).summaries["p1"]
@@ -144,3 +145,21 @@ def test_result_files_are_read_again_only_when_changed(tmp_path):
     path.write_text(json.dumps(data), encoding="utf-8")
     os.utime(path, (time.time() + 5, time.time() + 5))
     assert runs.load_run(str(folder)).summaries["p1"]["run_info"]["attempts"] == 2
+
+
+def test_a_refresh_reads_only_new_papers_and_waits_for_unfinished_ones(tmp_path):
+    folder = _make_run(tmp_path)
+    first = runs.load_run(str(folder))
+    assert set(first.summaries) == {"p1"}
+    (folder / "eval_p3").mkdir()                                       # paper in progress: folder, no result yet
+    os.utime(folder, (time.time() + 5, time.time() + 5))
+    assert set(runs.load_run(str(folder)).summaries) == {"p1"}
+    (folder / "eval_p3" / "eval_summary.json").write_text(json.dumps({"doc_id": "p3", "run_info": {}}), encoding="utf-8")
+    assert set(runs.load_run(str(folder)).summaries) == {"p1", "p3"}  # picked up once it is written
+    assert runs.load_run(str(folder)).summaries["p1"] is first.summaries["p1"]   # known papers not read again
+
+
+def test_run_picker_reads_no_result_files(tmp_path):
+    folder = _make_run(tmp_path)
+    light = runs.load_run(str(folder), with_results=False)
+    assert light.summaries == {} and light.run_id == "final_test" and light.status in ("running", "interrupted")

@@ -42,6 +42,37 @@ def _load_cached(path):
     return data
 
 
+FULL_CHECK_SECONDS = 120     # every file of a run is checked again at most this often (catches a redone paper)
+_RUN_CACHE = {}              # folder -> {"stamp", "names", "summaries", "pending", "checked"}
+
+
+def _summaries(folder) -> dict:
+    """doc id -> eval_summary of a run, read incrementally. A refresh costs two date checks (the folder, whose
+    date changes when a new paper folder appears, and the run record) plus the papers not finished at the last
+    look; every result file is checked again only every FULL_CHECK_SECONDS. Reading all 581 result files of a
+    run on every refresh took ~7 s when the app reads D: from WSL."""
+    try:
+        stamp = (os.path.getmtime(folder),
+                 max((os.path.getmtime(f) for f in glob.glob(os.path.join(folder, "run_config*.json"))), default=0))
+    except OSError:
+        return {}
+    c = _RUN_CACHE.get(folder)
+    now = time.time()
+    if c is None or now - c["checked"] > FULL_CHECK_SECONDS:
+        c = {"stamp": None, "names": set(), "summaries": {}, "pending": set(), "checked": now}
+        _RUN_CACHE[folder] = c
+    if stamp != c["stamp"]:
+        names = {n for n in os.listdir(folder) if n.startswith("eval_")}
+        c["pending"] |= names - c["names"]
+        c["names"], c["stamp"] = names, stamp
+    for name in list(c["pending"]):
+        s = _load_cached(os.path.join(folder, name, "eval_summary.json"))
+        if s:
+            c["summaries"][s.get("doc_id") or name[5:]] = s
+            c["pending"].discard(name)
+    return c["summaries"]
+
+
 def _ts(text):
     try:
         return datetime.strptime(text, "%Y-%m-%d %H:%M:%S").timestamp()
@@ -89,14 +120,12 @@ def _merged_config(folder):
     return merged
 
 
-def load_run(folder, runner_state=None) -> Run:
+def load_run(folder, runner_state=None, with_results=True) -> Run:
+    """A run from its folder. with_results=False reads only the run record (enough for status, name and start
+    time, e.g. for the run picker) and none of the papers' result files."""
     cfg = _merged_config(folder)
     run_id = os.path.basename(folder).replace("Stage_2_Report_", "")
-    summaries = {}
-    for f in glob.glob(os.path.join(folder, "eval_*", "eval_summary.json")):
-        s = _load_cached(f)
-        if s:
-            summaries[s.get("doc_id") or os.path.basename(os.path.dirname(f))[5:]] = s
+    summaries = _summaries(folder) if with_results else {}
     # latest activity: the run record (rewritten after every paper) and the folder itself (a new paper folder);
     # listing every file of a 581-paper run on each refresh was slow
     stamps = [folder] + glob.glob(os.path.join(folder, "run_config*.json"))
@@ -141,9 +170,12 @@ def load_run(folder, runner_state=None) -> Run:
     return run
 
 
-def recent_runs(limit=15, runner_state=None):
-    folders = sorted(glob.glob(os.path.join(REPORTS, "Stage_2_Report_*")), key=os.path.getmtime, reverse=True)
-    return [load_run(f, runner_state) for f in folders[:limit]]
+def recent_runs(limit=15, runner_state=None, with_results=False):
+    """The latest runs, newest first. Without results by default: the picker needs only name, status and start
+    time (reading every result file of 15 runs on each page load took tens of seconds from WSL)."""
+    folders = sorted((f for f in glob.glob(os.path.join(REPORTS, "Stage_2_Report_*")) if os.path.isdir(f)),
+                     key=os.path.getmtime, reverse=True)
+    return [load_run(f, runner_state, with_results) for f in folders[:limit]]
 
 
 # ------------------------------------------------------------------------------------------------

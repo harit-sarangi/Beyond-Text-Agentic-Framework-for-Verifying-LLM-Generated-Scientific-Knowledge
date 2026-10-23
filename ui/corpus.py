@@ -230,7 +230,8 @@ STAGE_COST["vectara_noq"] = STAGE_COST["own"] = STAGE_COST["vectara"]
 CORRECTNESS_PER_GOLD_Q = 0.00147
 FIGURES_PER_NEW_PAPER = 0.008
 USD_PER_FIGURE = 0.0003      # one figure description with the default model (measured Oct 20-21)
-_FIG_CACHE = {}              # manifest path -> (mtime, figures without a usable description)
+_FIG_CACHE = {}              # manifest path -> (mtime, figures without a usable description, checked at)
+FIG_RECHECK_SECONDS = 60     # New run asks for every selected paper on every click: check the file at most this often
 
 
 def _described(pv) -> bool:
@@ -245,16 +246,20 @@ def figures_to_describe(doc) -> int:
     if not doc.extracted:
         return 0
     mp = os.path.join(EXTRACTED_DIR, doc.doc_id, "extracted_manifest.json")
+    hit = _FIG_CACHE.get(mp)
+    now = time.time()
+    if hit and now - hit[2] < FIG_RECHECK_SECONDS:      # checked a moment ago: no file access at all
+        return hit[1]
     try:
         mtime = os.path.getmtime(mp)
     except OSError:
         return 0
-    hit = _FIG_CACHE.get(mp)
     if hit and hit[0] == mtime:
+        _FIG_CACHE[mp] = (mtime, hit[1], now)
         return hit[1]
     images = (_load_json(mp, {}).get("modalities") or {}).get("images", [])
     n = sum(1 for im in images if not _described(im.get("parsed_vision")))
-    _FIG_CACHE[mp] = (mtime, n)
+    _FIG_CACHE[mp] = (mtime, n, now)
     return n
 SECONDS_PER_Q = {"orkg": 4.6, "docbench": 9.1, "vectara": 6.0, "vectara_noq": 6.0, "own": 6.0}
 FIRST_READING_SECONDS = 60.0
@@ -367,9 +372,24 @@ def budget() -> dict:
 _MODELS_CACHE = os.path.join(CACHE_DIR, "openrouter_models.json")
 
 
+_CATALOG_MEMO = {"at": 0.0, "data": None}
+CATALOG_MEMO_SECONDS = 600
+
+
 def model_catalog() -> dict:
     """{model_id: {"name", "image": bool, "prompt", "completion", "context"}} from OpenRouter's public
-    model list (no key needed), cached for 7 days. {} if offline."""
+    model list (no key needed), cached for 7 days on disk and for 10 minutes in memory: the cost estimate asks
+    for it 12 times per selected paper, so 456 papers read the file 5,472 times per click (33 s from WSL)."""
+    now = time.time()
+    if _CATALOG_MEMO["data"] and now - _CATALOG_MEMO["at"] < CATALOG_MEMO_SECONDS:
+        return _CATALOG_MEMO["data"]
+    data = _model_catalog_from_disk_or_web()
+    if data:
+        _CATALOG_MEMO.update(at=now, data=data)
+    return data
+
+
+def _model_catalog_from_disk_or_web() -> dict:
     try:
         if os.path.exists(_MODELS_CACHE) and time.time() - os.path.getmtime(_MODELS_CACHE) < 7 * 86400:
             return _load_json(_MODELS_CACHE, {})

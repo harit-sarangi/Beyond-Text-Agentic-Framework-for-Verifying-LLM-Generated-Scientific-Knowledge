@@ -36,8 +36,9 @@ for key in [k for k in list(ss.keys()) if isinstance(k, str) and k.startswith("n
     ss[key] = ss[key]
 
 
-@st.cache_data(ttl=120, show_spinner=False)
+@st.cache_data(ttl=600, show_spinner=False)
 def _docs():
+    """All papers; cleared at once after an upload (one scan takes ~5 s when the app reads D: from WSL)."""
     return corpus.scan_documents()
 
 

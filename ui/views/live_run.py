@@ -24,18 +24,24 @@ STATUS = {   # status -> (label, badge kind, plain explanation)
 }
 
 
-@st.cache_data(ttl=300, show_spinner=False)
+@st.cache_data(ttl=600, show_spinner=False)
+def _docs():
+    """All papers (one scan of 1,414 paper folders takes ~5 s when the app reads D: from WSL)."""
+    return corpus.scan_documents()
+
+
+@st.cache_data(ttl=600, show_spinner=False)
 def _datasets():
-    return {d.doc_id: corpus.DATASETS[d.dataset] for d in corpus.scan_documents().values()}
+    return {d.doc_id: corpus.DATASETS[d.dataset] for d in _docs().values()}
 
 
-@st.cache_data(ttl=300, show_spinner=False)
+@st.cache_data(ttl=600, show_spinner=False)
 def _doc_plan():
     """{doc_id: (dataset, questions, planned s/question)} with the standard questions: the paper's own questions,
     or the general questions for papers without any (as the runner asks them)."""
     n_general = len(corpus.full_query_bank().get("_universal_queries") or []) or 8
     return {d.doc_id: (d.dataset, d.n_benchmark or n_general, corpus.SECONDS_PER_Q[d.dataset])
-            for d in corpus.scan_documents().values()}
+            for d in _docs().values()}
 
 
 def _standard_questions(cfg: dict) -> bool:
@@ -88,7 +94,7 @@ c2.page_link("views/new_run.py", label="Start a new run", icon=":material/play_c
 def _copy_to_new_run(cfg: dict, run_id: str):
     """Fills New run with a run's papers, questions, settings and models (then opens it at step 4)."""
     from src.pipeline_core import MODEL_ROLES
-    docs = corpus.scan_documents()
+    docs = _docs()
     ss.nr_selected = [d for d in cfg.get("doc_ids", []) if d in docs]
     for key, rk, default in (("nr_reasoner", "reasoner_mode", "routed"), ("nr_audit", "audit_mode", "agentic"),
                              ("nr_retries", "max_retries", 2), ("nr_see", "see_evidence", True),
@@ -150,7 +156,7 @@ def run_actions(run, tot):
                            "processed with the recorded settings. If the settings or the code changed, the command "
                            "refuses and says why.")
         else:
-            path_of = lambda d, _docs=corpus.scan_documents(): _docs[d].path if d in _docs else None
+            path_of = lambda d, _all=_docs(): _all[d].path if d in _all else None
             config, problems, n = run_resume.ui_continue_config(run.folder, path_of)
             label = (f"Retry {tot['failed']} failed paper{'s' if tot['failed'] != 1 else ''}" if retry
                      else f"Continue this run ({n} paper{'s' if n != 1 else ''} left)")
