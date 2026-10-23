@@ -506,6 +506,20 @@ def full_query_bank() -> dict:
     return bank
 
 
+def save_selection(doc_ids: list) -> str:
+    """Saves a paper selection for the CLI, one ID per line, and returns the path; the command reads it with
+    --doc-ids $(cat <path>). Named by a hash of the content, like the question plans, so the same selection
+    always gives the same file. Kept in data/question_plans, which the main folder shares."""
+    import hashlib
+    text = "\n".join(doc_ids) + "\n"
+    path = f"data/question_plans/selection_{hashlib.sha1(text.encode('utf-8')).hexdigest()[:10]}.txt"
+    if not os.path.exists(path):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8", newline="\n") as f:      # Linux line ends: read by the WSL shell
+            f.write(text)
+    return path
+
+
 def save_question_plan(mode: str, all_papers: list, paper_questions: dict, only_these: list):
     """Saves your own questions for the CLI (--question-plan) and returns the path; None if there are none.
     The file name is a hash of the content, so the same questions always give the same file."""

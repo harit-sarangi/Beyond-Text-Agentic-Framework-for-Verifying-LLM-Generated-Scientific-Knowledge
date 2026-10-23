@@ -46,3 +46,11 @@ def test_model_price_list_is_read_once_not_per_paper(monkeypatch):
     for _ in range(50):
         corpus.price_ratio("m/x", "m/x")
     assert len(calls) == 1          # 456 papers asked 12 times each used to read the file 5,472 times per click
+
+
+def test_a_long_selection_is_saved_whole_for_the_terminal_command(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    ids = [f"orkg_R{i}" for i in range(456)]
+    path = corpus.save_selection(ids)
+    assert open(path, encoding="utf-8").read().split() == ids          # all 456, not the first 60
+    assert corpus.save_selection(ids) == path                          # same selection, same file

@@ -57,6 +57,10 @@ def _bank():
     return corpus.full_query_bank()
 
 
+INLINE_IDS = 60          # longer selections go into a file the command reads (a terminal line stays short)
+MD_DOLLAR = "\\$"        # a dollar sign in Markdown text (two of them would start maths formatting)
+
+
 def _add(ids):
     known = set(ss.nr_selected)
     ss.nr_selected += [i for i in ids if i not in known]
@@ -627,7 +631,8 @@ def step_start():
         if step_no != 4:
             c2.button(f"Go to step {step_no}", key=f"nr_go_fix_{step_no}", on_click=_go, args=(step_no,), width="stretch")
     if not blockers and bud.get("left") is not None and tot_hi > bud["left"]:
-        st.warning(f"The estimate (up to ${tot_hi:.2f}) may exceed the budget left this week (${bud['left']:.2f}). "
+        st.warning(f"The estimate (up to {MD_DOLLAR}{tot_hi:.2f}) may exceed the budget left this week "   # not maths
+                   f"({MD_DOLLAR}{bud['left']:.2f}). "
                    "If the budget runs out, the run stops; finished papers are kept.")
 
     kit.models_status_caption()
@@ -648,9 +653,12 @@ def step_start():
                                               [k for k in ss.nr_paper_only if ss.nr_paper_questions.get(k)])
         if plan_path:
             flags.append(f"--question-plan {plan_path}")
-        ids = " ".join(d.doc_id for d in sel[:60])
+        sel_path = corpus.save_selection([d.doc_id for d in sel]) if len(sel) > INLINE_IDS else None
+        ids = f"$(cat {sel_path})" if sel_path else " ".join(d.doc_id for d in sel)
         st.code("python evaluate_multi_papers.py " + " ".join(flags) + (f" --doc-ids {ids}" if ids else ""), language="bash")
-        st.caption("The same run from the command line." + (" Only the first 60 paper IDs are listed." if len(sel) > 60 else "")
+        st.caption("The same run from the command line (WSL / Linux shell)."
+                   + (f" All {len(sel)} selected paper IDs are saved in {sel_path}, one per line; the shell reads them "
+                      "into --doc-ids, so the command runs exactly this selection." if sel_path else "")
                    + (f" Your own questions are saved in {plan_path} and asked exactly as in the UI." if plan_path else ""))
     if start:
         cfg = {
