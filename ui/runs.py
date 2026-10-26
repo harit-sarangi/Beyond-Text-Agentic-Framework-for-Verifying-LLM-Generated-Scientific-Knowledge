@@ -267,7 +267,13 @@ def totals(run: Run, rows: list, plan: dict = None) -> dict:
     eta = _eta_by_dataset(rows, plan) if plan else None
     if eta is None and per_paper:
         eta = per_paper * remaining
+    # a run continued after a pause (e.g. the weekly budget reset) has several sessions: 'elapsed' counts the pause,
+    # 'working' adds up the papers' own processing times, 'session' is the time since the latest session started
+    sessions = (run.config or {}).get("sessions") or []
+    session_start = _ts(sessions[-1].get("started")) if sessions else None
     return {"done": n_done, "failed": n_failed, "remaining": max(remaining, 0), "elapsed": elapsed,
+            "working": sum(secs) if secs else None, "sessions": len(sessions),
+            "session": (end - session_start) if session_start and end else None,
             "eta": eta if run.status in ("running", "paused") else None,
             "billed": sum(r.get("Billed") or 0 for r in rows), "nominal": sum(r.get("Nominal") or 0 for r in rows)}
 

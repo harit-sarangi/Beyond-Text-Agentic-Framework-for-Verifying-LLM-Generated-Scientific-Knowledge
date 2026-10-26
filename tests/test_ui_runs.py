@@ -36,6 +36,17 @@ def test_running_command_line_run(tmp_path):
     assert any("failed and was skipped" in m for _, _, m in runs.events(run, rows))
 
 
+def test_working_time_ignores_pauses_between_sessions(tmp_path):
+    # first start days ago, continued now (weekly budget reset): working time = the papers' own times
+    now = time.strftime("%Y-%m-%d %H:%M:%S")
+    run = runs.load_run(str(_make_run(tmp_path, start_time="2026-10-01 10:00:00",
+                                      sessions=[{"started": "2026-10-01 10:00:00"}, {"started": now}])))
+    tot = runs.totals(run, runs.paper_rows(run, {}))
+    assert tot["elapsed"] > 24 * 3600                      # since the first start, pause included
+    assert tot["working"] == sum(r["Time (s)"] for r in runs.paper_rows(run, {}) if r.get("Time (s)"))
+    assert tot["working"] < 3600 and tot["sessions"] == 2 and tot["session"] < 600
+
+
 def test_quiet_run_is_interrupted(tmp_path):
     folder = _make_run(tmp_path)
     old = time.time() - 20 * 60
@@ -135,15 +146,16 @@ def test_label_accuracy_fills_the_correct_column(tmp_path):
 
 
 def test_result_files_are_read_again_only_when_changed(tmp_path, monkeypatch):
-    monkeypatch.setattr(runs, "FULL_CHECK_SECONDS", 0)      # the periodic full check, done at once here
     folder = _make_run(tmp_path)
     path = folder / "eval_p1" / "eval_summary.json"
+    monkeypatch.setattr(runs, "FULL_CHECK_SECONDS", 3600)   # no periodic full check between these two reads
     first = runs.load_run(str(folder)).summaries["p1"]
     assert runs.load_run(str(folder)).summaries["p1"] is first          # unchanged file: served from memory
     data = json.loads(path.read_text(encoding="utf-8"))
     data["run_info"]["attempts"] = 2
     path.write_text(json.dumps(data), encoding="utf-8")
     os.utime(path, (time.time() + 5, time.time() + 5))
+    monkeypatch.setattr(runs, "FULL_CHECK_SECONDS", -1)     # the periodic full check, due at once here
     assert runs.load_run(str(folder)).summaries["p1"]["run_info"]["attempts"] == 2
 
 

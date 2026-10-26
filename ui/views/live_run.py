@@ -226,7 +226,12 @@ def live_view():
         m1, m2, m3, m4, m5 = st.columns(5)
         m1.metric("Done", tot["done"])
         m2.metric("Failed", tot["failed"], help="Papers that failed are skipped; the run continues with the next one.")
-        m3.metric("Elapsed", _fmt_secs(tot["elapsed"]))
+        m3.metric("Working time", _fmt_secs(tot["working"] or tot["elapsed"]),
+                  help="Time spent processing papers, added up over all sessions of this run; pauses between "
+                       "sessions (for example waiting for the weekly budget reset) are not counted. "
+                       f"Since the first start: {_fmt_secs(tot['elapsed'])}"
+                       + (f"; this session ({tot['sessions']} so far): {_fmt_secs(tot['session'])}."
+                          if tot["sessions"] > 1 else "."))
         m4.metric("Time left", _fmt_secs(tot["eta"]) if run.status in ("running", "paused") else "–",
                   help="For each dataset: its time per question in this run (once 3 of its papers are done) × "
                        "its questions still to ask. Datasets not reached yet use the planned time, adjusted to how "
