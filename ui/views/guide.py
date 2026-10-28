@@ -17,6 +17,9 @@ esc = lambda x: html.escape(str(x))
 kit.header("Guide", "What this tool is, how it works, and every term its pages use.", eyebrow="Read me")
 
 st.html("""<style>
+.gd-brand { display: flex; align-items: center; gap: 22px; margin: 10px 0 18px 0; flex-wrap: wrap; }
+.gd-name { font-family: 'Source Serif 4', serif; font-weight: 600; font-size: clamp(2.4rem, 4.6vw, 3.4rem);
+  letter-spacing: -0.02em; line-height: 1; }
 .gd-p { font-size: 15px; line-height: 1.7; max-width: 860px; }
 .gd-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 6px 0 4px 0; }
 .gd-steps > div { border: 1px solid color-mix(in srgb, currentColor 13%, transparent); border-radius: 12px; padding: 12px 14px; }
@@ -48,7 +51,8 @@ t_about, t_terms = st.tabs(["About", f"Glossary · {len(GLOSSARY)} terms"])
 # ---------------------------------------------------------------------------------------------- about
 with t_about:
     with kit.card("gd_what"):
-        kit.card_head("What it is", "Beyond Text")
+        st.html('<p class="bt-kick">What it is</p><div class="gd-brand">' + kit.logo_html("clamp(52px, 6vw, 76px)")
+                + '<span class="gd-name">Beyond Text</span></div>')
         st.html('<div class="gd-p">A tool that answers questions about scientific papers and checks the answers. Every '
                 'sentence of an answer cites the piece of the paper it rests on: a text block, a table or a figure, each '
                 'with its own ID. A second model checks every claim against what it cites before the answer is final, '

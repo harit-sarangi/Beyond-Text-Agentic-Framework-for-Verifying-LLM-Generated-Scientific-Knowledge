@@ -66,22 +66,47 @@ button:active:not(:disabled) { transform: translateY(0) scale(.98); }
 [class*="st-key-card_"] { transition: border-color .2s ease, background-color .2s ease; }
 [class*="st-key-card_"]:hover { border-color: color-mix(in srgb, currentColor 22%, transparent); }
 details[open] > div { animation: btIn .28s ease-out both; }
+/* a tab's content fades in when the tab is opened (its panel is shown again, so the animation runs again) */
+[data-baseweb="tab-panel"] > div { animation: btFade .35s ease-out both; }
+@keyframes btFade { from { opacity: 0; } to { opacity: 1; } }
+/* images (page crops, figures) and the large figures of st.metric */
+[data-testid="stImage"] img { animation: btFade .6s ease-out both; }
+[data-testid="stMetricValue"] { animation: btIn .5s cubic-bezier(.2,.7,.2,1) both; }
+/* bars fill from the left (Results' measure, cost and progress bars, Questions' type bars) */
+.bt-bar > div, .bt-hbar .t > div, .ql-bar > div, [data-testid="stProgress"] [role="progressbar"] > div > div {
+  transform-origin: left center; animation: btGrow .9s cubic-bezier(.2,.7,.2,1) both; }
+@keyframes btGrow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+/* while scrolling: cards and list items rise in as they come into view (browsers without scroll-driven
+   animations simply show them) */
+@supports (animation-timeline: view()) {
+  [class*="st-key-card_"], .bt-card, .ql-card, .gd-term, .cp-tbl tr, .ev-text, .gd-steps > div {
+    animation: btReveal linear both; animation-timeline: view(); animation-range: entry 0% entry 35%; }
+}
+@keyframes btReveal { from { opacity: .15; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 """
 
 
 def _menu_logo_css():
-    """The top-menu logo: the image (st.logo, app.py) holds the line and the dots; its letters are painted in the
-    menu's text colour through a mask, so they are ink in light mode and off-white in dark mode."""
+    """The logo, with its letters painted in the page's text colour through a mask (ink in light mode, off-white in
+    dark mode) and the dots drawn on top: for the top menu (st.logo, app.py: the image holds the dots) and for any
+    page (logo_html)."""
     try:
         u = lambda f: "data:image/svg+xml;base64," + base64.b64encode(open(os.path.join(BRAND, f), "rb").read()).decode()
         letters, rest = u("menu_letters.svg"), u("logo.svg")
     except OSError:
         return ""
     m = f'url("{letters}") 0 0 / 100% 100% no-repeat, url("{rest}") 0 0 / 100% 100% no-repeat'
-    return ('<style>img[data-testid="stHeaderLogo"] { background: currentColor; '
-            f'-webkit-mask: {m}; mask: {m}; -webkit-mask-composite: source-over; mask-composite: add; }}</style>')
+    mask = f'-webkit-mask: {m}; mask: {m}; -webkit-mask-composite: source-over; mask-composite: add;'
+    return (f'<style>img[data-testid="stHeaderLogo"] {{ background: currentColor; {mask} }}\n'
+            f'.bt-logo {{ display: inline-block; aspect-ratio: 1693 / 704; vertical-align: middle; '
+            f'background: url("{rest}") 0 0 / 100% 100% no-repeat, currentColor; {mask} }}</style>')
+
+
+def logo_html(height: str = "64px") -> str:
+    """The logo for a page, as tall as given; follows light and dark mode."""
+    return f'<span class="bt-logo" role="img" aria-label="Beyond Text logo" style="height:{height}"></span>'
 
 
 def style():
