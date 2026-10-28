@@ -1,7 +1,12 @@
 """Shared building blocks for the redesigned pages: page header, numbered steps, the run banner,
 verdict badges and the few style rules the theme in .streamlit/config.toml cannot express.
 Colours come from the theme (light and dark), so nothing here hard-codes a colour."""
+import base64
+import os
+
 import streamlit as st
+
+BRAND = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "brand")
 
 _CSS = """
 <style>
@@ -47,8 +52,21 @@ button, [data-baseweb="select"] > div, [data-baseweb="input"], details, [data-te
 """
 
 
+def _menu_logo_css():
+    """The top-menu logo: the image (st.logo, app.py) holds the line and the dots; its letters are painted in the
+    menu's text colour through a mask, so they are ink in light mode and off-white in dark mode."""
+    try:
+        u = lambda f: "data:image/svg+xml;base64," + base64.b64encode(open(os.path.join(BRAND, f), "rb").read()).decode()
+        letters, rest = u("menu_letters.svg"), u("logo.svg")
+    except OSError:
+        return ""
+    m = f'url("{letters}") 0 0 / 100% 100% no-repeat, url("{rest}") 0 0 / 100% 100% no-repeat'
+    return ('<style>img[data-testid="stHeaderLogo"] { background: currentColor; '
+            f'-webkit-mask: {m}; mask: {m}; -webkit-mask-composite: source-over; mask-composite: add; }}</style>')
+
+
 def style():
-    st.html(_CSS)
+    st.html(_CSS + _menu_logo_css())
 
 
 def header(title: str, intro: str = "", eyebrow: str = ""):

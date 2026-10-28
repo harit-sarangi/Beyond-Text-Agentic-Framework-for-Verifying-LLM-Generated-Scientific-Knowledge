@@ -77,7 +77,7 @@ st.html("""<style>
   background-image: radial-gradient(rgba(255,255,255,.07) 1px, transparent 1px); background-size: 22px 22px;
   border-bottom: 1px solid #2A2D33; }
 .st-key-hm_hero p, .st-key-hm_hero span, .st-key-hm_hero div { color: inherit; }
-.hm-mark { height: 30px; vertical-align: middle; margin: -4px 14px 0 0; }
+.hm-mark { height: .8em; vertical-align: baseline; margin: 0 .3em 0 0; }
 .hm-eyebrow { font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: .14em; text-transform: uppercase;
   color: #9AD9D2 !important; }
 .hm-title { font-family: 'Source Serif 4', serif; font-weight: 600; font-size: clamp(3rem, 6.4vw, 5.2rem); line-height: 1.02;
@@ -215,16 +215,16 @@ DRAWING = """
     <text x="243" y="311" fill="#F7C7B2" font-family="IBM Plex Sans, sans-serif" font-size="11.5" font-weight="600">× does not</text></g>
 </svg>"""
 
-# the logo mark, small, in front of the label above the title (one file: replaced when the final logo is drawn)
-_mark = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "static", "brand", "mark_on_dark.svg")
+# the logo beside the title, as tall as its capitals with clear space, so logo and name read as one signature
+_mark = os.path.join(kit.BRAND, "mark_on_dark.svg")
 MARK = ('<img class="hm-mark" alt="" src="data:image/svg+xml;base64,' + base64.b64encode(open(_mark, "rb").read()).decode()
         + '">') if os.path.exists(_mark) else ""
 
 with st.container(key="hm_hero"):
     c1, c2 = st.columns([1.05, 1], gap="large", vertical_alignment="center")
     with c1:
-        st.html('<div class="hm-rise"><div class="hm-eyebrow">' + MARK + 'Master\'s thesis · 2026</div>'
-                '<div class="hm-title">Beyond Text.</div>'
+        st.html('<div class="hm-rise"><div class="hm-eyebrow">Master\'s thesis · 2026</div>'
+                '<div class="hm-title">' + MARK + 'Beyond Text.</div>'
                 '<div class="hm-full">An Agentic Framework for Verifying LLM-Generated Scientific Knowledge Using '
                 'Multimodal Evidence</div>'
                 '<div class="hm-lead">Ask a question about a scientific paper. The answer cites the text, tables and '
