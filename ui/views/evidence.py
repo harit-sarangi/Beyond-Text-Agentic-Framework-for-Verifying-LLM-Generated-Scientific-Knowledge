@@ -43,7 +43,9 @@ if not papers:
     st.info("No paper has been extracted yet. Start a run under New run; its papers appear here.")
     st.stop()
 
-opened = ss.pop("ev_open", None) or st.query_params.get("doc")   # handed over, or in the address (?doc=...)
+# a paper handed over from another page, or, on the first visit only, the one in the address (?doc=...); read on
+# every run, the address (which still names the previous paper) would undo each new choice in the picker
+opened = ss.pop("ev_open", None) or (st.query_params.get("doc") if "ev_doc" not in ss else None)
 if opened in papers:
     ss.ev_doc = opened
 

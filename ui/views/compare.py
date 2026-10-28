@@ -93,6 +93,8 @@ def _label(f):
 # the two runs can come from the address (/compare?a=final_A2&b=final_A), so a comparison can be linked to
 qp = st.query_params
 pos = lambda rid, default: next((i for i, f in enumerate(opts) if by_folder[f][0].run_id == rid), default)
+if "cmp_a" in ss:                  # after the first visit the pickers decide, not the address (it lags one step)
+    qp = {}
 c1, c2 = st.columns(2, gap="large")
 fa = c1.selectbox("A · the baseline (for K1–K5: the default run)", opts, index=pos(qp.get("a"), 0),
                   format_func=_label, key="cmp_a")
