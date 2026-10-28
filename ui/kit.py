@@ -26,6 +26,9 @@ h1 { font-family: 'Source Serif 4', serif !important; font-weight: 600 !importan
   border: 1px solid color-mix(in srgb, currentColor 13%, transparent); border-radius: 14px; padding: 22px 26px; }
 [class*="st-key-card_"] [class*="st-key-card_"] { background: color-mix(in srgb, currentColor 2.5%, transparent);
   padding: 16px 18px; border-radius: 10px; }
+/* figures of st.metric on every page: bold, tight and with even digits, like the large numbers on Home */
+[data-testid="stMetricValue"] { font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
 .bt-kick { font-family: 'IBM Plex Mono', monospace; font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase;
   opacity: 0.58; margin: 0; }
 .bt-card-title { font-family: 'Source Serif 4', serif; font-weight: 600; font-size: 1.55rem; line-height: 1.2; margin: 2px 0 4px 0; }

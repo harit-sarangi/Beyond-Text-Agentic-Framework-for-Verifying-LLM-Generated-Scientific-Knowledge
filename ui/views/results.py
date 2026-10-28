@@ -55,7 +55,11 @@ st.html("""<style>
 .bt-chip { font-family: 'IBM Plex Mono', monospace; font-size: 12px; border-radius: 4px; padding: 1px 5px; white-space: nowrap; }
 .bt-mono { font-family: 'IBM Plex Mono', monospace; font-size: 12.5px; }
 .bt-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); align-items: stretch; }
-.bt-card { border: 1px solid rgba(128,128,128,.28); border-radius: 10px; padding: 14px 16px; background: rgba(128,128,128,.035); }
+.bt-card { border: 1px solid color-mix(in srgb, currentColor 13%, transparent); border-radius: 12px; padding: 14px 16px;
+  background: color-mix(in srgb, currentColor 3.2%, transparent); transition: border-color .2s ease; }
+.bt-card:hover { border-color: color-mix(in srgb, currentColor 22%, transparent); }
+.bt-sec-title { font-family: 'Source Serif 4', serif; font-weight: 600; font-size: 2rem; line-height: 1.15;
+  letter-spacing: -0.01em; margin: 4px 0 6px 0; }
 .bt-card-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 8px; }
 .bt-card-t { font-weight: 600; font-size: 14.5px; }
 .bt-card-e { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; opacity: .65; }
@@ -175,11 +179,15 @@ def hbars(items, color, fmt=lambda v: f"{v:.1f}%", scale=100.0, label_mono=False
     return out
 
 
+SECTION_NO = {"summary": 1, "measures": 2, "papers": 3, "paper": 4, "inside": 5, "cost": 6}
+
+
 def section(title, key=None, extra=""):
-    st.subheader(title, anchor=False)
+    """A main section, headed as on Home: a numbered mono label, a serif title, one line."""
+    no = SECTION_NO.get(key)
     line = (SECTIONS.get(key, "") + (" " + extra if extra else "")).strip()
-    if line:
-        st.html(f'<div class="bt-sec">{line}</div>')
+    st.html((f'<p class="bt-kick" style="margin-top:34px">{no:02d} / {len(SECTION_NO):02d}</p>' if no else "")
+            + f'<div class="bt-sec-title">{title}</div>' + (f'<div class="bt-sec">{line}</div>' if line else ""))
 
 
 def sub(title, key=None, extra=""):

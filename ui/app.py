@@ -25,13 +25,13 @@ if os.getenv("UI_PRELOAD_MODELS", "1") != "0":
     start_background_preload()
 
 pages = [
-    st.Page("pages/0_home.py", title="Home", icon=":material/home:", default=True),
+    st.Page("views/home.py", title="Home", icon=":material/home:", default=True),
     st.Page("views/new_run.py", title="New run", icon=":material/play_circle:", url_path="new-run"),
     st.Page("views/live_run.py", title="Live run", icon=":material/monitoring:", url_path="live-run"),
     st.Page("views/results.py", title="Results", icon=":material/insights:", url_path="results"),
-    st.Page("pages/4_evidence.py", title="Evidence", icon=":material/plagiarism:", url_path="evidence"),
-    st.Page("pages/5_comparison.py", title="Compare", icon=":material/compare_arrows:", url_path="compare"),
-    st.Page("pages/6_query_bank.py", title="Questions", icon=":material/quiz:", url_path="questions"),
+    st.Page("views/evidence.py", title="Evidence", icon=":material/plagiarism:", url_path="evidence"),
+    st.Page("views/compare.py", title="Compare", icon=":material/compare_arrows:", url_path="compare"),
+    st.Page("views/questions.py", title="Questions", icon=":material/quiz:", url_path="questions"),
     st.Page("views/glossary.py", title="Glossary", icon=":material/menu_book:", url_path="glossary"),
 ]
 from ui import kit

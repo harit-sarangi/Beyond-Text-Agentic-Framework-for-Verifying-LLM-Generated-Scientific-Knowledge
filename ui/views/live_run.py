@@ -191,13 +191,16 @@ def live_view():
         label = "Stopped by User" if run.stop_kind == "user" else "Stopped: API problem"
 
     # --- status card -----------------------------------------------------------------------------
-    with st.container(border=True):
+    with kit.card("run_status"):
         h1, h2 = st.columns([3, 2], vertical_alignment="center")
         with h1:
             kit.badge(label, kind)
             st.markdown(f"**{run.run_id}** — started from the {run.source}"
                         + (f" on {datetime.fromtimestamp(run.started):%a %d %b, %H:%M}" if run.started else ""))
             st.caption(runs.outcome_text(run, tot))
+            if run.status == "stopped" and run.stop_kind == "api" and run.note:
+                with st.expander("Technical details", icon=":material/code:"):
+                    st.code(run.note, language=None, wrap_lines=True)
             if pipeline_runner.queued():
                 st.info("A new run is queued. It starts automatically as soon as this run has stopped, and it "
                         "reuses the scoring models loaded here.", icon=":material/schedule:")

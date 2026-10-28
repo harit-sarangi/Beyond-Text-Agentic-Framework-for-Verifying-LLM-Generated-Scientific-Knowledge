@@ -6,6 +6,7 @@ eval_<paper>/eval_summary.json per finished paper."""
 import glob
 import json
 import os
+import re
 import time
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -317,6 +318,29 @@ def log_tail(n=200, contains=""):
     return lines[-n:], len(lines)
 
 
+def api_reason(note: str) -> str:
+    """The API's refusal in plain words, with its code (the raw message stays in the run record)."""
+    note = note or ""
+    code = re.search(r"\b(40[0-9]|429)\b", note)
+    code = f" ({code.group(1)})" if code else ""
+    reset = re.search(r"resets (\d{4})-(\d{2})-(\d{2})", note)
+    when = (f"; it resets on {int(reset.group(3))} "
+            f"{['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][int(reset.group(2)) - 1]}"
+            if reset else "")
+    low = note.lower()
+    if "monthly" in low or "org member budget" in low:
+        why = "the organisation's monthly budget cap was reached" + when
+    elif "key limit" in low or "weekly" in low or code == " (402)":
+        why = "the key's spending limit was reached" + when
+    elif code == " (401)" or "invalid" in low:
+        why = "the API key was not accepted"
+    elif code == " (429)":
+        why = "too many calls in a short time (rate limit)"
+    else:
+        why = note[:160] + ("…" if len(note) > 160 else "")
+    return f"the API refused the call{code}: {why}"
+
+
 def outcome_text(run: Run, tot: dict) -> str:
     """Plain sentence on how the run stands or ended, with the numbers."""
     done, failed, total = tot["done"], tot["failed"], run.total
@@ -331,9 +355,8 @@ def outcome_text(run: Run, tot: dict) -> str:
         return (f"Stopped by User{where}. {processed} of {total} papers were processed; the rest were not run. "
                 "Finished papers are kept.")
     if run.status == "stopped":
-        return (f"The run stopped{where} because the API refused further calls (invalid key or weekly budget used "
-                f"up): {run.note} {processed} of {total} papers were processed and are kept; start the same run "
-                "again after fixing it, finished papers are reused.")
+        return (f"The run stopped{where} because {api_reason(run.note)}. {processed} of {total} papers were "
+                "processed and are kept; start the same run again after fixing it, finished papers are reused.")
     if run.status == "failed":
         return (f"The run stopped because of an error{where}: {run.note} {processed} of {total} papers were "
                 "processed and are kept.")

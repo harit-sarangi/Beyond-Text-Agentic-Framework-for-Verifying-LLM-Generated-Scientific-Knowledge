@@ -175,3 +175,12 @@ def test_run_picker_reads_no_result_files(tmp_path):
     folder = _make_run(tmp_path)
     light = runs.load_run(str(folder), with_results=False)
     assert light.summaries == {} and light.run_id == "final_test" and light.status in ("running", "interrupted")
+
+
+def test_api_refusal_in_plain_words():
+    org = ("Error code: 403 - {'error': {'message': 'Org member budget limit exceeded (monthly limit). Contact your "
+           "org admin. 50.01 of 50.00 used; resets 2026-11-01T00:00:00.000Z.', 'code': 403}}")
+    assert runs.api_reason(org) == ("the API refused the call (403): the organisation's monthly budget cap was "
+                                    "reached; it resets on 1 Nov")
+    assert "spending limit" in runs.api_reason("402 key limit exceeded")
+    assert "not accepted" in runs.api_reason("401 invalid api key")
