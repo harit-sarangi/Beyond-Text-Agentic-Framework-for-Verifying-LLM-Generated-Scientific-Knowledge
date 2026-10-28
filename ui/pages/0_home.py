@@ -1,129 +1,173 @@
 """
 Beyond Text: Agentic Framework for Verifying LLM-Generated Scientific Knowledge
 
-Classic home page (kept until the new Home page is built). Entry point: ui/app.py
+Home page: what the app does, where to go, the latest runs, the API budget (weekly limit and monthly cap) and,
+folded away, the development history. Entry point: ui/app.py
 """
-import streamlit as st
+import json
 import os
 import sys
 
-# Add project root to path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
-st.set_page_config(
-    page_title="Beyond Text - Agentic Verification Framework",
-    page_icon="🔬",
-    layout="wide",
-    initial_sidebar_state="expanded"
-)
+import pandas as pd
+import streamlit as st
 
-from src.utils.ui_common import render_sidebar_status
-render_sidebar_status()
+from ui import corpus, home_data, kit, runs
+from src.utils.pipeline_runner import pipeline_runner
 
-if "static_synced" not in st.session_state:
+ss = st.session_state
+
+if "static_synced" not in ss:
     try:
         from src.utils.static_sync import sync_active_runs_to_static
         sync_active_runs_to_static(keep_runs_count=1)
-        st.session_state.static_synced = True
+        ss.static_synced = True
     except Exception:
         pass
 
-st.title("Beyond Text: Agentic Verification Framework")
-st.caption("Multimodal Scientific Knowledge Verification Pipeline")
 
-st.markdown("---")
+@st.cache_data(ttl=120, show_spinner=False)
+def _budget():
+    return corpus.budget()
 
-col1, col2, col3, col4 = st.columns(4)
-with col1:
-    st.page_link("views/new_run.py", label="New run", icon=":material/play_circle:")
-with col2:
-    st.page_link("pages/3_dashboard.py", label="Results Dashboard", icon="📊")
-with col3:
-    st.page_link("pages/6_query_bank.py", label="Query Bank & Stress-Test", icon="⚡")
-with col4:
-    st.page_link("pages/5_comparison.py", label="Compare Benchmarks", icon="🔍")
 
-st.markdown("---")
+@st.cache_data(show_spinner=False)
+def _history(stamp):
+    return home_data.history_by_run()
 
-# Quick stats from existing reports
-try:
-    import glob
-    import json
-    import pandas as pd
-    reports_dir = "reports/Stage_2_Reports"
-    summary_files = glob.glob(os.path.join(reports_dir, "**", "eval_summary.json"), recursive=True)
-    
-    if summary_files:
-        total_docs = 0
-        total_precision = 0.0
-        total_mod_acc = 0.0
-        total_alignment = 0.0
-        total_cost = 0.0
-        total_tokens = 0
-        seen = set()
-        for sf in summary_files:
-            try:
-                with open(sf, "r", encoding="utf-8") as f:
-                    data = json.load(f)
-                    doc_id = data.get("doc_id")
-                    if doc_id and doc_id not in seen:
-                        seen.add(doc_id)
-                        total_docs += 1
-                        total_precision += data.get("spatial_localization", {}).get("retrieval_precision", 0)
-                        total_mod_acc += data.get("modality_verification", {}).get("accuracy_rate", 0)
-                        total_alignment += data.get("reference_free_evaluation", {}).get("avg_evidence_alignment", 0)
-                        cost_s = data.get("cost_summary", {})
-                        total_cost += cost_s.get("total_cost_usd", 0.0)
-                        total_tokens += cost_s.get("total_tokens", 0)
-            except Exception:
-                pass
-        
-        if total_docs > 0:
-            st.subheader("Current Benchmark Overview")
-            c1, c2, c3 = st.columns(3)
-            c1.metric("Documents Evaluated", total_docs)
-            c2.metric("Avg Citation Validity", f"{total_precision/total_docs:.1f}%")
-            c3.metric("Avg Modality Accuracy", f"{total_mod_acc/total_docs:.1f}%")
 
-            c4, c5, c6 = st.columns(3)
-            c4.metric("Avg Evidence Alignment", f"{total_alignment/total_docs:.1f}%")
-            c5.metric("Total Inference Spend", f"${total_cost:.5f}")
-            c6.metric("Total Tokens Processed", f"{total_tokens:,}")
+def _history_stamp():
+    try:
+        return os.path.getmtime(home_data.HISTORY)
+    except OSError:
+        return 0
 
-    # Historical Evaluation Trends
-    history_file = os.path.join("reports", "run_history.jsonl")
-    if os.path.exists(history_file):
-        records = []
-        with open(history_file, "r", encoding="utf-8") as hf:
+
+kit.header("Verify what language models say about scientific papers",
+           "Ask questions about papers and get answers in which every sentence cites a text block, table or "
+           "figure. A judge checks each answer against what it cites, and the results show how correct the answers "
+           "are, how well the evidence supports them, and where text, tables and figures disagree.",
+           eyebrow="Beyond Text")
+kit.run_banner()
+
+# ---------------------------------------------------------------- where to go
+cards = [
+    ("views/new_run.py", "New run", ":material/play_circle:",
+     "Choose papers and questions, pick the models, check the cost estimate, start."),
+    ("views/results.py", "Results", ":material/insights:",
+     "Correctness, evidence support and conflicts per run, down to each answer and its evidence on the page."),
+    ("pages/4_evidence.py", "Evidence", ":material/plagiarism:",
+     "Look at any paper as the system sees it: text blocks, tables and figures with their identifiers."),
+]
+for col, (page, title, icon, text) in zip(st.columns(3), cards):
+    with col.container(border=True, height="stretch"):
+        st.page_link(page, label=f"**{title}**", icon=icon)
+        st.caption(text)
+links = st.columns(4)
+links[0].page_link("views/live_run.py", label="Live run", icon=":material/monitoring:")
+links[1].page_link("pages/5_comparison.py", label="Compare runs", icon=":material/compare_arrows:")
+links[2].page_link("pages/6_query_bank.py", label="Questions", icon=":material/quiz:")
+links[3].page_link("views/glossary.py", label="Glossary", icon=":material/menu_book:")
+
+st.write("")
+left, right = st.columns([3, 2], gap="large")
+
+# ---------------------------------------------------------------- latest runs
+hist = _history(_history_stamp())
+all_runs = runs.recent_runs(15, pipeline_runner.get_status())
+
+
+def _run_card(r, key):
+    line = home_data.run_line(r, hist)
+    with st.container(border=True):
+        c1, c2 = st.columns([5, 1.2], vertical_alignment="center")
+        with c1:
+            color, icon = kit.VERDICTS.get(line["kind"], kit.VERDICTS["na"])
+            st.markdown(f"**{line['run_id']}** &nbsp; :{color}-badge[{icon} {line['status']}]")
+            facts = [f"{line['done']} of {line['total']} papers"]
+            if line["questions"]:
+                facts.append(f"{line['questions']:,} questions")
+            if line["cost"]:
+                facts.append(f"${line['cost']:.2f} without cache")
+            facts += [line["source"]] + ([f"started {line['started']}"] if line["started"] else [])
+            st.caption(" · ".join(facts))
+        if c2.button("Results", key=f"home_open_{key}", icon=":material/insights:", use_container_width=True,
+                     help="Open this run on the Results page"):
+            ss.res_open = line["folder"]        # Results selects it (a hand-over key, not the widget's own)
+            st.switch_page("views/results.py")
+
+
+with left:
+    st.subheader("Latest runs", anchor=False)
+    if not all_runs:
+        st.info("No runs yet. Start one under New run.")
+    for i, r in enumerate(all_runs[:5]):
+        _run_card(r, i)
+    if len(all_runs) > 5:
+        with st.expander(f"Older runs ({len(all_runs) - 5} more)"):
+            for i, r in enumerate(all_runs[5:], start=5):
+                _run_card(r, i)
+    st.caption("Costs are nominal (what the calls would cost without the cache); the Results page shows the billed "
+               "amount. A run stopped by the budget continues with the same command after the reset.")
+
+# ---------------------------------------------------------------- budget
+with right:
+    st.subheader("API budget", anchor=False)
+    b = home_data.budget_view(_budget(), home_data.monthly_cap())
+    with st.container(border=True):
+        if not b["ok"]:
+            st.caption(b["text"])
+        else:
+            c1, c2 = st.columns(2)
+            wl, wlim = b["week_left"], b["week_limit"]
+            c1.metric("Left this week", "no limit" if wl is None else f"${wl:.2f}",
+                      help=None if wlim is None else f"Weekly limit of the key: ${wlim:.2f}. "
+                      f"Resets {b['week_reset'] or 'on Monday, 00:00 UTC'}.")
+            if b["month_cap"] is None:
+                c2.metric("Spent this month", "–" if b["month_spent"] is None else f"${b['month_spent']:.2f}")
+            else:
+                c2.metric("Left this month", "–" if b["month_left"] is None else f"${b['month_left']:.2f}",
+                          help=f"Monthly cap of the organisation that owns the key: ${b['month_cap']:.2f}; the key "
+                          f"has spent ${b['month_spent'] or 0:.2f} this month by its own count, and the "
+                          f"organisation's count can be slightly higher. Resets {b['month_reset'] or 'on the 1st'}. "
+                          "OpenRouter does not report the cap; it is set in the app (OPENROUTER_MONTHLY_CAP in .env).")
+            if b["usable"] is not None and b["usable"] <= 0:
+                st.error(b["text"], icon=":material/block:")
+            elif b["low"]:
+                st.warning(b["text"], icon=":material/warning:")
+            else:
+                st.caption(b["text"])
+    kit.models_status_caption()
+
+# ---------------------------------------------------------------- development history (classic charts)
+st.write("")
+with st.expander("Development history: every paper of every run since September"):
+    st.caption("One row per paper and run from reports/run_history.jsonl, in the order they were processed. "
+               "The measures changed during development, so early and late values are not directly comparable.")
+    records = []
+    if os.path.exists(home_data.HISTORY):
+        with open(home_data.HISTORY, encoding="utf-8") as hf:
             for line in hf:
-                if line.strip():
-                    try:
-                        records.append(json.loads(line.strip()))
-                    except Exception:
-                        pass
-        if records:
-            st.markdown("---")
-            st.subheader("📈 Historical Evaluation Trends Across Runs")
-            df_hist = pd.DataFrame(records)
-            
-            tab_acc, tab_faith, tab_cost = st.tabs(["🎯 Precision & Modality", "🔬 Faithfulness & CMCI", "💰 Cost & Tokens"])
-            with tab_acc:
-                acc_cols = [c for c in ["spatial_precision", "modality_acc", "evidence_alignment"] if c in df_hist.columns]
-                if acc_cols:
-                    st.line_chart(df_hist[acc_cols])
-            with tab_faith:
-                faith_cols = [c for c in ["nli_faithfulness", "citation_f1", "cmci"] if c in df_hist.columns]
-                if faith_cols:
-                    st.line_chart(df_hist[faith_cols])
-            with tab_cost:
-                if "cost_usd" in df_hist.columns:
-                    st.line_chart(df_hist[["cost_usd"]])
-                    st.caption("Per-document inference cost ($) progression")
-
-            with st.expander("Recent Execution Log History", expanded=False):
-                st.dataframe(df_hist.tail(20), use_container_width=True, hide_index=True)
-
-    elif not summary_files:
-        st.info("No evaluation reports found yet. Upload documents to get started!")
-except Exception as e:
-    st.warning(f"Could not load existing reports: {e}")
+                try:
+                    records.append(json.loads(line))
+                except ValueError:
+                    pass
+    if records:
+        df = pd.DataFrame(records)
+        t1, t2, t3 = st.tabs(["Citations and modality", "Faithfulness and CMCI", "Cost"])
+        with t1:
+            cols = [c for c in ["spatial_precision", "modality_acc", "evidence_alignment"] if c in df.columns]
+            if cols:
+                st.line_chart(df[cols])
+        with t2:
+            cols = [c for c in ["nli_faithfulness", "citation_f1", "cmci"] if c in df.columns]
+            if cols:
+                st.line_chart(df[cols])
+        with t3:
+            if "cost_usd" in df.columns:
+                st.line_chart(df[["cost_usd"]])
+                st.caption("Nominal cost per paper in US dollars.")
+        st.dataframe(df.tail(20), use_container_width=True, hide_index=True)
+    else:
+        st.caption("No history yet.")

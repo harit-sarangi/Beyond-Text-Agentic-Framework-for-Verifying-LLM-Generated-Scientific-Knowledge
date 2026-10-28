@@ -220,6 +220,9 @@ if not all_runs:
     st.page_link("views/new_run.py", label="Start a new run", icon=":material/play_circle:")
     st.stop()
 labels = {f: f"{rid}  ·  {src}" + (f"  ·  started {start[5:16]}" if start else "") for f, rid, src, start in all_runs}
+opened = ss.pop("res_open", None)            # "Open in Results" on the Home page
+if opened:
+    ss.res_run = next((f for f in labels if os.path.basename(f) == os.path.basename(opened)), ss.get("res_run"))
 if ss.get("res_run") not in labels:
     ss.res_run = all_runs[0][0]
 c1, c2 = st.columns([3, 2], vertical_alignment="bottom")

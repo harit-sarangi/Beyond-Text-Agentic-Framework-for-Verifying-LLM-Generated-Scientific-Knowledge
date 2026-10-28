@@ -358,13 +358,17 @@ def fmt_seconds(s: float) -> str:
 # Budget and model capabilities (OpenRouter)
 # ------------------------------------------------------------------------------------------------
 def budget() -> dict:
-    """Remaining weekly API budget (OpenRouter key info). {} if it cannot be read. Never returns the key."""
+    """Remaining weekly API budget and this month's spending (OpenRouter key info). {} if it cannot be read.
+    Never returns the key."""
     try:
         from check_api_budget import key_status, next_reset
         d = key_status()
         reset = next_reset(d.get("limit_reset") or "")
+        month_reset = next_reset("monthly")
         return {"limit": d.get("limit"), "left": d.get("limit_remaining"), "week": d.get("usage_weekly"),
-                "reset": reset.astimezone().strftime("%a %d %b, %H:%M") if reset else None}
+                "reset": reset.astimezone().strftime("%a %d %b, %H:%M") if reset else None,
+                "month": d.get("usage_monthly"),
+                "month_reset": month_reset.astimezone().strftime("%a %d %b, %H:%M") if month_reset else None}
     except BaseException:   # key_status raises SystemExit when no key is configured
         return {}
 
