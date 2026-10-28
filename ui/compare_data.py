@@ -2,20 +2,30 @@
 by side with the difference, the papers both runs did, and the table of all runs from the run history. The measures
 are the ones of the Results page (results_data), so both pages show the same numbers. No Streamlit here."""
 import json
+import math
 import os
+
+import numpy as np
 
 from ui import results_data as rd
 
 HISTORY = os.path.join("reports", "run_history.jsonl")
+BOOT = 2000                 # bootstrap resamples, as in the analysis plan (section 4)
+MIN_SHARED = 5              # papers in common needed for a paired comparison
 
-# (key, label, how to read a value from a glance row, higher is better?)
-MEASURES = [
-    ("correct", "Correct", lambda g: (g.get("correct") or {}).get("mean"), True),
-    ("faith", "Faithfulness", lambda g: (g.get("faith") or {}).get("mean"), True),
-    ("cit_f1", "Citation F1", lambda g: (g.get("cit_f1") or {}).get("mean"), True),
-    ("decline", "Declined correctly",
-     lambda g: None if g.get("decline_caught") is None else 100 * g["decline_caught"], True),
+# The measures a change of one setting can move, per question (None = not applicable to this question).
+# (key, label, value of a question, higher is better)
+EFFECTS = [
+    ("correct", "Correct", lambda q: None if q["correct"] is None else 100.0 * q["correct"], True),
+    ("faith", "Faithfulness", lambda q: q["faith"], True),
+    ("cit_f1", "Citation F1", lambda q: q["cit_f1"], True),
+    ("valid", "Valid citations", lambda q: q["valid"], True),
+    ("contradiction", "Contradiction rate", lambda q: q["contradiction"], False),
+    ("decline", "Declined correctly", lambda q: None if not q["gold_none"] else (100.0 if q["abstained"] else 0.0), True),
+    ("decline_prec", "Declines that were right",
+     lambda q: None if not q["abstained"] or q["gold_none"] is None else (100.0 if q["gold_none"] else 0.0), True),
 ]
+
 
 
 def differences(a: list, b: list) -> list:
@@ -25,28 +35,6 @@ def differences(a: list, b: list) -> list:
     labels = [k for k, _ in a] + [k for k, _ in b if k not in da]
     return [(k, da.get(k), db.get(k), da.get(k) is None or db.get(k) is None or da.get(k) == db.get(k))
             for k in labels]
-
-
-def side_by_side(glance_a: list, glance_b: list, cost_a: list = (), cost_b: list = ()) -> list:
-    """One row per dataset in either run: papers and questions of each, every measure as (A, B, B - A), CMCI
-    conflicts as counts, and the cost and time per question."""
-    ga, gb = {g["label"]: g for g in glance_a}, {g["label"]: g for g in glance_b}
-    ca, cb = {c["label"]: c for c in cost_a}, {c["label"]: c for c in cost_b}
-    labels = [g["label"] for g in glance_a] + [g["label"] for g in glance_b if g["label"] not in ga]
-    rows = []
-    for lab in labels:
-        x, y = ga.get(lab, {}), gb.get(lab, {})
-        row = {"label": lab, "papers": (x.get("papers"), y.get("papers")),
-               "questions": (x.get("questions"), y.get("questions"))}
-        for key, _, get, _ in MEASURES:
-            va, vb = get(x) if x else None, get(y) if y else None
-            row[key] = (va, vb, None if va is None or vb is None else vb - va)
-        row["conflicts"] = ((x.get("conflicts"), x.get("cmci_applies_n")) if x else None,
-                            (y.get("conflicts"), y.get("cmci_applies_n")) if y else None)
-        row["cost_q"] = ((ca.get(lab) or {}).get("billed_q"), (cb.get(lab) or {}).get("billed_q"))
-        row["secs_q"] = ((ca.get(lab) or {}).get("seconds_q"), (cb.get(lab) or {}).get("seconds_q"))
-        rows.append(row)
-    return rows
 
 
 def shared_papers(data_a: dict, data_b: dict) -> set:
@@ -95,9 +83,114 @@ def history_table(path: str = HISTORY) -> list:
 
 def from_cache(data: dict) -> bool:
     """True when a run was answered from the cache: it was billed almost nothing although its calls had a price."""
-    billed = sum(p["billed"] for p in data["papers"])
-    nominal = sum(p["nominal"] for p in data["papers"])
+    billed = sum(p.get("billed") or 0 for p in data["papers"])
+    nominal = sum(p.get("nominal") or 0 for p in data["papers"])
     return nominal > 0 and billed < 0.02 * nominal
+
+
+def code_version(data: dict) -> str | None:
+    env = (data["config"] or {}).get("environment") or {}
+    c = env.get("code_commit")
+    if not c:
+        return None
+    return (env.get("code_tag") or c[:7]) + (" + uncommitted changes" if env.get("code_uncommitted_changes") else "")
+
+
+def comparability(data_a: dict, data_b: dict) -> dict:
+    """What kind of comparison the two runs allow.
+    effect:       the same papers, one or more settings differ -> paired differences (K1-K5 vs the default)
+    repeat:       the same papers and the same setup -> the differences show chance (repeats)
+    cached:       as repeat, but one run was answered from the cache -> the same answers again, nothing to compare
+    replication:  the same setup, different papers -> unpaired differences (half A vs half B)
+    none:         different setups on different papers -> not comparable
+    """
+    groups = [("Models", differences(model_rows(data_a), model_rows(data_b))),
+              ("Settings", differences(rd.settings(data_a), rd.settings(data_b))),
+              ("Code", differences([("Code version", code_version(data_a))], [("Code version", code_version(data_b))]))]
+    changed = [(g, d) for g, rows in groups for d in rows if not d[3]]
+    shared = shared_papers(data_a, data_b)
+    na, nb = len(data_a["papers"]), len(data_b["papers"])
+    paired = len(shared) >= MIN_SHARED and len(shared) >= 0.5 * min(na, nb)
+    mode = ("effect" if changed else "repeat") if paired else ("none" if changed else "replication")
+    if mode == "repeat" and (from_cache(data_a) or from_cache(data_b)):
+        mode = "cached"     # one run reused the other's stored answers: identical by construction, not a repeat
+    return {"mode": mode, "groups": groups, "changed": changed, "shared": shared, "papers": (na, nb)}
+
+
+def _sums(questions, get):
+    """paper -> (sum, count) of a measure over the paper's questions."""
+    out = {}
+    for q in questions:
+        v = get(q)
+        if v is not None:
+            s, n = out.get(q["doc"], (0.0, 0))
+            out[q["doc"]] = (s + v, n + 1)
+    return out
+
+
+def paired_effect(qa: list, qb: list, get, seed: int = 7, n_boot: int = BOOT) -> dict | None:
+    """B - A on the papers where both runs have the measure: the difference of the two means over all their
+    questions, and its 95% range resampling papers (the values of one paper are not independent)."""
+    sa, sb = _sums(qa, get), _sums(qb, get)
+    docs = sorted(set(sa) & set(sb))
+    if not docs:
+        return None
+    a_s, a_n = np.array([sa[d][0] for d in docs]), np.array([sa[d][1] for d in docs])
+    b_s, b_n = np.array([sb[d][0] for d in docs]), np.array([sb[d][1] for d in docs])
+    out = {"a": a_s.sum() / a_n.sum(), "b": b_s.sum() / b_n.sum(), "lo": None, "hi": None, "papers": len(docs)}
+    out["diff"] = out["b"] - out["a"]
+    if len(docs) >= 2:
+        idx = np.random.default_rng(seed).integers(0, len(docs), (n_boot, len(docs)))
+        ds = np.sort(b_s[idx].sum(1) / b_n[idx].sum(1) - a_s[idx].sum(1) / a_n[idx].sum(1))
+        out["lo"], out["hi"] = float(ds[int(0.025 * n_boot)]), float(ds[int(0.975 * n_boot)])
+    out.update(a=float(out["a"]), b=float(out["b"]), diff=float(out["diff"]))
+    return out
+
+
+def unpaired_effect(qa: list, qb: list, get, seed: int = 7, n_boot: int = BOOT) -> dict | None:
+    """B - A for runs on different papers: each run's papers resampled on their own."""
+    sa, sb = list(_sums(qa, get).values()), list(_sums(qb, get).values())
+    if not sa or not sb:
+        return None
+    a_s, a_n = np.array([x for x, _ in sa]), np.array([n for _, n in sa])
+    b_s, b_n = np.array([x for x, _ in sb]), np.array([n for _, n in sb])
+    ma, mb = float(a_s.sum() / a_n.sum()), float(b_s.sum() / b_n.sum())
+    out = {"a": ma, "b": mb, "diff": mb - ma, "lo": None, "hi": None, "papers": (len(sa), len(sb))}
+    if len(sa) >= 2 and len(sb) >= 2:
+        rng = np.random.default_rng(seed)
+        ia, ib = rng.integers(0, len(sa), (n_boot, len(sa))), rng.integers(0, len(sb), (n_boot, len(sb)))
+        ds = np.sort(b_s[ib].sum(1) / b_n[ib].sum(1) - a_s[ia].sum(1) / a_n[ia].sum(1))
+        out["lo"], out["hi"] = float(ds[int(0.025 * n_boot)]), float(ds[int(0.975 * n_boot)])
+    return out
+
+
+def clear(e) -> bool:
+    """A difference is clear when its 95% range does not include 0."""
+    return bool(e) and e["lo"] is not None and (e["lo"] > 0 or e["hi"] < 0)
+
+
+def mcnemar(qa: list, qb: list) -> dict | None:
+    """Right/wrong answers to the same questions: how many became wrong (A right, B wrong) and how many became
+    right (A wrong, B right), and the exact two-sided McNemar p-value."""
+    ra = {(q["doc"], q["qid"]): q["correct"] for q in qa if q["correct"] is not None}
+    pairs = [(ra[(q["doc"], q["qid"])], q["correct"]) for q in qb
+             if q["correct"] is not None and (q["doc"], q["qid"]) in ra]
+    if not pairs:
+        return None
+    worse = sum(1 for a, b in pairs if a == 1 and b == 0)
+    better = sum(1 for a, b in pairs if a == 0 and b == 1)
+    n, k = worse + better, min(worse, better)
+    p = 1.0 if n == 0 else min(1.0, 2 * sum(math.comb(n, i) for i in range(k + 1)) / 2 ** n)
+    return {"questions": len(pairs), "became_wrong": worse, "became_right": better, "p": p}
+
+
+def per_question_cost(data: dict) -> dict:
+    """Nominal cost (without the cache, so runs compare) and seconds per question, over the run's papers."""
+    ps = data["papers"]
+    nq = sum(p["questions"] for p in ps)
+    timed = [p for p in ps if p["seconds"]]
+    return {"cost": sum(p["nominal"] for p in ps) / nq if nq else None,
+            "secs": sum(p["seconds"] for p in timed) / (sum(p["questions"] for p in timed) or 1) if timed else None}
 
 
 def short_model(m):

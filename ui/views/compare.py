@@ -21,6 +21,7 @@ from src.utils.pipeline_runner import pipeline_runner
 ss = st.session_state
 REPORTS = os.path.join("reports", "Stage_2_Reports")
 esc = lambda x: html.escape(str(x))
+MD_DOLLAR = "\\$"                         # a dollar sign in Markdown text (not maths)
 UP, DOWN = "#1F8F86", "#C2610F"           # better / worse (always with an arrow and a sign)
 
 kit.header("Compare runs", "Two runs side by side: what differs in how they were run, and how their results differ.",
@@ -42,6 +43,13 @@ st.html("""<style>
 .cp-pill { border-radius: 999px; padding: 1px 9px; font-size: 12px; font-weight: 600; background: rgba(224,160,25,.22); }
 .cp-mono { font-family: 'IBM Plex Mono', monospace; font-size: 12.5px; }
 .cp-scroll { overflow-x: auto; }
+.cp-eff td { vertical-align: top; }
+.cp-c { text-align: left !important; min-width: 190px; }
+.cp-chance { opacity: .7; }
+.cp-tag, .cp-tag-clear { border-radius: 999px; padding: 0 7px; font-size: 11.5px; font-weight: 600; margin-left: 4px; }
+.cp-tag { background: color-mix(in srgb, currentColor 10%, transparent); opacity: .75; }
+.cp-tag-clear { background: color-mix(in srgb, currentColor 18%, transparent); }
+.cp-verdict { font-family: 'Source Serif 4', serif; font-size: 1.15rem; line-height: 1.45; margin: 4px 0 14px 0; }
 </style>""")
 
 
@@ -82,111 +90,192 @@ def _label(f):
     return f"{r.run_id} · {n} papers · {r.source}{started}"
 
 
+# the two runs can come from the address (/compare?a=final_A2&b=final_A), so a comparison can be linked to
+qp = st.query_params
+pos = lambda rid, default: next((i for i, f in enumerate(opts) if by_folder[f][0].run_id == rid), default)
 c1, c2 = st.columns(2, gap="large")
-fa = c1.selectbox("Run A", opts, index=0, format_func=_label, key="cmp_a")
-fb = c2.selectbox("Run B", opts, index=1, format_func=_label, key="cmp_b")
+fa = c1.selectbox("A · the baseline (for K1–K5: the default run)", opts, index=pos(qp.get("a"), 0),
+                  format_func=_label, key="cmp_a")
+fb = c2.selectbox("B · the run compared with it", opts, index=pos(qp.get("b"), 1), format_func=_label, key="cmp_b")
+st.query_params.update(a=by_folder[fa][0].run_id, b=by_folder[fb][0].run_id)
 if fa == fb:
     st.warning("Pick two different runs.", icon=":material/compare_arrows:")
     st.stop()
 A, B = _load(fa, _stamp(fa)), _load(fb, _stamp(fb))
 ra, rb = by_folder[fa][0].run_id, by_folder[fb][0].run_id
+cmp = cd.comparability(A, B)
+mode, shared = cmp["mode"], cmp["shared"]
+na, nb = cmp["papers"]
 
 
 # ---------------------------------------------------------------------------------------------- helpers
-def num(v, d=1, unit=""):
-    return "–" if v is None else f"{v:.{d}f}{unit}"
+def num(v, d=1):
+    return "–" if v is None else f"{v:.{d}f}"
 
 
-def delta(v, higher_better=True, d=1, unit=""):
-    if v is None:
-        return '<span class="cp-sub">–</span>'
-    if abs(v) < 0.05:
-        return '<span class="cp-sub">±0</span>'
-    good = (v > 0) == higher_better
-    return (f'<span class="cp-d" style="color:{UP if good else DOWN}">{"▲" if v > 0 else "▼"} '
-            f'{"+" if v > 0 else "−"}{abs(v):.{d}f}{unit}</span>')
+def signed(v, d=1):
+    return f'{"+" if v > 0 else "−" if v < 0 else "±"}{abs(v):.{d}f}'
 
 
-def results_table(rows):
-    head = ('<tr><th class="l"></th>' + "".join(f'<th class="gap"></th><th class="grp" colspan="3">{lab}</th>'
-                                               for _, lab, _, _ in cd.MEASURES)
-            + '<th class="gap"></th><th class="grp" colspan="2">CMCI conflicts</th>'
-              '<th class="gap"></th><th class="grp" colspan="2">Cost per question</th></tr>'
-            '<tr><th class="l">Dataset</th>' + '<th class="gap"></th><th>A</th><th>B</th><th>B − A</th>' * len(cd.MEASURES)
-            + '<th class="gap"></th><th>A</th><th>B</th><th class="gap"></th><th>A</th><th>B</th></tr>')
+def diff_table(rows_by_group):
+    trs = ""
+    for g, rows in rows_by_group:
+        if not rows:
+            continue
+        trs += f'<tr><td class="l" colspan="4" style="padding-top:14px"><span class="cp-sub">{g.upper()}</span></td></tr>'
+        trs += "".join(
+            f'<tr class="{"cp-same" if same else "cp-diff"}"><td class="l">{esc(lab)}</td>'
+            f'<td class="l cp-mono">{esc(a if a is not None else "not recorded")}</td>'
+            f'<td class="l cp-mono">{esc(b if b is not None else "not recorded")}</td>'
+            f'<td class="l">{"" if same else "<span class=cp-pill>differs</span>"}</td></tr>' for lab, a, b, same in rows)
+    return (f'<table class="cp-tbl"><tr><th class="l">Model or setting</th><th class="l">A · {esc(ra)}</th>'
+            f'<th class="l">B · {esc(rb)}</th><th class="l"></th></tr>{trs}</table>')
+
+
+@st.cache_data(show_spinner="Comparing…", max_entries=8)
+def _effects(fa, sa, fb, sb, mode):
+    """Per dataset: every measure's difference B − A with its 95% range, McNemar for right/wrong answers, CMCI
+    conflicts; paired on the shared papers (effect, repeat) or unpaired on all papers (replication, none)."""
+    A, B = _load(fa, sa), _load(fb, sb)
+    paired = mode in ("effect", "repeat")
+    if paired:
+        docs = cd.shared_papers(A, B)
+        A, B = cd.restrict(A, docs), cd.restrict(B, docs)
+    groups = [g for g in rd.groups_in(A) if g in set(rd.groups_in(B))]
+    out = []
+    for g in groups:
+        qa = [q for q in A["questions"] if q["group"] == g]
+        qb = [q for q in B["questions"] if q["group"] == g]
+        eff = {k: (cd.paired_effect if paired else cd.unpaired_effect)(qa, qb, get) for k, _, get, _ in cd.EFFECTS}
+        conf = lambda qs: (sum(1 for q in qs if q["cmci"] is not None and q["cmci"] > 0),
+                           sum(1 for q in qs if q["cmci"] is not None))
+        out.append({"label": rd.label_of(g), "effects": eff, "mcnemar": cd.mcnemar(qa, qb) if paired else None,
+                    "cmci": (conf(qa), conf(qb)),
+                    "papers": (len({q["doc"] for q in qa}), len({q["doc"] for q in qb}))})
+    return out, cd.per_question_cost(A), cd.per_question_cost(B)
+
+
+def cell(e, better):
+    if not e:
+        return '<td class="cp-c"><span class="cp-sub">–</span></td>'
+    d, sure = e["diff"], cd.clear(e)
+    good = (d > 0) == better
+    head = (f'<span class="cp-d" style="color:{UP if good else DOWN}">{"▲" if d > 0 else "▼"} {signed(d)}</span>'
+            if sure else f'<span class="cp-d cp-chance">{signed(d)}</span>')
+    rng = f'range {signed(e["lo"])} to {signed(e["hi"])}' if e["lo"] is not None else "too few papers for a range"
+    tag = '<span class="cp-tag-clear">clear</span>' if sure else '<span class="cp-tag">within chance</span>'
+    return (f'<td class="cp-c">{head} {tag}<div class="cp-sub">{num(e["a"])} → {num(e["b"])}</div>'
+            f'<div class="cp-sub">{rng}</div></td>')
+
+
+def effects_table(rows):
+    head = '<tr><th class="l">Measure</th>' + "".join(
+        f'<th class="l">{esc(r["label"])}<div class="cp-sub" style="text-transform:none;letter-spacing:0">'
+        f'papers {r["papers"][0]} · {r["papers"][1]}</div></th>' for r in rows) + "</tr>"
     body = ""
-    for r in rows:
-        pa, pb = r["papers"]
-        cells = f'<td class="l"><b>{esc(r["label"])}</b><div class="cp-sub">papers {pa or "–"} · {pb or "–"}</div></td>'
-        for key, _, _, better in cd.MEASURES:
-            va, vb, dv = r[key]
-            cells += f'<td class="gap"></td><td>{num(va)}</td><td>{num(vb)}</td><td>{delta(dv, better)}</td>'
-        conf = lambda c: "–" if not c or c[1] in (None, 0) else f'{c[0]} <span class="cp-sub">of {c[1]}</span>'
-        cells += f'<td class="gap"></td><td>{conf(r["conflicts"][0])}</td><td>{conf(r["conflicts"][1])}</td>'
-        money = lambda v: "–" if v is None else f"${v:.4f}"
-        cells += f'<td class="gap"></td><td>{money(r["cost_q"][0])}</td><td>{money(r["cost_q"][1])}</td>'
-        body += f"<tr>{cells}</tr>"
-    return f'<div class="cp-scroll"><table class="cp-tbl">{head}{body}</table></div>'
+    for key, label, _, better in cd.EFFECTS:
+        if not any(r["effects"][key] for r in rows):
+            continue
+        body += (f'<tr><td class="l"><b>{label}</b><div class="cp-sub">{"higher is better" if better else "lower is better"}'
+                 f'</div></td>' + "".join(cell(r["effects"][key], better) for r in rows) + "</tr>")
+    if any(r["mcnemar"] for r in rows):
+        def mc(m):
+            if not m:
+                return '<td class="cp-c"><span class="cp-sub">–</span></td>'
+            sure = m["p"] < 0.05
+            return (f'<td class="cp-c">{m["became_right"]} became right, {m["became_wrong"]} became wrong '
+                    f'{"<span class=cp-tag-clear>clear</span>" if sure else "<span class=cp-tag>within chance</span>"}'
+                    f'<div class="cp-sub">of {m["questions"]} questions · McNemar p = {m["p"]:.3f}</div></td>')
+        body += ('<tr><td class="l"><b>Right and wrong answers</b><div class="cp-sub">the same questions, answer by '
+                 'answer</div></td>' + "".join(mc(r["mcnemar"]) for r in rows) + "</tr>")
+    body += ('<tr><td class="l"><b>CMCI conflicts</b><div class="cp-sub">confirmed, of the answers compared</div></td>'
+             + "".join(f'<td class="cp-c">{r["cmci"][0][0]} of {r["cmci"][0][1]} → {r["cmci"][1][0]} of '
+                       f'{r["cmci"][1][1]}<div class="cp-sub">too rare for a range</div></td>' for r in rows) + "</tr>")
+    return f'<div class="cp-scroll"><table class="cp-tbl cp-eff">{head}{body}</table></div>'
 
 
-# ---------------------------------------------------------------------------------------------- what differs
+# ---------------------------------------------------------------------------------------------- step 1
+TITLE = {"effect": "Yes: the same papers, run differently",
+         "repeat": "Yes: the same setup on the same papers (a repeat)",
+         "replication": "Yes, as a replication: the same setup on different papers",
+         "none": "Not like for like",
+         "cached": "No: one run reused the other's stored answers"}
 with kit.card("cmp_diff"):
-    kit.card_head("How they were run", "What differs")
-    groups = [("Models", cd.differences(cd.model_rows(A), cd.model_rows(B))),
-              ("Settings", cd.differences(rd.settings(A), rd.settings(B)))]
-    changed = [(g, d) for g, rows in groups for d in rows if not d[3]]
-    cache = [n for n, data in (("A", A), ("B", B)) if cd.from_cache(data)]
-    st.caption(("Differences: " + ", ".join(f"{d[0].lower()} ({g.lower()[:-1]})" for g, d in changed)
-                + ". A change in the results below can come from these, from the papers, or from chance.")
-               if changed else "Same models and settings: differences in the results come from the papers and from "
-               "chance (the models do not answer exactly the same way twice).")
-    if cache:
-        st.caption(f"Run {' and '.join(cache)} was answered from the cache (billed almost nothing): on papers an "
-                   "earlier run already did, it repeats that run's answers, so its results there are the same.")
-
-    def diff_table(rows_by_group):
-        trs = ""
-        for g, rows in rows_by_group:
-            if not rows:
-                continue
-            trs += f'<tr><td class="l" colspan="4" style="padding-top:14px"><span class="cp-sub">{g.upper()}</span></td></tr>'
-            trs += "".join(
-                f'<tr class="{"cp-same" if same else "cp-diff"}"><td class="l">{esc(lab)}</td>'
-                f'<td class="l cp-mono">{esc(a if a is not None else "not recorded")}</td>'
-                f'<td class="l cp-mono">{esc(b if b is not None else "not recorded")}</td>'
-                f'<td class="l">{"" if same else "<span class=cp-pill>differs</span>"}</td></tr>' for lab, a, b, same in rows)
-        return (f'<table class="cp-tbl"><tr><th class="l">Model or setting</th><th class="l">A · {esc(ra)}</th>'
-                f'<th class="l">B · {esc(rb)}</th><th class="l"></th></tr>{trs}</table>')
-
-    if changed:
-        st.html(diff_table([(g, [d for gg, d in changed if gg == g]) for g, _ in groups]))
-    with st.expander("All models and settings of both runs"):
-        st.html(diff_table(groups))
-
-# ---------------------------------------------------------------------------------------------- results
-st.write("")
-with kit.card("cmp_results"):
-    kit.card_head("All papers of each run", "Results per dataset",
-                  "The measures of the Results page, per dataset: A, B and the difference B − A (▲ better, ▼ worse; "
-                  "for each measure higher is better). Runs on different papers are not like for like: see the next "
-                  "card.")
-    st.html(results_table(cd.side_by_side(rd.glance(A), rd.glance(B), rd.cost_per_group(A), rd.cost_per_group(B))))
-
-st.write("")
-shared = cd.shared_papers(A, B)
-with kit.card("cmp_shared"):
-    kit.card_head("Like for like", "On the papers both runs did")
-    na, nb = len(A["papers"]), len(B["papers"])
-    if not shared:
-        st.caption("The two runs have no paper in common, so they cannot be compared like for like.")
-    elif len(shared) == na == nb:
-        st.caption(f"Both runs did the same {len(shared)} papers, so the table above is already like for like.")
+    kit.card_head("Step 1 · Can these runs be compared?", TITLE[mode])
+    changed = cmp["changed"]
+    what = ", ".join(f"{d[0].lower()}" for _, d in changed)
+    if mode == "effect":
+        st.caption(f"{len(shared)} papers are in both runs (A has {na}, B has {nb}); only these are compared, question "
+                   f"by question. What differs: {what}. "
+                   + ("One difference, so a change in the results below can be put down to it (or to chance)."
+                      if len(changed) == 1 else "Several things differ, so a change below cannot be put down to one "
+                      "of them alone."))
+    elif mode == "repeat":
+        st.caption(f"Nothing differs, and {len(shared)} papers are in both runs. The differences below show chance: how "
+                   "much the results vary when nothing changes (the models do not answer exactly the same way twice). "
+                   "A change between other runs smaller than this is not interpreted.")
+    elif mode == "replication":
+        st.caption(f"Nothing differs, but the runs share only {len(shared)} papers (A has {na}, B has {nb}). Compared as a "
+                   "replication, like half A against half B: do the results agree? Each run's papers are resampled on "
+                   "their own; the halves agree when the range of a difference includes 0.")
+    elif mode == "cached":
+        st.caption(f"Nothing differs, and {len(shared)} papers are in both runs, but one of them was answered from the "
+                   "cache: on these papers it reused the stored answers of the other, so their results are identical "
+                   "by construction. This is not a repeat; a repeat asks the models again (New run: Repeat 1, 2, 3).")
     else:
-        st.caption(f"{len(shared)} papers are in both runs (A has {na}, B has {nb}). The same measures on only those "
-                   "papers: here a difference comes from the settings and from chance, not from different papers.")
-        SA, SB = cd.restrict(A, shared), cd.restrict(B, shared)
-        st.html(results_table(cd.side_by_side(rd.glance(SA), rd.glance(SB), rd.cost_per_group(SA),
-                                              rd.cost_per_group(SB))))
+        st.caption(f"These runs differ in {what} and share only {len(shared)} papers (A has {na}, B has {nb}), so a "
+                   "difference in their results cannot be put down to anything. Look at each run on the Results page.")
+    cache = [n for n, data in (("A", A), ("B", B)) if cd.from_cache(data)]
+    if cache and mode != "cached":
+        st.caption(f"Run {' and '.join(cache)} was answered from the cache (billed almost nothing): on papers an earlier "
+                   "run already did, it repeats that run's answers, so its results there are the same.")
+    if changed:
+        st.html(diff_table([(g, [d for gg, d in changed if gg == g]) for g, _ in cmp["groups"]]))
+    with st.expander("All models, settings and the code version of both runs"):
+        st.html(diff_table(cmp["groups"]))
+
+# ---------------------------------------------------------------------------------------------- step 2
+st.write("")
+
+
+def results_card():
+    rows, cost_a, cost_b = _effects(fa, _stamp(fa), fb, _stamp(fb), mode)
+    if not rows:
+        st.caption("The two runs have no dataset in common.")
+        return
+    clear_ = [(r["label"], label, r["effects"][key]) for r in rows for key, label, _, _ in cd.EFFECTS
+              if cd.clear(r["effects"][key])]
+    if clear_:
+        st.html('<div class="cp-verdict">Clear differences: ' + "; ".join(
+            f'{esc(label.lower())} {signed(e["diff"])} on {esc(ds)}' for ds, label, e in clear_)
+            + ". Everything else is within chance.</div>")
+    else:
+        st.html('<div class="cp-verdict">No clear difference: every change is within chance.</div>')
+    st.html(effects_table(rows))
+    money = lambda c: "–" if c["cost"] is None else MD_DOLLAR + f"{c['cost']:.4f}"
+    secs = lambda c: "–" if c["secs"] is None else f"{c['secs']:.0f} s"
+    rel = (f" ({signed(100 * (cost_b['cost'] / cost_a['cost'] - 1), 0)} %)"
+           if cost_a["cost"] and cost_b["cost"] else "")
+    st.caption(f"Cost per question, nominal (without the cache, so runs compare): A {money(cost_a)}, B {money(cost_b)}"
+               f"{rel}. Time per question: A {secs(cost_a)}, B {secs(cost_b)}.")
+    st.caption("How to read: B − A in points out of 100, with its 95% range (bootstrap over papers, 2,000 resamples, "
+               "as in the analysis plan). A difference is clear when its range does not include 0; right and wrong "
+               "answers use the exact McNemar test (clear when p < 0.05).")
+
+
+with kit.card("cmp_results"):
+    if mode in ("none", "cached"):
+        kit.card_head("Step 2 · The results", "Not compared")
+        st.caption("A difference between these runs would mix several causes." if mode == "none" else
+                   "The answers are the same, so every difference is zero.")
+        with st.expander("Show the numbers anyway" + (" (unpaired, not like for like)" if mode == "none" else "")):
+            results_card()
+    else:
+        kit.card_head("Step 2 · The results", {"effect": "What the change did", "repeat": "How much chance moves the results",
+                                               "replication": "Do the results agree?"}[mode],
+                      "Paired: the same questions on the papers both runs did." if mode in ("effect", "repeat")
+                      else "Unpaired: all papers of each run.")
+        results_card()
 
 # ---------------------------------------------------------------------------------------------- folded away
 st.write("")

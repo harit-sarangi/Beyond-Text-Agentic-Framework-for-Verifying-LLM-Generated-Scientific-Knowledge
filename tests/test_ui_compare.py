@@ -15,22 +15,6 @@ def test_differences_ignore_values_a_run_did_not_record():
                                             ("Repeat", True)]
 
 
-def _g(label, correct, faith, conflicts=0, applies=10, decline=None):
-    return {"label": label, "papers": 5, "questions": 30, "correct": {"mean": correct} if correct is not None else None,
-            "faith": {"mean": faith}, "cit_f1": {"mean": 40.0}, "conflicts": conflicts, "cmci_applies_n": applies,
-            "decline_caught": decline}
-
-
-def test_side_by_side_takes_the_difference_and_keeps_datasets_of_either_run():
-    rows = cd.side_by_side([_g("DocBench", 80.0, 50.0, decline=0.9)], [_g("DocBench", 86.0, 47.5, 1), _g("SPIQA", None, 60.0)],
-                           [{"label": "DocBench", "billed_q": 0.003, "seconds_q": 10}], [])
-    doc, spiqa = rows
-    assert doc["correct"] == (80.0, 86.0, 6.0) and doc["faith"] == (50.0, 47.5, -2.5)
-    assert doc["decline"] == (90.0, None, None)
-    assert doc["conflicts"] == ((0, 10), (1, 10)) and doc["cost_q"] == (0.003, None)
-    assert spiqa["label"] == "SPIQA" and spiqa["correct"] == (None, None, None) and spiqa["conflicts"][0] is None
-
-
 def test_like_for_like_papers():
     a = {"papers": [{"doc": "p1"}, {"doc": "p2"}], "questions": [{"doc": "p1"}, {"doc": "p2"}, {"doc": "p2"}]}
     b = {"papers": [{"doc": "p2"}, {"doc": "p3"}], "questions": []}
@@ -63,3 +47,60 @@ def test_from_cache():
     assert cd.from_cache({"papers": [{"billed": 0.0, "nominal": 1.2}]})
     assert not cd.from_cache({"papers": [{"billed": 0.9, "nominal": 1.2}]})
     assert not cd.from_cache({"papers": [{"billed": 0.0, "nominal": 0.0}]})
+
+
+def _qs(doc, vals, qid0=0):
+    return [{"doc": doc, "qid": f"q{qid0 + i}", "correct": v, "faith": None} for i, v in enumerate(vals)]
+
+
+def test_paired_effect_is_the_difference_on_shared_papers_with_a_range():
+    a = _qs("p1", [1, 1, 0, 0]) + _qs("p2", [1, 0]) + _qs("p3", [1, 1])
+    b = _qs("p1", [1, 1, 1, 0]) + _qs("p2", [1, 1]) + _qs("p4", [0, 0])          # p3 only in A, p4 only in B
+    e = cd.paired_effect(a, b, lambda q: 100.0 * q["correct"], n_boot=500)
+    assert e["papers"] == 2 and round(e["a"], 1) == 50.0 and round(e["b"], 1) == 83.3
+    assert round(e["diff"], 1) == 33.3 and e["lo"] <= e["diff"] <= e["hi"]
+
+
+def test_clear_only_when_the_range_excludes_zero():
+    assert cd.clear({"lo": 0.5, "hi": 3.0}) and cd.clear({"lo": -4.0, "hi": -0.1})
+    assert not cd.clear({"lo": -1.0, "hi": 2.0}) and not cd.clear({"lo": None, "hi": None}) and not cd.clear(None)
+
+
+def test_mcnemar_counts_changed_answers_and_the_exact_p_value():
+    a = _qs("p1", [1, 1, 1, 0, 0, 1])
+    b = _qs("p1", [0, 0, 0, 0, 1, 1])                 # 3 became wrong, 1 became right
+    m = cd.mcnemar(a, b)
+    assert (m["questions"], m["became_wrong"], m["became_right"]) == (6, 3, 1)
+    assert abs(m["p"] - 0.625) < 1e-9                  # 2 * P(X <= 1), X ~ Bin(4, 0.5) = 2 * 5/16
+    assert cd.mcnemar(a, a)["p"] == 1.0
+
+
+def _run(docs, models=None, commit="6a9051c"):
+    return {"papers": [{"doc": d} for d in docs],
+            "config": {"models": models or {"reasoning_model": "glm"}, "environment": {"code_commit": commit}}}
+
+
+def test_comparability_modes(monkeypatch):
+    monkeypatch.setattr(cd.rd, "settings", lambda data: [("Judge", data["config"].get("audit", "agentic"))])
+    monkeypatch.setattr(cd.rd, "models", lambda data: [("Answering", data["config"]["models"]["reasoning_model"])])
+    same = [f"p{i}" for i in range(10)]
+    a = _run(same)
+    k1 = _run(same)
+    k1["config"]["audit"] = "none"
+    assert cd.comparability(a, k1)["mode"] == "effect"
+    assert [d[0] for _, d in cd.comparability(a, k1)["changed"]] == ["Judge"]
+    assert cd.comparability(a, _run(same))["mode"] == "repeat"
+    assert cd.comparability(a, _run([f"x{i}" for i in range(10)]))["mode"] == "replication"
+    other = _run([f"x{i}" for i in range(10)], {"reasoning_model": "gpt"})
+    assert cd.comparability(a, other)["mode"] == "none"
+    assert cd.comparability(a, _run(same, commit="abc1234"))["mode"] == "effect"     # another code version
+
+
+def test_a_run_answered_from_the_cache_is_no_repeat(monkeypatch):
+    monkeypatch.setattr(cd.rd, "settings", lambda data: [])
+    monkeypatch.setattr(cd.rd, "models", lambda data: [])
+    same = [f"p{i}" for i in range(10)]
+    a, b = _run(same), _run(same)
+    a["papers"] = [{"doc": d, "billed": 0.01, "nominal": 0.01} for d in same]
+    b["papers"] = [{"doc": d, "billed": 0.0, "nominal": 0.01} for d in same]
+    assert cd.comparability(a, b)["mode"] == "cached"
