@@ -151,7 +151,10 @@ def _effects(fa, sa, fb, sb, mode):
         eff = {k: (cd.paired_effect if paired else cd.unpaired_effect)(qa, qb, get) for k, _, get, _ in cd.EFFECTS}
         conf = lambda qs: (sum(1 for q in qs if q["cmci"] is not None and q["cmci"] > 0),
                            sum(1 for q in qs if q["cmci"] is not None))
+        per_paper = {k: ([v / n for v, n in cd._sums(qa, get).values()], [v / n for v, n in cd._sums(qb, get).values()])
+                     for k, _, get, _ in cd.EFFECTS}
         out.append({"label": rd.label_of(g), "effects": eff, "mcnemar": cd.mcnemar(qa, qb) if paired else None,
+                    "per_paper": per_paper,
                     "cmci": (conf(qa), conf(qb)),
                     "papers": (len({q["doc"] for q in qa}), len({q["doc"] for q in qb}))})
     return out, cd.per_question_cost(A), cd.per_question_cost(B)
@@ -168,6 +171,66 @@ def cell(e, better):
     tag = '<span class="cp-tag-clear">clear</span>' if sure else '<span class="cp-tag">within chance</span>'
     return (f'<td class="cp-c">{head} {tag}<div class="cp-sub">{num(e["a"])} → {num(e["b"])}</div>'
             f'<div class="cp-sub">{rng}</div></td>')
+
+
+def forest(rows):
+    """Forest plot: every measure and dataset as a dot at B − A with its 95% range; the line at 0 is 'no change'.
+    Coloured when the range excludes 0 (teal better, orange worse), grey within chance."""
+    import altair as alt
+    import pandas as pd
+    data = []
+    for r in rows:
+        for key, label, _, better in cd.EFFECTS:
+            e = r["effects"][key]
+            if not e or e["lo"] is None:
+                continue
+            sure = cd.clear(e)
+            data.append({"row": f"{label} · {r['label']}", "measure": label, "dataset": r["label"], "diff": e["diff"],
+                         "lo": e["lo"], "hi": e["hi"], "A": e["a"], "B": e["b"],
+                         "verdict": ("better" if (e["diff"] > 0) == better else "worse") if sure else "within chance"})
+    if not data:
+        return
+    df = pd.DataFrame(data)
+    order = list(dict.fromkeys(df["row"]))
+    colour = alt.Color("verdict:N", scale=alt.Scale(domain=["better", "worse", "within chance"],
+                                                    range=[UP, DOWN, "#8C8F95"]), legend=alt.Legend(title=None, orient="top"))
+    y = alt.Y("row:N", sort=order, title=None, axis=alt.Axis(labelLimit=320))
+    tip = [alt.Tooltip("measure:N"), alt.Tooltip("dataset:N"), alt.Tooltip("diff:Q", title="B − A", format="+.1f"),
+           alt.Tooltip("lo:Q", title="range from", format="+.1f"), alt.Tooltip("hi:Q", title="range to", format="+.1f"),
+           alt.Tooltip("A:Q", format=".1f"), alt.Tooltip("B:Q", format=".1f"), alt.Tooltip("verdict:N")]
+    base = alt.Chart(df).encode(y=y, color=colour, tooltip=tip)
+    bars = base.mark_rule(strokeWidth=3).encode(x=alt.X("lo:Q", title="B − A (points out of 100)"), x2="hi:Q")
+    dots = base.mark_circle(size=90, opacity=1).encode(x="diff:Q")
+    zero = alt.Chart(pd.DataFrame({"x": [0]})).mark_rule(strokeDash=[4, 3], color="#8C8F95").encode(x="x:Q")
+    st.altair_chart((zero + bars + dots).properties(height=max(120, 26 * len(order))), width="stretch")
+    st.caption("Each row: the difference B − A as a dot, its 95% range as a bar; the dashed line is no change. A bar "
+               "that does not cross the line is a clear difference.")
+
+
+def hills(rows):
+    """How one measure is spread over the papers in A and B, as two hills (density over the papers)."""
+    import altair as alt
+    import pandas as pd
+    with st.expander("How the papers are spread: one measure as two hills", icon=":material/area_chart:"):
+        h1, h2 = st.columns(2)
+        labels = {k: lab for k, lab, _, _ in cd.EFFECTS}
+        key = h1.selectbox("Measure", [k for k, _, _, _ in cd.EFFECTS if k != "decline_prec"], format_func=labels.get,
+                           key="cmp_hill_m")
+        ds = h2.selectbox("Dataset", [r["label"] for r in rows], key="cmp_hill_d")
+        r = next(x for x in rows if x["label"] == ds)
+        va, vb = r["per_paper"][key]
+        if len(va) < 3 or len(vb) < 3:
+            st.caption("Too few papers with this measure for a hill.")
+            return
+        df = pd.DataFrame([{"run": f"A · {ra}", "value": v} for v in va] + [{"run": f"B · {rb}", "value": v} for v in vb])
+        chart = alt.Chart(df).transform_density("value", groupby=["run"], as_=["value", "density"], extent=[0, 100],
+                                                bandwidth=6).mark_area(opacity=.42, line=True).encode(
+            x=alt.X("value:Q", title=f"{labels[key]} per paper (out of 100)", scale=alt.Scale(domain=[0, 100])),
+            y=alt.Y("density:Q", title=None, axis=alt.Axis(labels=False, ticks=False)),
+            color=alt.Color("run:N", scale=alt.Scale(range=["#2a78d6", "#eb6834"]), legend=alt.Legend(title=None, orient="top")))
+        st.altair_chart(chart.properties(height=220), width="stretch")
+        st.caption(f"Each hill is one run: how its papers' {labels[key].lower()} values are spread ({len(va)} and "
+                   f"{len(vb)} papers). A whole hill moving means most papers changed; a changed tail means a few did.")
 
 
 def effects_table(rows):
@@ -253,7 +316,9 @@ def results_card():
             + ". Everything else is within chance.</div>")
     else:
         st.html('<div class="cp-verdict">No clear difference: every change is within chance.</div>')
+    forest(rows)
     st.html(effects_table(rows))
+    hills(rows)
     money = lambda c: "–" if c["cost"] is None else MD_DOLLAR + f"{c['cost']:.4f}"
     secs = lambda c: "–" if c["secs"] is None else f"{c['secs']:.0f} s"
     rel = (f" ({signed(100 * (cost_b['cost'] / cost_a['cost'] - 1), 0)} %)"
