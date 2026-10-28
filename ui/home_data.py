@@ -110,3 +110,52 @@ def run_line(run, hist: dict) -> dict:
     return {"run_id": run.run_id, "folder": run.folder, "status": label, "kind": kind, "source": run.source,
             "started": started, "done": done, "total": run.total or done,
             "questions": h.get("questions"), "cost": h.get("cost")}
+
+
+# ------------------------------------------------------------------------------------ one run in a few numbers
+SUMMARY_VERSION = 3           # part of the cache key on disk: raise it when summarize() changes
+MODALITY = {"text": "Text", "table": "Table", "image": "Figure", "figure": "Figure"}
+
+
+def summarize(data: dict, glance: list) -> dict:
+    """What Home shows of one run: the headline measures per dataset (the same numbers as Results), where the
+    questions end up, what the answers cite, and the billed cost. data: results_data.load(); glance:
+    results_data.glance(data). Small and plain, so it can be cached on disk."""
+    qs = data["questions"]
+    answered = [r for r in qs if not r["abstained"]]
+    declined = [r for r in qs if r["abstained"]]
+    cited = {}
+    for r in qs:
+        for c in r["cited"]:
+            m = MODALITY.get(c.get("modality"))
+            if m:
+                cited[m] = cited.get(m, 0) + 1
+    checks = [r for r in qs if r["cmci"] is not None]
+    billed = sum(p["billed"] for p in data["papers"])
+    nominal = sum(p["nominal"] for p in data["papers"])
+    return {
+        "papers": len(data["papers"]), "questions": len(qs), "billed": billed,
+        "cost_q": billed / len(qs) if qs else None,
+        "nominal_q": nominal / len(qs) if qs else None,      # without the cache: comparable across runs
+        "groups": [{"label": g["label"], "questions": g["questions"],
+                    "correct": (g["correct"] or {}).get("mean"), "correct_kind": g["correct_kind"],
+                    "faith": (g["faith"] or {}).get("mean"), "cit_f1": (g["cit_f1"] or {}).get("mean")}
+                   for g in glance],
+        "flow": {"answered": {"right": sum(r["correct"] == 1 for r in answered),
+                              "wrong": sum(r["correct"] == 0 for r in answered),
+                              "unknown": sum(r["correct"] is None for r in answered)},
+                 "declined": {"right": sum(r["gold_none"] is True for r in declined),
+                              "wrong": sum(r["gold_none"] is False for r in declined),
+                              "unknown": sum(r["gold_none"] is None for r in declined)}},
+        "cited": cited,
+        "cmci_checks": len(checks), "conflicts": sum(1 for r in checks if r["cmci"] > 0),
+    }
+
+
+def spread(values, fmt="{:.0f}"):
+    """'47–86' for values that differ once rounded, '47' when they do not, None without values."""
+    v = [x for x in values if x is not None]
+    if not v:
+        return None
+    lo, hi = fmt.format(min(v)), fmt.format(max(v))
+    return lo if lo == hi else f"{lo}–{hi}"

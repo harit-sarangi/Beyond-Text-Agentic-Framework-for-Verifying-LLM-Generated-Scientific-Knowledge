@@ -77,3 +77,32 @@ def test_run_line_status_and_counts():
     assert line["status"] == "Finished" and line["done"] == 7
     assert hd.run_line(_run(status="stopped", stop_kind="user"), {})["status"] == "Stopped by you"
     assert hd.run_line(_run(status="weird"), {})["status"] == "Interrupted"
+
+
+def _q(**kw):
+    base = dict(abstained=False, correct=None, gold_none=None, cited=[], cmci=None)
+    base.update(kw)
+    return base
+
+
+def test_summary_flow_citations_conflicts_and_cost():
+    qs = [_q(correct=1.0, cited=[{"modality": "text"}, {"modality": "image"}], cmci=0.0),
+          _q(correct=0.0, cited=[{"modality": "table"}], cmci=50.0),
+          _q(),                                                        # answered, no gold answer
+          _q(abstained=True, gold_none=True), _q(abstained=True, gold_none=False)]
+    data = {"questions": qs, "papers": [{"billed": 0.0, "nominal": 0.05}]}
+    glance = [{"label": "SPIQA", "questions": 5, "correct": {"mean": 50.0}, "correct_kind": "judge",
+               "faith": {"mean": 70.0}, "cit_f1": None}]
+    s = hd.summarize(data, glance)
+    assert s["flow"]["answered"] == {"right": 1, "wrong": 1, "unknown": 1}
+    assert s["flow"]["declined"] == {"right": 1, "wrong": 1, "unknown": 0}
+    assert s["cited"] == {"Text": 1, "Figure": 1, "Table": 1}
+    assert s["cmci_checks"] == 2 and s["conflicts"] == 1
+    assert s["cost_q"] == 0.0 and abs(s["nominal_q"] - 0.01) < 1e-12      # answered from the cache: billed 0
+    assert s["groups"][0]["correct"] == 50.0 and s["groups"][0]["cit_f1"] is None
+
+
+def test_spread():
+    assert hd.spread([47.2, 86.4]) == "47–86"
+    assert hd.spread([46.1, 45.9]) == "46"
+    assert hd.spread([None]) is None

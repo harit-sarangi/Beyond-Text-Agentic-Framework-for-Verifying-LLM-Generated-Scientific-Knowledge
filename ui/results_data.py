@@ -17,7 +17,8 @@ from ui import corpus, runs
 
 GROUP_ORDER = ["orkg", "docbench", "vectara", "vectara_noq", "own"]
 GROUP_LABEL = {"orkg": "ORKG EmpiRE", "docbench": "DocBench", "vectara": "Vectara with questions",
-               "vectara_noq": "Vectara general questions", "own": "Your own files"}
+               "vectara_noq": "Vectara general questions", "own": "Your own files",
+               "qasper": "QASPER", "spiqa": "SPIQA", "mmlongbench": "MMLongBench-Doc"}   # E10 test sets
 STAGE_BUCKETS = [("Judge", "Stage 4"), ("Answering", "Stage 3"), ("Evaluation", "Stage 2"),
                  ("Figure descriptions", "Stage 1")]
 ROLE_LABEL = [("vision_model", "Figure descriptions"), ("reasoning_model", "Answering"), ("auditor_model", "Judge"),
