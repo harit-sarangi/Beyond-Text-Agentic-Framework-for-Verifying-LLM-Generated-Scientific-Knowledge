@@ -36,6 +36,16 @@ def _general():
     return bank.get("_universal_queries") or core.DEFAULT_UNIVERSAL_QUERIES
 
 
+@st.cache_data(ttl=300, show_spinner=False)
+def _all_papers():
+    """Every paper on this computer (data/raw_inputs) and every extracted paper."""
+    found = set(corpus.scan_documents())
+    if os.path.isdir(ed.EXTRACTED_DIR):
+        found |= {d for d in os.listdir(ed.EXTRACTED_DIR)
+                  if os.path.exists(os.path.join(ed.EXTRACTED_DIR, d, "extracted_manifest.json"))}
+    return sorted(found)
+
+
 def _csv(rows):
     return pd.DataFrame(rows).to_csv(index=False).encode("utf-8")
 
@@ -95,16 +105,43 @@ with t_sets:
         new_name = n1.text_input("Name", key="qs_new_name", placeholder="for example: MCP case study")
         scope = n2.segmented_control("For", ["all", "papers"], default="all", key="qs_new_scope", required=True,
                                      format_func={"all": "all papers", "papers": "chosen papers"}.get)
-        typed = st.text_area("Questions, one per line", key="qs_new_text", height=110, disabled=scope == "papers",
-                             help="For a set for chosen papers, upload a file with the columns doc_id and question.")
+        draft = ss.setdefault("qs_draft", [])           # questions for chosen papers, collected before saving
+        typed = ""
+        if scope == "all":
+            typed = st.text_area("Questions, one per line", key=f"qs_new_text_{ss.get('qs_n', 0)}", height=110)
+        else:
+            p1, p2 = st.columns([1, 1.4], gap="large")
+            targets = p1.multiselect("Paper(s)", _all_papers(), key=f"qs_pp_docs_{ss.get('qs_n', 0)}",
+                                     placeholder="Choose one or more papers")
+            pp_text = p2.text_area("Question(s) for these papers, one per line", height=110,
+                                   key=f"qs_pp_text_{ss.get('qs_pp_n', 0)}")
+            if p2.button("Add to the set", key="qs_pp_add", disabled=not (targets and pp_text.strip()),
+                         icon=":material/add:"):
+                for did in targets:
+                    draft += [{"question": q["question"], "doc_id": did}
+                              for q in corpus.typed_questions(pp_text, prefix="set")]
+                ss.qs_pp_n = ss.get("qs_pp_n", 0) + 1            # empties the box; the papers stay chosen
+                st.rerun()
+            p1.caption("Repeat for other papers as often as needed; the questions collect below.")
         up = st.file_uploader("Or upload a file (JSON, CSV, TXT): 'question', optional 'ground_truth'"
                               + (", and 'doc_id' for each question" if scope == "papers" else ""),
                               type=["json", "csv", "txt"], key=f"qs_new_file_{ss.get('qs_n', 0)}")
         qs_new, problem = [], None
         if up is not None:
             qs_new, problem = corpus.parse_questions(up.name, up.getvalue(), prefix="set")
-        if typed.strip() and scope == "all":
+        if typed.strip():
             qs_new = corpus.typed_questions(typed, prefix="set") + list(qs_new)
+        if scope == "papers":
+            qs_new = list(draft) + list(qs_new)
+            if draft:
+                st.markdown(f"**{len(draft)} question{'s' if len(draft) != 1 else ''} added so far**")
+                for i, q in enumerate(draft):
+                    r1, r2 = st.columns([12, 1], vertical_alignment="center")
+                    r1.html(f'<span style="font-family:\'IBM Plex Mono\',monospace;font-size:12px;opacity:.7">'
+                            f'{esc(q["doc_id"])}</span> &nbsp; {esc(q["question"])}')
+                    if r2.button("", icon=":material/close:", key=f"qs_pp_del_{i}", help="Remove this question"):
+                        draft.pop(i)
+                        st.rerun()
         if problem:
             st.error(f"{up.name}: {problem}")
         exists = new_name.strip() in {x["name"] for x in sets}
@@ -113,7 +150,8 @@ with t_sets:
                    + (" · a set with this name exists and will be replaced" if exists else ""))
         if st.button("Save the set", type="primary", disabled=not (new_name.strip() and ready), key="qs_new_save"):
             qsets.save(qsets.upsert(sets, new_name, scope, qs_new))
-            ss.qs_n = ss.get("qs_n", 0) + 1
+            ss.qs_n = ss.get("qs_n", 0) + 1                    # empties the form
+            ss.qs_draft = []
             st.toast(f"Saved '{new_name.strip()}' ({len(ready)} questions).")
             st.rerun()
 
