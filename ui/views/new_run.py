@@ -11,7 +11,7 @@ import streamlit as st
 from src import pipeline_core as core
 from src.utils.cost_tracker import AVAILABLE_MODELS, normalize_model_name
 from src.utils.pipeline_runner import CUSTOM_ADD, CUSTOM_ONLY, compose_doc_queries, pipeline_runner
-from ui import corpus, kit
+from ui import corpus, home_data, kit
 from ui.glossary import GLOSSARY, help_text, short
 
 ss = st.session_state
@@ -570,17 +570,28 @@ STAGE_LABEL = {"answering": "Answering", "judge": "Judge", "image_check": "Image
 
 def step_start():
     kit.card_head("Step 4 of 4", "Check and start")
-    bud = _budget()
+    # both limits: the key's weekly limit and the monthly cap of the organisation behind the key (as on Home)
+    bud = home_data.budget_view(_budget(), home_data.monthly_cap())
     m1, m2, m3, m4, m5 = st.columns(5)
     m1.metric("Papers", len(sel))
     m2.metric("Questions", tot_q)
     m3.metric("Estimated cost", f"${(tot_lo + tot_hi) / 2:.2f}", help=help_text("estimate"),
-              delta=f"range ${tot_lo:.2f} – ${tot_hi:.2f}", delta_color="off", delta_arrow="off")
+              delta=f"range {MD_DOLLAR}{tot_lo:.2f} – {MD_DOLLAR}{tot_hi:.2f}", delta_color="off", delta_arrow="off")
     m4.metric("Estimated time", corpus.fmt_seconds(tot_sec) if sel else "–", help=help_text("estimate"))
-    if bud.get("left") is not None:
-        m5.metric("Budget left this week", f"${bud['left']:.2f}", help=f"OpenRouter key limit. Resets {bud.get('reset')}.")
+    if bud["ok"] and bud["usable"] is not None:
+        parts = [f"weekly limit of the key: {MD_DOLLAR}{bud['week_left']:.2f} left"
+                 + (f", resets {bud['week_reset']}" if bud.get("week_reset") else "")
+                 if bud["week_left"] is not None else "no weekly limit on the key"]
+        if bud["month_left"] is not None:
+            parts.append(f"monthly cap of the organisation: {MD_DOLLAR}{bud['month_left']:.2f} left of "
+                         f"{MD_DOLLAR}{bud['month_cap']:.2f}" + (f", resets {bud['month_reset']}" if bud.get("month_reset")
+                                                                  else ""))
+        m5.metric("Budget you can spend now", f"${bud['usable']:.2f}",
+                  help="The smaller of the two limits: " + "; ".join(parts) + ". The organisation's own count of the "
+                       "month can be slightly higher than the key's.")
     else:
-        m5.metric("Budget left this week", "unknown", help="The key status could not be read (offline or no key).")
+        m5.metric("Budget you can spend now", "unknown" if not bud["ok"] else "no limit",
+                  help=bud["text"] if not bud["ok"] else "No spending limit is set on the key.")
 
     if sel:
         st.markdown("**Questions per paper** — exactly what will be asked (built by the same code the run uses)")
@@ -630,10 +641,17 @@ def step_start():
         c1.error(msg)
         if step_no != 4:
             c2.button(f"Go to step {step_no}", key=f"nr_go_fix_{step_no}", on_click=_go, args=(step_no,), width="stretch")
-    if not blockers and bud.get("left") is not None and tot_hi > bud["left"]:
-        st.warning(f"The estimate (up to {MD_DOLLAR}{tot_hi:.2f}) may exceed the budget left this week "   # not maths
-                   f"({MD_DOLLAR}{bud['left']:.2f}). "
-                   "If the budget runs out, the run stops; finished papers are kept.")
+    usable = bud.get("usable") if bud["ok"] else None
+    limit = "monthly cap" if bud.get("binding") == "month" else "weekly limit"
+    when = (bud.get("month_reset") if bud.get("binding") == "month" else bud.get("week_reset")) or "the next reset"
+    if not blockers and usable is not None and usable <= 0:
+        st.error(f"No budget left: the {limit} is used up until {when}. Paid calls fail, so the run stops at the first "
+                 "one; papers whose answers are all stored from earlier runs still finish (free).",
+                 icon=":material/block:")
+    elif not blockers and usable is not None and (bud.get("low") or tot_hi > usable):
+        st.warning(f"Only {MD_DOLLAR}{usable:.2f} can be spent now (the {limit}, until {when}); the estimate is up to "
+                   f"{MD_DOLLAR}{tot_hi:.2f}. If the budget runs out, the run stops; finished papers are kept and the "
+                   "same run continues after the reset.", icon=":material/warning:")
 
     kit.models_status_caption()
     c1, c2 = st.columns([1, 2], vertical_alignment="center")
