@@ -6,6 +6,10 @@ enableXsrfProtection = false
 enableStaticServing = true
 maxUploadSize = 500
 
+[client]
+# viewer: no Deploy button or developer options; the menu at the top right keeps Settings (light/dark theme)
+toolbarMode = "viewer"
+
 [browser]
 gatherUsageStats = false
 
