@@ -1,7 +1,8 @@
 """Compare: two runs side by side. What differs in their models and settings, their measures per dataset with the
 difference, and the same measures on only the papers both runs did (like for like). Further down, folded away: all
-runs from the run history, a run's master evaluation dashboard, and the export of all results (JSON, CSV).
-Replaces the classic 'Benchmark Comparison' page (all its functions are here)."""
+runs from the run history and the export of all results (JSON, CSV). Replaces the classic 'Benchmark Comparison'
+page; its view of the older 'master evaluation dashboard' (an HTML summary with the measures of September) was left
+out on purpose (Oct 28)."""
 import glob
 import html
 import json
@@ -206,25 +207,6 @@ with st.expander("All runs, from the run history", icon=":material/table_rows:")
                                     "cost": st.column_config.NumberColumn("Cost ($, nominal)", format="%.2f")})
     else:
         st.caption("No run history yet.")
-
-with st.expander("Master evaluation dashboard of a run", icon=":material/dashboard:"):
-    dashboards = sorted(glob.glob(os.path.join("reports", "Master_Reports", "**", "master_evaluation_dashboard.html"),
-                                  recursive=True), key=os.path.getmtime, reverse=True)
-    if not dashboards:
-        st.caption("No master dashboards yet: a run writes one when it finishes.")
-    else:
-        pick = st.selectbox("Dashboard", dashboards, key="cmp_dash",
-                            format_func=lambda x: os.path.basename(os.path.dirname(x)) or "all runs")
-        run_dir = os.path.join(REPORTS, os.path.basename(os.path.dirname(pick)).replace("Master_Report_",
-                                                                                        "Stage_2_Report_"))
-        if os.path.isdir(run_dir):
-            try:
-                from src.utils.static_sync import ensure_single_run_linked
-                ensure_single_run_linked(run_dir)          # the dashboard's links to the run's files
-            except Exception:
-                pass
-        with open(pick, encoding="utf-8") as f:
-            st.components.v1.html(f.read(), height=880, scrolling=True)
 
 with st.expander("Export all results", icon=":material/download:"):
     st.caption("Every paper of every run: its result summary as JSON, or the main measures as CSV.")
