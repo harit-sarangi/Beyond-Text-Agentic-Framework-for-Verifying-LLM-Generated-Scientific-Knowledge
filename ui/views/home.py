@@ -173,18 +173,22 @@ st.html("""<style>
 /* the budget: figures set like the large numbers above; a low-budget warning that folds into a badge */
 .st-key-hm_budget [data-testid="stMetricValue"] { font-weight: 600; letter-spacing: -0.02em; font-size: 2.3rem;
   font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
-.hm-warn { display: inline-flex; align-items: center; gap: 0; max-width: 100%; margin-top: 4px; padding: 10px 14px;
-  border-radius: 10px; background: rgba(250,178,25,.16); border: 1px solid rgba(250,178,25,.45); cursor: default;
-  font-size: 14px; line-height: 1.5; outline: none; }
-.hm-warn .ic { flex: 0 0 auto; width: 22px; height: 22px; border-radius: 50%; background: #E0A019; color: #1B1E23;
-  font-weight: 700; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; }
-.hm-warn .tx { overflow: hidden; max-width: 520px; max-height: 6em; opacity: 1; margin-left: 10px;
-  animation: hmFold .5s ease-in 6s forwards; }
-.hm-warn { animation: hmBadge .5s ease-in 6s forwards; }
-.hm-warn:hover, .hm-warn:focus, .hm-warn:hover .tx, .hm-warn:focus .tx { animation: none; }
-@keyframes hmFold { to { max-width: 0; max-height: 22px; opacity: 0; margin-left: 0; } }
-@keyframes hmBadge { to { padding: 5px; border-radius: 999px; } }
-@media (prefers-reduced-motion: reduce) { .hm-warn, .hm-warn .tx { animation: none; } }
+.hm-warn { position: relative; display: inline-flex; margin-top: 6px; cursor: default; outline: none; }
+.hm-warn .ic { width: 26px; height: 26px; border-radius: 50%; background: #E0A019; color: #1B1E23; font-weight: 700;
+  font-size: 15px; display: inline-flex; align-items: center; justify-content: center;
+  box-shadow: 0 0 0 4px rgba(224,160,25,.22); }
+/* the message floats below the badge, over the empty space under the card (opaque, the same in light and dark
+   mode), shown for 6 s, then on hover */
+.hm-warn .tx { position: absolute; left: -6px; top: calc(100% + 10px); width: min(420px, 80vw); z-index: 20;
+  padding: 10px 14px; border-radius: 10px; background: #F6E7C1; color: #3A2A00; border: 1px solid #E0A019;
+  font-size: 14px; line-height: 1.5; box-shadow: 0 6px 22px rgba(0,0,0,.18); pointer-events: none;
+  animation: hmHide .4s ease-in 6s forwards; }
+.hm-warn .tx::after { content: ""; position: absolute; left: 14px; bottom: 100%; border: 7px solid transparent;
+  border-bottom-color: #E0A019; }
+.hm-warn:hover .tx, .hm-warn:focus .tx { animation: none; opacity: 1; visibility: visible; }
+@keyframes hmHide { to { opacity: 0; visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { .hm-warn .tx { animation: none; opacity: 0; visibility: hidden; }
+  .hm-warn:hover .tx, .hm-warn:focus .tx { opacity: 1; visibility: visible; } }
 .hm-foot { margin-top: 70px; padding-top: 18px; border-top: 1px solid rgba(128,128,128,.25); font-size: 12.5px; opacity: .6; }
 @media (max-width: 900px) { .hm-two { grid-template-columns: 1fr; } .hm-big, .hm-stages { grid-template-columns: 1fr 1fr; }
   .hm-stage::before { display: none; } }
@@ -203,11 +207,18 @@ summ = _summary(latest.folder, _stamp(latest.folder), home_data.SUMMARY_VERSION)
 DRAWING = """
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 400">
   <style>
-  path.c { fill: none; stroke-width: 1.6; stroke-dasharray: 1; stroke-dashoffset: 1; animation: d 1.1s ease-out forwards; }
-  path.c2 { animation-delay: .35s; } path.c3 { animation-delay: .7s; }
-  .v { opacity: 0; animation: f .5s ease-out forwards; }
-  .v1 { animation-delay: 1.1s; } .v2 { animation-delay: 1.45s; } .v3 { animation-delay: 1.8s; }
-  @keyframes d { to { stroke-dashoffset: 0; } } @keyframes f { to { opacity: 1; } }
+  path.c { fill: none; stroke-width: 1.6; stroke-dasharray: 1; stroke-dashoffset: 1; animation: d1 14s ease-out infinite; }
+  path.c2 { animation-name: d2; } path.c3 { animation-name: d3; }
+  .v { opacity: 0; animation: v1 14s ease-out infinite; } .v2 { animation-name: v2; } .v3 { animation-name: v3; }
+  @keyframes d1 { 0% { stroke-dashoffset: 1; opacity: 1; } 8% { stroke-dashoffset: 0; } 90% { stroke-dashoffset: 0; opacity: 1; }
+    97%, 100% { stroke-dashoffset: 0; opacity: 0; } }
+  @keyframes d2 { 0%, 2.5% { stroke-dashoffset: 1; opacity: 1; } 10.5% { stroke-dashoffset: 0; } 90% { stroke-dashoffset: 0; opacity: 1; }
+    97%, 100% { stroke-dashoffset: 0; opacity: 0; } }
+  @keyframes d3 { 0%, 5% { stroke-dashoffset: 1; opacity: 1; } 13% { stroke-dashoffset: 0; } 90% { stroke-dashoffset: 0; opacity: 1; }
+    97%, 100% { stroke-dashoffset: 0; opacity: 0; } }
+  @keyframes v1 { 0%, 8% { opacity: 0; } 11.5%, 90% { opacity: 1; } 97%, 100% { opacity: 0; } }
+  @keyframes v2 { 0%, 10.5% { opacity: 0; } 14%, 90% { opacity: 1; } 97%, 100% { opacity: 0; } }
+  @keyframes v3 { 0%, 13% { opacity: 0; } 16.5%, 90% { opacity: 1; } 97%, 100% { opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { path.c { stroke-dashoffset: 0; animation: none; } .v { opacity: 1; animation: none; } }
   </style>
   <rect x="1" y="66" width="228" height="268" rx="12" fill="#1F2227" stroke="#3A3F46"/>
@@ -464,7 +475,7 @@ with right:
             if b["usable"] is not None and b["usable"] <= 0:
                 st.error(b["text"], icon=":material/block:")
             elif b["low"]:            # shown for a few seconds, then folded into a "!" badge; hover opens it again
-                st.html(f'<div class="hm-warn" tabindex="0" title="{esc(b["text"])}"><span class="ic">!</span>'
+                st.html(f'<div class="hm-warn" tabindex="0" aria-label="{esc(b["text"])}"><span class="ic">!</span>'
                         f'<span class="tx">{esc(b["text"])}</span></div>')
 
 st.html('<div class="hm-foot">Beyond Text · Master\'s thesis, 2026 · The definitions of every measure are in the '
