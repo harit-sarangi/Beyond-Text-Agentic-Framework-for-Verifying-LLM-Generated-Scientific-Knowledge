@@ -1,207 +1,96 @@
-"""Page 4: Evidence Viewer - Multimodal evidence gallery with citations."""
-import streamlit as st
+"""Evidence: any extracted paper as the system sees it, also papers no run has done yet. The paper picker, the runs
+that did the paper (open one in Results; its questions with their citations), and the evidence viewer that Results
+uses too (ui/evidence_view.py), here with the citations and CMCI conflicts of all runs.
+Replaces the classic 'Evidence Viewer' page (all its functions are here: tables, figures, text blocks, the cited
+evidence per question)."""
+import html
 import os
 import sys
-import json
-import glob
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
-st.set_page_config(page_title="Evidence Viewer", page_icon="🔍", layout="wide")
+import streamlit as st
 
-from src.utils.ui_common import render_sidebar_status
-render_sidebar_status()
+from ui import corpus, evidence_data as ed, evidence_view, kit, results_data as rd
 
-st.title("🔍 Evidence Viewer")
-st.caption("Explore extracted modalities and cited evidence for each document")
+ss = st.session_state
+esc = lambda x: html.escape(str(x))
 
-
-def resolve_image_path(raw_path: str, doc_id: str, extracted_dir: str = "data/extracted_modalities") -> str | None:
-    """Robustly resolves image paths, handling relative paths and duplicate directory prefixes."""
-    if not raw_path:
-        return None
-    doc_dir = os.path.join(extracted_dir, doc_id)
-    clean = raw_path.replace("\\", "/")
-
-    candidates = [
-        clean,
-        os.path.join(doc_dir, clean),
-        os.path.join(doc_dir, "images", os.path.basename(clean)),
-        os.path.join(os.getcwd(), clean) if not os.path.isabs(clean) else None,
-    ]
-    # Check deduplication of repeated segments (e.g. data/extracted_modalities/<doc>/data/extracted_modalities/...)
-    parts = clean.split("/")
-    for i in range(1, len(parts)):
-        sub = "/".join(parts[i:])
-        candidates.append(sub)
-        candidates.append(os.path.join(os.getcwd(), sub))
-        candidates.append(os.path.join(doc_dir, sub))
-
-    for c in candidates:
-        if c and os.path.exists(c):
-            return os.path.normpath(c)
-
-    # Glob search in doc_dir/images
-    base_name = os.path.basename(clean)
-    if base_name:
-        glob_match = glob.glob(os.path.join(doc_dir, "**", base_name), recursive=True)
-        if glob_match and os.path.exists(glob_match[0]):
-            return os.path.normpath(glob_match[0])
-
-    return None
+kit.header("Evidence", "Any paper as the system sees it after extraction: its text blocks, tables and figures with "
+           "their IDs, where each sits on its page, and where runs cited them.", eyebrow="Look inside a paper")
+kit.run_banner()
 
 
-# List available documents
-extracted_dir = "data/extracted_modalities"
-if not os.path.exists(extracted_dir):
-    st.info("No extracted documents found. Run the pipeline first!")
+@st.cache_data(ttl=120, show_spinner=False)
+def _papers():
+    """Extracted papers: id -> dataset label (papers outside the datasets count as own files)."""
+    docs = {d.doc_id: d.dataset for d in corpus.scan_documents().values()}
+    out = {}
+    if os.path.isdir(ed.EXTRACTED_DIR):
+        for d in os.listdir(ed.EXTRACTED_DIR):
+            if os.path.exists(os.path.join(ed.EXTRACTED_DIR, d, "extracted_manifest.json")):
+                out[d] = rd.label_of(docs.get(d, "own"))
+    return out
+
+
+@st.cache_data(ttl=60, show_spinner=False)
+def _usage(doc):
+    return ed.usage(doc)
+
+
+papers = _papers()
+if not papers:
+    st.info("No paper has been extracted yet. Start a run under New run; its papers appear here.")
     st.stop()
 
-doc_ids = sorted([
-    d for d in os.listdir(extracted_dir)
-    if os.path.isdir(os.path.join(extracted_dir, d))
-    and os.path.exists(os.path.join(extracted_dir, d, "extracted_manifest.json"))
-])
+opened = ss.pop("ev_open", None) or st.query_params.get("doc")   # handed over, or in the address (?doc=...)
+if opened in papers:
+    ss.ev_doc = opened
 
-if not doc_ids:
-    st.info("No extracted documents found.")
-    st.stop()
+c1, c2 = st.columns([1, 2], gap="large")
+groups = ["All"] + sorted(set(papers.values()))
+grp = c1.selectbox("Dataset", groups, key="ev_group")
+shown = sorted(d for d, g in papers.items() if grp == "All" or g == grp)
+if ss.get("ev_doc") not in shown:
+    ss.ev_doc = shown[0]
+doc = c2.selectbox(f"Paper ({len(shown):,} extracted)", shown, key="ev_doc",
+                   format_func=lambda d: f"{d} · {papers[d]}")
 
-selected_doc = st.selectbox("Select Document", doc_ids)
+st.query_params.update(doc=doc)
+runs_here = _usage(doc)
+with kit.card("ev_runs"):
+    kit.card_head("Used in runs", f"{len(runs_here)} run{'s' if len(runs_here) != 1 else ''} did this paper"
+                  if runs_here else "No run has done this paper yet")
+    for i, r in enumerate(runs_here[:8]):
+        a, b = st.columns([5, 1.3], vertical_alignment="center")
+        nconf = len(r["conflict"])
+        a.html(f'<span style="font-family:\'IBM Plex Mono\',monospace;font-size:13px">{esc(r["run_id"])}</span> '
+               f'<span style="opacity:.65;font-size:13px">· {len(r["questions"])} questions · '
+               f'{sum(r["cited"].values())} citations of {len(r["cited"])} pieces</span>'
+               + (f' <span style="border-radius:999px;padding:1px 8px;font-size:12px;font-weight:600;'
+                  f'background:#F7DCE0;color:#8E1A28">{nconf} piece{"s" if nconf != 1 else ""} in a CMCI conflict</span>'
+                  if nconf else ""))
+        if b.button("Open in Results", key=f"ev_open_{i}", width="stretch",
+                    help="Open this paper of this run on the Results page"):
+            ss.res_open, ss.res_paper = r["folder"], doc
+            st.switch_page("views/results.py")
+    if len(runs_here) > 8:
+        st.caption(f"... and {len(runs_here) - 8} older runs.")
+    if runs_here:
+        with st.expander("The questions of a run and what their answers cite"):
+            r = runs_here[st.selectbox("Run", range(len(runs_here)), key="ev_qrun",
+                                       format_func=lambda i: runs_here[i]["run_id"])]
+            for q in r["questions"]:
+                st.html(f'<div style="margin:12px 0 2px 0;font-weight:600">{esc(q["question"])}</div>'
+                        f'<div style="font-size:14px;line-height:1.55">{esc(q["answer"][:600])}'
+                        f'{"…" if len(q["answer"]) > 600 else ""}</div>'
+                        '<div style="margin-top:4px">' + " ".join(
+                            f'<span style="font-family:\'IBM Plex Mono\',monospace;font-size:12px;border-radius:4px;'
+                            f'padding:1px 6px;background:color-mix(in srgb,currentColor 10%,transparent)">{esc(c)}</span>'
+                            for c in dict.fromkeys(q["cited"])) + "</div>")
 
-if selected_doc:
-    manifest_path = os.path.join(extracted_dir, selected_doc, "extracted_manifest.json")
-    with open(manifest_path, "r", encoding="utf-8") as f:
-        manifest = json.load(f)
-
-    modalities = manifest.get("modalities", {})
-
-    # Summary KPI cards
-    col1, col2, col3, col4 = st.columns(4)
-    col1.metric("Text Blocks", len(modalities.get("text", [])))
-    col2.metric("Tables", len(modalities.get("tables", [])))
-    col3.metric("Images", len(modalities.get("images", [])))
-
-    # Check if pipeline trace exists
-    trace_pattern = os.path.join("reports", "Stage_2_Reports", "**", f"eval_{selected_doc}", "pipeline_trace.json")
-    matching_traces = glob.glob(trace_pattern, recursive=True)
-    matching_traces.sort(key=os.path.getmtime, reverse=True)
-    col4.metric("Verification Runs", len(matching_traces))
-
-    st.markdown("---")
-
-    # Tabs for each modality + cited evidence
-    tab1, tab2, tab3, tab4 = st.tabs(["📊 Tables", "🖼️ Images", "📄 Text Blocks", "🎯 Cited Evidence by Query"])
-
-    with tab1:
-        tables = modalities.get("tables", [])
-        if not tables:
-            st.info("No tables extracted.")
-        for tbl in tables:
-            with st.expander(f"Table: {tbl['id']} (Page {tbl.get('page', 'N/A')})"):
-                if tbl.get("caption"):
-                    st.caption(tbl["caption"])
-                if tbl.get("markdown"):
-                    st.markdown(tbl["markdown"])
-                st.json({
-                    "id": tbl["id"],
-                    "row_count": tbl.get("row_count"),
-                    "col_count": tbl.get("col_count"),
-                    "bbox": tbl.get("bbox"),
-                    "page": tbl.get("page")
-                })
-
-    with tab2:
-        images = modalities.get("images", [])
-        if not images:
-            st.info("No images extracted for this document.")
-        else:
-            cols = st.columns(3)
-            for idx, img in enumerate(images):
-                with cols[idx % 3]:
-                    img_path = img.get("path") or img.get("image_path")
-                    resolved_path = resolve_image_path(img_path, selected_doc, extracted_dir)
-                    if resolved_path and os.path.exists(resolved_path):
-                        st.image(resolved_path, caption=f"{img['id']} (Page {img.get('page', 'N/A')})", use_container_width=True)
-                        if img.get("caption"):
-                            st.caption(f"**Caption:** {img['caption']}")
-                    elif img.get("extraction_method") in ("docx_native_chart", "docx_shape_drawing"):
-                        # Native Word chart or shape diagram: no image file, its content was read from the document
-                        st.markdown(f"**{img['id']}** ({img.get('format')}, read from the document)")
-                        if img.get("caption"):
-                            st.caption(f"**Caption:** {img['caption']}")
-                        st.json(img.get("parsed_vision", {}))
-                    else:
-                        st.warning(f"Image file not found: {img_path}")
-                    st.text(f"Page: {img.get('page', 'N/A')} | Res: {img.get('width', '?')}x{img.get('height', '?')}")
-
-    with tab3:
-        text_blocks = modalities.get("text", [])
-        if not text_blocks:
-            st.info("No text blocks extracted.")
-        else:
-            page_size = 20
-            total_pages = max(1, (len(text_blocks) + page_size - 1) // page_size)
-            page_num = st.number_input("Page", 1, total_pages, 1)
-
-            start = (page_num - 1) * page_size
-            end = min(start + page_size, len(text_blocks))
-
-            for txt in text_blocks[start:end]:
-                with st.expander(f"{txt['id']} (Page {txt.get('page', 'N/A')})"):
-                    st.text(txt.get("content", ""))
-
-    with tab4:
-        if matching_traces:
-            with open(matching_traces[0], "r", encoding="utf-8") as f:
-                trace_data = json.load(f)
-
-            st.caption(f"Showing citations from latest run: `{os.path.basename(os.path.dirname(os.path.dirname(matching_traces[0])))}`")
-            queries = trace_data.get("queries", [])
-            if not queries:
-                st.info("No queries found in latest trace.")
-
-            for q_idx, q in enumerate(queries, 1):
-                audit_status = q.get("audit_status", "PASS")
-                badge = "✅ PASS" if audit_status == "PASS" else ("⚠️ PARTIAL" if audit_status == "PARTIAL_PASS" else "❌ FAIL")
-                q_title = f"Q{q_idx}: {q.get('query_id')} [{badge}] — {q.get('question', '')[:90]}..."
-
-                with st.expander(q_title, expanded=(q_idx == 1)):
-                    st.markdown(f"**Question:** {q.get('question')}")
-                    st.markdown(f"**Synthesized Answer:**")
-                    st.info(q.get("answer", "No answer recorded."))
-
-                    cites = q.get("cited_evidence", [])
-                    st.markdown(f"**Cited Evidence Assets ({len(cites)}):**")
-                    if not cites:
-                        st.caption("No explicit citations grounded for this query.")
-
-                    for ev_idx, ev in enumerate(cites, 1):
-                        mod = ev.get("modality", "unknown").upper()
-                        status = "✅ Grounded" if ev.get("status") == "GROUNDED" else "❌ Ungrounded"
-                        st.markdown(f"--- \n`[{ev.get('asset_id')}]` **{mod}** | Page {ev.get('page', 'N/A')} | {status}")
-
-                        if ev.get("modality") == "image":
-                            raw_ip = ev.get("file_path") or f"{ev.get('asset_id')}.png"
-                            resolved_ip = resolve_image_path(raw_ip, selected_doc, extracted_dir)
-                            if resolved_ip and os.path.exists(resolved_ip):
-                                st.image(resolved_ip, caption=f"Cited Figure: {ev.get('asset_id')}", use_container_width=True)
-                            else:
-                                st.warning(f"Image not found at: {raw_ip}")
-                            if ev.get("text_span"):
-                                st.caption(f"**Figure Caption / Text:** {ev.get('text_span')}")
-
-                        elif ev.get("modality") == "table":
-                            if ev.get("text_span"):
-                                st.markdown(ev.get("text_span"))
-                            else:
-                                st.caption("No table data snippet available.")
-
-                        else:  # text
-                            span_txt = (ev.get("text_span") or "").strip()
-                            if span_txt:
-                                st.markdown(f"> {span_txt}")
-                            else:
-                                st.caption("No text span recorded.")
-        else:
-            st.info("No evaluation trace found for this document yet. Run the verification pipeline to view query citations and localization proofs.")
+st.write("")
+with kit.card("ev_viewer"):
+    kit.card_head("The paper", doc, "Every piece outlined in its colour on its page; pick a piece to read it as the "
+                  "agents do. Citations and CMCI conflicts are counted over all runs above.")
+    evidence_view.render(doc, "ev", ed.marks(runs_here), scope="in all runs")

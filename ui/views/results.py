@@ -1128,41 +1128,20 @@ for i, q in enumerate(pq):
 section("Inside this paper", "inside")
 t1, t3 = st.tabs(["Evidence viewer", "Result files"])
 with t1:
-    man = rd._load(os.path.join(corpus.EXTRACTED_DIR, doc, "extracted_manifest.json"), {}) or {}
-    mods = man.get("modalities", {})
-    n_t, n_tb, n_im = len(mods.get("text", [])), len(mods.get("tables", [])), len(mods.get("images", []))
-    kind = st.segmented_control("Show", [f"Tables · {n_tb}", f"Figures · {n_im}", f"Text blocks · {n_t}"],
-                                default=f"Tables · {n_tb}", key=f"res_evkind_{doc}", label_visibility="collapsed") or ""
-    if kind.startswith("Tables"):
-        if not n_tb:
-            st.caption("No tables were extracted from this paper.")
-        for t in mods.get("tables", []):
-            with st.expander(f"{t['id']} · page {t.get('page')} · {(t.get('caption') or '')[:90]}"):
-                st.markdown(t.get("markdown") or t.get("content") or "")
-    elif kind.startswith("Figures"):
-        from src.utils.vision import _path
-        if not n_im:
-            st.caption("No figures were extracted from this paper.")
-        for im in mods.get("images", []):
-            with st.expander(f"{im['id']} · page {im.get('page')} · {(im.get('caption') or '')[:90]}"):
-                fc1, fc2 = st.columns([1, 1], gap="large")
-                p = _path(im.get("image_path"), os.path.join(corpus.EXTRACTED_DIR, doc))
-                if p:
-                    fc1.image(p, width="stretch")
-                fc2.caption(im.get("caption") or "")
-                pv = im.get("parsed_vision") or {}
-                if pv.get("key_trend"):
-                    fc2.markdown("**Description (for the agents)**")
-                    fc2.write(str(pv["key_trend"]))
-                elif im.get("parsed_vision_error"):
-                    fc2.caption(":orange[No description: " + str(im["parsed_vision_error"])[:200] + "]")
-    elif kind.startswith("Text"):
-        pages_t = sorted({b.get("page", 1) for b in mods.get("text", [])})
-        if pages_t:
-            pt = st.selectbox("Page", pages_t, key=f"res_evpage_{doc}")
-            st.html(table([("ID", None, ""), ("Text", None, "")],
-                          [[f'<span class="bt-mono">{esc(b["id"])}</span>', esc(b.get("content", ""))]
-                           for b in mods.get("text", []) if b.get("page") == pt], widths=["150px", "auto"], compact=True))
+    # the one evidence viewer of the app (ui/evidence_view.py), here with this run's citations and conflicts
+    from ui import evidence_view
+    ev_marks = {}
+    for q in pq:
+        for a in {c.get("asset_id") for c in q["cited"] if c.get("asset_id")}:
+            ev_marks.setdefault(a, {"cited": 0, "conflict": False})["cited"] += 1
+        cv = rd.conflict_view(q)
+        for side in (cv or {}).get("sides", []):
+            ev_marks.setdefault(side["asset_id"], {"cited": 0, "conflict": False})["conflict"] = True
+    if st.button("Open in Evidence", icon=":material/plagiarism:", key="res_to_ev",
+                 help="The same viewer on the Evidence page, with the citations of all runs of this paper"):
+        ss.ev_open = doc
+        st.switch_page("views/evidence.py")
+    evidence_view.render(doc, f"res_ev_{doc}", ev_marks, scope="in this run")
 with t3:
     st.caption("The files the run wrote for this paper, to download for checking or archiving. Everything in them is "
                "already shown on this page.")

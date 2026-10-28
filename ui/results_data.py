@@ -561,7 +561,9 @@ def save_mark(run_id: str, doc: str, qid: str, value: str):
 
 # ------------------------------------------------------------------------------------- show on page
 VERDICT_COLOR = {"supports": (14, 122, 85), "not supported": (194, 97, 15), "contradicts": (180, 35, 53),
-                 "cited": (107, 111, 118), "conflict": (180, 35, 53)}
+                 "cited": (107, 111, 118), "conflict": (180, 35, 53),
+                 # kinds of evidence (evidence viewer), as in the charts: text blue, table orange, figure green
+                 "Text": (42, 120, 214), "Table": (235, 104, 52), "Figure": (27, 175, 122)}
 
 
 def citation_verdicts(q: dict) -> dict:
@@ -601,13 +603,16 @@ def page_png(pdf_path: str, page: int, boxes: list, zoom: float = 1.5):
             font = ImageFont.load_default(size=15)
         except Exception:
             font = None
-        for bbox, verdict, label in boxes:
+        for box in boxes:                       # (bbox, verdict or kind, label[, line width]); no label: no tag
+            bbox, verdict, label = box[:3]
             if not bbox or len(bbox) != 4:
                 continue
             x0, y0, x1, y1 = [v * zoom for v in bbox]
             color = VERDICT_COLOR.get(verdict, VERDICT_COLOR["cited"])
-            draw.rectangle([x0 - 3, y0 - 3, x1 + 3, y1 + 3], outline=color, width=4)
-            text = f"{label} · {verdict}"
+            draw.rectangle([x0 - 3, y0 - 3, x1 + 3, y1 + 3], outline=color, width=box[3] if len(box) > 3 else 4)
+            if not label:
+                continue
+            text = f"{label} · {verdict}" if verdict not in ("Text", "Table", "Figure") else label
             tx, ty = x0 - 3, max(0, y0 - 24)
             box = draw.textbbox((tx, ty), text, font=font)
             draw.rectangle([box[0] - 3, box[1] - 2, box[2] + 3, box[3] + 2], fill=(255, 255, 255), outline=color)
