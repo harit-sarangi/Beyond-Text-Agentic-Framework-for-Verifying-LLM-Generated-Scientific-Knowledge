@@ -15,6 +15,27 @@ h1 { font-family: 'Source Serif 4', serif !important; font-weight: 600 !importan
 .bt-intro { font-size: 1.02rem; opacity: 0.72; max-width: 760px; line-height: 1.6; margin: 0.1rem 0 0.8rem 0; }
 .bt-step-no { font-family: 'IBM Plex Mono', monospace; font-size: 0.8rem; opacity: 0.7; letter-spacing: 0.04em; }
 .bt-muted { opacity: 0.75; font-size: 0.9rem; }
+/* one card style for every page (kit.card): a quiet panel mixed from the page's own text colour, so it is a
+   slightly lighter panel in dark mode and a slightly deeper one in light mode; hairline border, no shadow */
+[class*="st-key-card_"] { background: color-mix(in srgb, currentColor 3.2%, transparent);
+  border: 1px solid color-mix(in srgb, currentColor 13%, transparent); border-radius: 14px; padding: 22px 26px; }
+[class*="st-key-card_"] [class*="st-key-card_"] { background: color-mix(in srgb, currentColor 2.5%, transparent);
+  padding: 16px 18px; border-radius: 10px; }
+.bt-kick { font-family: 'IBM Plex Mono', monospace; font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase;
+  opacity: 0.58; margin: 0; }
+.bt-card-title { font-family: 'Source Serif 4', serif; font-weight: 600; font-size: 1.55rem; line-height: 1.2; margin: 2px 0 4px 0; }
+/* a list of steps (New run): plain rows, the current one marked by a teal bar and tint, not a filled button */
+.st-key-card_steps button { justify-content: flex-start !important; text-align: left; border: none !important;
+  border-left: 2px solid transparent !important; border-radius: 0 8px 8px 0 !important; background: transparent !important;
+  min-height: 2.6rem; padding-left: 14px !important; box-shadow: none !important; }
+.st-key-card_steps button > div, .st-key-card_steps button [data-testid="stMarkdownContainer"] {
+  justify-content: flex-start !important; text-align: left !important; width: 100%; }
+.st-key-card_steps button p { font-size: 0.93rem; text-align: left; }
+.st-key-card_steps button:hover { background: color-mix(in srgb, currentColor 6%, transparent) !important; }
+.st-key-card_steps [data-testid="stBaseButton-primary"] { border-left-color: #2A9D93 !important;
+  background: color-mix(in srgb, #2A9D93 14%, transparent) !important; }
+.st-key-card_steps [data-testid="stBaseButton-primary"], .st-key-card_steps [data-testid="stBaseButton-primary"] * {
+  color: #1F8F86 !important; font-weight: 600; }   /* a mid teal: readable on the light and the dark page */
 /* calm, quick transitions on interactive elements */
 button, [data-baseweb="select"] > div, [data-baseweb="input"], details, [data-testid="stTab"] {
   transition: background-color .16s ease, border-color .16s ease, box-shadow .16s ease, opacity .16s ease;
@@ -37,6 +58,18 @@ def header(title: str, intro: str = "", eyebrow: str = ""):
     st.title(title, anchor=False)
     if intro:
         st.markdown(f'<p class="bt-intro">{intro}</p>', unsafe_allow_html=True)
+
+
+def card(key: str):
+    """A card in the one style of the app; use as `with kit.card("name"):`. Keys must be unique on a page."""
+    return st.container(key=f"card_{key}")
+
+
+def card_head(kicker: str, title: str, intro: str = ""):
+    """The head of a card or section: small mono label, serif title, one short line."""
+    st.html(f'<p class="bt-kick">{kicker}</p><div class="bt-card-title">{title}</div>')
+    if intro:
+        st.caption(intro)
 
 
 def step(number: int, title: str, intro: str = ""):

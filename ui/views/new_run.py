@@ -175,8 +175,8 @@ if ss.get("nr_copied_from"):
         st.rerun()
 
 nav, main = st.columns([1, 3.3], gap="large")
-with nav:
-    st.markdown('<p class="bt-eyebrow">Steps</p>', unsafe_allow_html=True)
+with nav, kit.card("steps"):
+    st.html('<p class="bt-kick">Steps</p>')
     for n, name in STEPS.items():
         flag = any(s == n for s, _ in blockers) and n != 4
         st.button(f"{n}   {name}   ·   {summaries[n]}", key=f"nr_nav_{n}", on_click=_go, args=(n,),
@@ -200,7 +200,7 @@ def nav_buttons(step):
 # STEP 1 - DOCUMENTS
 # ------------------------------------------------------------------------------------------------
 def step_documents():
-    st.subheader("1 · Documents", anchor=False)
+    kit.card_head("Step 1 of 4", "Documents")
     st.caption("Add papers from a dataset, your own files, or a search. Everything you add from any source goes "
                "into one selection, so dataset papers and your own papers can be run together.")
     source = st.segmented_control("Where do the papers come from?", ["From a dataset", "Upload files", "Search all papers"],
@@ -346,7 +346,7 @@ def step_documents():
 # STEP 2 - QUESTIONS
 # ------------------------------------------------------------------------------------------------
 def step_questions():
-    st.subheader("2 · Questions", anchor=False)
+    kit.card_head("Step 2 of 4", "Questions")
     st.caption("Three kinds of questions, combined per paper. Parts that do not apply are greyed out. "
                "The exact list per paper is shown in step 4.")
     any_benchmark = any(d.n_benchmark for d in sel)
@@ -507,7 +507,7 @@ JUDGE_LABELS = {"agentic": "Agentic judge — one check per answer (default)",
 
 
 def step_settings():
-    st.subheader("3 · Settings", anchor=False)
+    kit.card_head("Step 3 of 4", "Settings")
     st.caption("Already set to the evaluated defaults. Hover over the (?) for what each setting does.")
     c1, c2 = st.columns(2)
     c1.selectbox("Answering", list(REASONER_LABELS), format_func=REASONER_LABELS.get, key="nr_reasoner",
@@ -569,7 +569,7 @@ STAGE_LABEL = {"answering": "Answering", "judge": "Judge", "image_check": "Image
 
 
 def step_start():
-    st.subheader("4 · Check and start", anchor=False)
+    kit.card_head("Step 4 of 4", "Check and start")
     bud = _budget()
     m1, m2, m3, m4, m5 = st.columns(5)
     m1.metric("Papers", len(sel))
@@ -681,6 +681,6 @@ def step_start():
             st.error("A run is already in progress.")
 
 
-with main:
+with main, kit.card("step"):
     {1: step_documents, 2: step_questions, 3: step_settings, 4: step_start}[ss.nr_step]()
     nav_buttons(ss.nr_step)
