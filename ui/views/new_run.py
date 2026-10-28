@@ -11,7 +11,7 @@ import streamlit as st
 from src import pipeline_core as core
 from src.utils.cost_tracker import AVAILABLE_MODELS, normalize_model_name
 from src.utils.pipeline_runner import CUSTOM_ADD, CUSTOM_ONLY, compose_doc_queries, pipeline_runner
-from ui import corpus, home_data, kit
+from ui import corpus, home_data, kit, question_sets as qsets
 from ui.glossary import GLOSSARY, help_text, short
 
 ss = st.session_state
@@ -32,7 +32,8 @@ for key, value in {"nr_step": 1, "nr_table_n": 0, "nr_dl_report": None, "nr_sele
 for key in [k for k in list(ss.keys()) if isinstance(k, str) and k.startswith("nr_")
             and not k.startswith(("nr_uploader_", "nr_qfile_", "nr_pqfile_", "nr_table", "nr_go_", "nr_nav_",
                                   "nr_pq_del_", "nr_pq_clear_", "nr_dl", "nr_only_", "nr_universal_na",
-                                  "nr_copied_dismiss"))]:
+                                  "nr_copied_dismiss", "nr_set_all_use", "nr_set_all_save", "nr_set_pp_use",
+                                  "nr_set_pp_save"))]:
     ss[key] = ss[key]
 
 
@@ -414,6 +415,29 @@ def step_questions():
         if c2.button("Remove file questions", disabled=off):
             ss.nr_file_questions = []
             st.rerun()
+    saved_all = [x for x in qsets.load() if x["scope"] == "all"]
+
+    def _use_set_all():
+        chosen = next((x for x in saved_all if x["name"] == ss.get("nr_set_all")), None)
+        if chosen:
+            ss.nr_file_questions = list(ss.nr_file_questions) + qsets.for_all_papers(chosen)
+            if ss.nr_custom_mode == "none":
+                ss.nr_custom_mode = "add"
+
+    with st.expander("Saved question sets (Questions page)", icon=":material/bookmarks:"):
+        u1, u2 = st.columns([3, 1], vertical_alignment="bottom")
+        u1.selectbox("Use a saved set", [x["name"] for x in saved_all], key="nr_set_all",
+                     format_func=lambda n: f"{n} · {len(next(x for x in saved_all if x['name'] == n)['questions'])} questions",
+                     placeholder="No sets for all papers yet" if not saved_all else "Choose a set", index=None,
+                     disabled=not saved_all)
+        u2.button("Use it", key="nr_set_all_use", on_click=_use_set_all, disabled=not ss.get("nr_set_all"),
+                  width="stretch", help="Adds the set's questions to the questions below (switches B to 'Add').")
+        v1, v2 = st.columns([3, 1], vertical_alignment="bottom")
+        name = v1.text_input("Save the questions below as a set", key="nr_set_all_name", disabled=not custom_all,
+                             placeholder="Name of the set" if custom_all else "Enter or upload questions first")
+        if v2.button("Save", key="nr_set_all_save", disabled=not (custom_all and name.strip()), width="stretch"):
+            qsets.save(qsets.upsert(qsets.load(), name, "all", custom_all))
+            st.toast(f"Saved the set '{name.strip()}' ({len(custom_all)} questions).")
     if not off and custom_all:
         st.markdown(f"**{len(custom_all)} question{'s' if len(custom_all) != 1 else ''} for every paper**")
         with st.container(border=True):
@@ -442,6 +466,32 @@ def step_questions():
                 lst.append({**q, "query_id": f"target_q{len(lst) + 1}"})
         ss.nr_pq_n += 1          # empties the text box
         st.rerun()
+    saved_pp = [x for x in qsets.load() if x["scope"] == "papers"]
+    with st.expander("Saved question sets for chosen papers (Questions page)", icon=":material/bookmarks:"):
+        u1, u2 = st.columns([3, 1], vertical_alignment="bottom")
+        pick_pp = u1.selectbox("Use a saved set", [x["name"] for x in saved_pp], key="nr_set_pp", index=None,
+                               placeholder="No sets for chosen papers yet" if not saved_pp else "Choose a set",
+                               disabled=not saved_pp or no_sel,
+                               format_func=lambda n: f"{n} · {len(next(x for x in saved_pp if x['name'] == n)['questions'])} questions")
+        if u2.button("Use it", key="nr_set_pp_use", disabled=not pick_pp, width="stretch",
+                     help="Each question goes to its paper; papers of the set that are not selected are skipped."):
+            chosen = next(x for x in saved_pp if x["name"] == pick_pp)
+            got, skipped = qsets.for_papers(chosen, ss.nr_selected)
+            for did, qs in got.items():
+                lst = ss.nr_paper_questions.setdefault(did, [])
+                for q in qs:
+                    lst.append({**q, "query_id": f"target_q{len(lst) + 1}"})
+            ss.nr_pq_report = (None, sum(len(v) for v in got.values()), skipped)
+            st.rerun()
+        have_pp = any(ss.nr_paper_questions.get(d) for d in ss.nr_selected)
+        v1, v2 = st.columns([3, 1], vertical_alignment="bottom")
+        name_pp = v1.text_input("Save the questions of the chosen papers as a set", key="nr_set_pp_name",
+                                disabled=not have_pp,
+                                placeholder="Name of the set" if have_pp else "Add questions for papers first")
+        if v2.button("Save", key="nr_set_pp_save", disabled=not (have_pp and name_pp.strip()), width="stretch"):
+            rows = [{**q, "doc_id": d} for d in ss.nr_selected for q in ss.nr_paper_questions.get(d, [])]
+            qsets.save(qsets.upsert(qsets.load(), name_pp, "papers", rows))
+            st.toast(f"Saved the set '{name_pp.strip()}' ({len(rows)} questions).")
     pf = st.file_uploader("Or upload a file that assigns questions to papers (CSV or JSON with 'doc_id' and 'question')",
                           type=["csv", "json"], key=f"nr_pqfile_{ss.nr_pq_n}", disabled=no_sel,
                           help="CSV columns: doc_id, question (optional query_id, ground_truth). JSON: a list of "

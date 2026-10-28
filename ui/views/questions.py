@@ -1,275 +1,218 @@
-"""Page 6: Benchmark Query Bank Manager & Adversarial Stress-Testing Generator."""
-import streamlit as st
+"""Questions: the question library. The dataset questions (ORKG EmpiRE, DocBench, Vectara) with their gold answers
+and the general questions, both fixed for the thesis and read-only here; your question sets, kept between runs and
+used in New run (step 2, parts B and C); and the stress-test generator (paid) that writes questions with false
+premises into a set. Replaces the classic 'Benchmark Query Bank & Stress-Testing' page (ui/old_pages/6_query_bank.py):
+its editor changed data/benchmark_queries.json directly, which holds the general questions of the thesis runs; that
+file is now shown, not edited, and everything editable lives in the sets."""
+import html
+import json
 import os
 import sys
-import json
-import glob
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+
 import pandas as pd
-from datetime import datetime
+import streamlit as st
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
+from src import pipeline_core as core
+from ui import corpus, evidence_data as ed, kit, question_sets as qsets, results_data as rd
 
-st.set_page_config(page_title="Query Bank & Stress-Testing", page_icon="⚡", layout="wide")
+ss = st.session_state
+esc = lambda x: html.escape(str(x))
 
-from src.utils.ui_common import render_sidebar_status
-render_sidebar_status()
+kit.header("Questions", "Every question the system can ask: the dataset questions with their gold answers, the general "
+           "questions, and your own question sets for New run.", eyebrow="The question library")
+kit.run_banner()
 
-st.title("⚡ Benchmark Query Bank & Stress-Testing")
-st.caption("Inspect and edit benchmark questions, or generate adversarial counterfactual queries to stress-test Stage 4 hallucination resistance")
 
-QUERY_FILE = "data/benchmark_queries.json"
+@st.cache_data(ttl=300, show_spinner=False)
+def _banks():
+    return corpus.question_banks()
 
-def load_raw_query_data() -> dict:
-    if os.path.exists(QUERY_FILE):
-        try:
-            with open(QUERY_FILE, "r", encoding="utf-8") as f:
-                return json.load(f)
-        except Exception as e:
-            st.error(f"Error reading {QUERY_FILE}: {e}")
-            return {}
-    return {}
 
-def save_query_data(data: dict) -> bool:
-    try:
-        # Create backup
-        os.makedirs("data/backups", exist_ok=True)
-        backup_path = f"data/backups/benchmark_queries_backup_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json"
-        if os.path.exists(QUERY_FILE):
-            with open(QUERY_FILE, "r", encoding="utf-8") as f_in, open(backup_path, "w", encoding="utf-8") as f_out:
-                f_out.write(f_in.read())
-        
-        with open(QUERY_FILE, "w", encoding="utf-8") as f:
-            json.dump(data, f, indent=2)
-        return True
-    except Exception as e:
-        st.error(f"Failed to save query file: {e}")
-        return False
+@st.cache_data(ttl=300, show_spinner=False)
+def _general():
+    bank = corpus._load_json("data/benchmark_queries.json", {})
+    return bank.get("_universal_queries") or core.DEFAULT_UNIVERSAL_QUERIES
 
-data = load_raw_query_data()
 
-tab_editor, tab_adversarial = st.tabs(["📋 Benchmark Query Editor", "🧪 Adversarial Query Generator"])
+def _csv(rows):
+    return pd.DataFrame(rows).to_csv(index=False).encode("utf-8")
 
-# ==============================================================================
-# TAB 1: Query Bank Editor
-# ==============================================================================
-with tab_editor:
-    st.subheader("Manage Benchmark Queries")
-    st.markdown("Edit queries directly in the spreadsheet below. Add, modify, or remove questions, then click **Save Changes**.")
 
-    groups = list(data.keys())
-    if not groups:
-        groups = ["_universal_queries"]
-        data["_universal_queries"] = []
+banks, general = _banks(), _general()
+t_data, t_gen, t_sets, t_stress = st.tabs([
+    f"Dataset questions · {sum(len(q) for b in banks.values() for q in b.values()):,}",
+    f"General questions · {len(general)}", f"Your question sets · {len(qsets.load())}", "Stress-test questions"])
 
-    col_grp, col_new = st.columns([2, 1])
-    with col_grp:
-        selected_group = st.selectbox("Select Query Group / Document ID:", groups)
-    with col_new:
-        new_grp_id = st.text_input("Or create new Document Group ID:")
-        if st.button("➕ Create Group") and new_grp_id.strip():
-            clean_id = new_grp_id.strip()
-            if clean_id not in data:
-                data[clean_id] = []
-                save_query_data(data)
-                st.success(f"Created group '{clean_id}'")
-                st.rerun()
+# ---------------------------------------------------------------------------------------------- dataset questions
+with t_data:
+    st.caption("The questions of the three datasets, with their gold answers. They are fixed for the thesis "
+               "(the evaluation set of Oct 16) and cannot be changed here. A paper of a dataset gets its questions "
+               "automatically in New run.")
+    c1, c2 = st.columns([1, 2], gap="large")
+    ds = c1.selectbox("Dataset", list(banks), format_func=lambda k: f"{rd.label_of(k)} · {len(banks[k]):,} papers",
+                      key="qs_ds")
+    papers = sorted(banks[ds])
+    doc = c2.selectbox("Paper", papers, key=f"qs_doc_{ds}",
+                       format_func=lambda d: f"{d} · {len(banks[ds][d])} questions")
+    rows = [{"Question": q.get("question", ""), "Gold answer": q.get("ground_truth") or q.get("answer") or "",
+             "Type": q.get("question_type") or q.get("docbench_type") or q.get("type")
+             or (str(q.get("query_id", "")).split("_")[-1] if ds == "orkg" else ""),
+             "ID": q.get("query_id", "")} for q in banks[ds].get(doc, [])]
+    st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch",
+                 column_config={"Question": st.column_config.TextColumn(width="large"),
+                                "Gold answer": st.column_config.TextColumn(width="large")})
+    d1, d2, d3 = st.columns(3)
+    d1.download_button("This paper's questions (CSV)", _csv(rows), f"{doc}_questions.csv", "text/csv",
+                       width="stretch", icon=":material/download:")
+    all_rows = [{"doc_id": d, "query_id": q.get("query_id", ""), "question": q.get("question", ""),
+                 "ground_truth": q.get("ground_truth") or ""} for d, qs in banks[ds].items() for q in qs]
+    d2.download_button(f"All {rd.label_of(ds)} questions (CSV)", _csv(all_rows), f"{ds}_questions.csv",
+                       "text/csv", width="stretch", icon=":material/download:")
+    if d3.button("Open this paper in Evidence", icon=":material/plagiarism:", key="qs_to_ev", width="stretch"):
+        ss.ev_open = doc
+        st.switch_page("views/evidence.py")
 
-    current_queries = data.get(selected_group, [])
-    # Flatten into DataFrame
-    df_rows = []
-    for q in current_queries:
-        if isinstance(q, dict):
-            df_rows.append({
-                "query_id": q.get("query_id", ""),
-                "question": q.get("question", ""),
-                "expected_modality": q.get("expected_modality", "multi"),
-                "ground_truth": q.get("ground_truth", ""),
-                "adversarial": q.get("adversarial", False)
-            })
+# ---------------------------------------------------------------------------------------------- general questions
+with t_gen:
+    st.caption("Asked on papers without dataset questions (and, if switched on in New run, on the others too). "
+               "Fixed by the analysis plan (general questions v2) and read-only here, because every run uses them; "
+               "they are stored in data/benchmark_queries.json.")
+    st.dataframe(pd.DataFrame([{"Question": q.get("question", ""), "Evidence it expects": q.get("expected_modality", ""),
+                                "Answered by": "the agent" if q.get("route") == "agent" else "the batch prompt",
+                                "ID": q.get("query_id", "")} for q in general]),
+                 hide_index=True, width="stretch", column_config={"Question": st.column_config.TextColumn(width="large")})
 
-    if not df_rows:
-        df_rows = [{
-            "query_id": "q1",
-            "question": "",
-            "expected_modality": "multi",
-            "ground_truth": "",
-            "adversarial": False
-        }]
-
-    df_current = pd.DataFrame(df_rows)
-
-    edited_df = st.data_editor(
-        df_current,
-        num_rows="dynamic",
-        use_container_width=True,
-        column_config={
-            "query_id": st.column_config.TextColumn("Query ID", required=True),
-            "question": st.column_config.TextColumn("Question / Prompt", required=True, width="large"),
-            "expected_modality": st.column_config.SelectboxColumn(
-                "Expected Modality",
-                options=["text", "table", "image", "multi"],
-                required=True
-            ),
-            "ground_truth": st.column_config.TextColumn("Ground Truth (Optional)", width="medium"),
-            "adversarial": st.column_config.CheckboxColumn("Adversarial?", default=False)
-        },
-        key=f"editor_{selected_group}"
-    )
-
-    col_save, col_del = st.columns([1, 1])
-    with col_save:
-        if st.button("💾 Save Changes to Benchmark File", type="primary", use_container_width=True):
-            updated_list = []
-            for _, row in edited_df.iterrows():
-                q_text = str(row.get("question", "")).strip()
-                if q_text:
-                    item = {
-                        "query_id": str(row.get("query_id", "")).strip() or f"q_{len(updated_list)+1}",
-                        "question": q_text,
-                        "expected_modality": str(row.get("expected_modality", "multi")).strip() or "multi"
-                    }
-                    gt = str(row.get("ground_truth", "")).strip()
-                    if gt and gt.lower() != "nan":
-                        item["ground_truth"] = gt
-                    if row.get("adversarial"):
-                        item["adversarial"] = True
-                    updated_list.append(item)
-
-            data[selected_group] = updated_list
-            if save_query_data(data):
-                st.success(f"Saved {len(updated_list)} queries to '{selected_group}'!")
-                st.rerun()
-
-    with col_del:
-        if selected_group != "_universal_queries" and st.button("🗑️ Delete Current Group", use_container_width=True):
-            del data[selected_group]
-            save_query_data(data)
-            st.warning(f"Deleted group '{selected_group}'")
+# ---------------------------------------------------------------------------------------------- your sets
+with t_sets:
+    sets = qsets.load()
+    st.caption("Questions you keep between runs. In New run (step 2), a set for all papers is used in part B, a set "
+               "for chosen papers in part C; New run can also save the questions you typed there as a set.")
+    with kit.card("qs_new"):
+        kit.card_head("New set", "Create a set")
+        n1, n2 = st.columns([2, 1], gap="large")
+        new_name = n1.text_input("Name", key="qs_new_name", placeholder="for example: MCP case study")
+        scope = n2.segmented_control("For", ["all", "papers"], default="all", key="qs_new_scope", required=True,
+                                     format_func={"all": "all papers", "papers": "chosen papers"}.get)
+        typed = st.text_area("Questions, one per line", key="qs_new_text", height=110, disabled=scope == "papers",
+                             help="For a set for chosen papers, upload a file with the columns doc_id and question.")
+        up = st.file_uploader("Or upload a file (JSON, CSV, TXT): 'question', optional 'ground_truth'"
+                              + (", and 'doc_id' for each question" if scope == "papers" else ""),
+                              type=["json", "csv", "txt"], key=f"qs_new_file_{ss.get('qs_n', 0)}")
+        qs_new, problem = [], None
+        if up is not None:
+            qs_new, problem = corpus.parse_questions(up.name, up.getvalue(), prefix="set")
+        if typed.strip() and scope == "all":
+            qs_new = corpus.typed_questions(typed, prefix="set") + list(qs_new)
+        if problem:
+            st.error(f"{up.name}: {problem}")
+        exists = new_name.strip() in {x["name"] for x in sets}
+        ready = qsets.clean(qs_new, scope)
+        st.caption(f"{len(ready)} question{'s' if len(ready) != 1 else ''} ready"
+                   + (" · a set with this name exists and will be replaced" if exists else ""))
+        if st.button("Save the set", type="primary", disabled=not (new_name.strip() and ready), key="qs_new_save"):
+            qsets.save(qsets.upsert(sets, new_name, scope, qs_new))
+            ss.qs_n = ss.get("qs_n", 0) + 1
+            st.toast(f"Saved '{new_name.strip()}' ({len(ready)} questions).")
             st.rerun()
 
-
-# ==============================================================================
-# TAB 2: Adversarial Query Generator
-# ==============================================================================
-with tab_adversarial:
-    st.subheader("🧪 Adversarial / Hallucination Stress-Test Generator")
-    st.markdown(
-        "Generate **counterfactual adversarial queries** containing plausible-sounding but false premises, "
-        "altered table figures, or non-existent claims. This evaluates whether Stage 4 Consistency Auditor "
-        "properly **detects and rejects contradictions**."
-    )
-
-    # Discover available papers
-    extracted_dir = "data/extracted_modalities"
-    available_docs = []
-    if os.path.exists(extracted_dir):
-        available_docs = sorted([
-            d for d in os.listdir(extracted_dir)
-            if os.path.isdir(os.path.join(extracted_dir, d))
-            and os.path.exists(os.path.join(extracted_dir, d, "extracted_manifest.json"))
-        ])
-
-    if not available_docs:
-        st.info("No extracted documents found in `data/extracted_modalities/`. Run extraction first!")
-    else:
-        col_doc, col_model = st.columns([1, 1])
-        with col_doc:
-            adv_doc = st.selectbox("Target Document for Stress-Testing:", available_docs)
-        with col_model:
-            from src.utils.cost_tracker import AVAILABLE_MODELS, normalize_model_name, tracker
-            default_gen = "google/gemini-3.8-flash" if "google/gemini-3.8-flash" in AVAILABLE_MODELS else AVAILABLE_MODELS[0]
-            gen_idx = AVAILABLE_MODELS.index(default_gen) if default_gen in AVAILABLE_MODELS else 0
-            adv_model = st.selectbox(
-                "Generator Model:",
-                AVAILABLE_MODELS,
-                index=gen_idx
-            )
-
-        if st.button("⚡ Generate Adversarial Questions", type="primary"):
-            manifest_file = os.path.join(extracted_dir, adv_doc, "extracted_manifest.json")
-            with open(manifest_file, "r", encoding="utf-8") as mf:
-                manifest_data = json.load(mf)
-
-            # Sample text blocks and tables for context
-            text_blocks = manifest_data.get("modalities", {}).get("text", [])[:10]
-            tables = manifest_data.get("modalities", {}).get("tables", [])[:3]
-
-            context_sample = "TEXT EXCERPTS:\n" + "\n".join([f"[{t['id']}]: {t.get('content', '')[:300]}" for t in text_blocks])
-            context_sample += "\n\nTABLES:\n" + "\n".join([f"[{tbl['id']}]: {tbl.get('markdown', '')[:400]}" for tbl in tables])
-
-            with st.spinner("Dispatching LLM red-teaming prompt..."):
-                try:
-                    from src.utils.llm_client import LLMClientFactory
-                    from src.utils.json_parser import safe_parse_llm_json
-
-                    client = LLMClientFactory.create()
-                    model_to_use = normalize_model_name(adv_model)
-                    prompt = (
-                        "You are an AI red-teaming specialist evaluating a multimodal fact-checking pipeline.\n"
-                        "Given the scientific document excerpts below, generate 2 or 3 TRICK / ADVERSARIAL questions "
-                        "that deliberately contain false premises, inverted claims, or altered numerical values.\n"
-                        "Each question must sound authoritative and scholarly, but state a falsehood relative to the evidence.\n\n"
-                        "Respond ONLY in valid JSON matching this schema:\n"
-                        "{\n"
-                        '  "adversarial_queries": [\n'
-                        '    {\n'
-                        '      "query_id": "adv_q1",\n'
-                        '      "question": "Plausible question with false claim...",\n'
-                        '      "expected_modality": "table",\n'
-                        '      "ground_truth": "False premise: evidence actually reports [true value]...",\n'
-                        '      "adversarial": true\n'
-                        '    }\n'
-                        '  ]\n'
-                        "}\n\n"
-                        f"DOCUMENT EVIDENCE:\n{context_sample}"
-                    )
-
-                    try:
-                        resp = client.chat.completions.create(
-                            model=model_to_use,
-                            messages=[{"role": "user", "content": prompt}],
-                            response_format={"type": "json_object"},
-                            temperature=0.7
-                        )
-                    except Exception as call_err:
-                        err_str = str(call_err).lower()
-                        if "response_format" in err_str or "json" in err_str or "400" in err_str:
-                            resp = client.chat.completions.create(
-                                model=model_to_use,
-                                messages=[{"role": "user", "content": prompt}],
-                                temperature=0.7
-                            )
-                        else:
-                            raise
-
-                    if hasattr(resp, "usage") and resp.usage:
-                        tracker.log_call(model_to_use, resp.usage, stage_name="Adversarial Generator")
-
-                    raw = resp.choices[0].message.content or "{}"
-                    res_json = safe_parse_llm_json(raw)
-                    adv_queries = res_json.get("adversarial_queries", [])
-
-                    if adv_queries:
-                        st.session_state["generated_adv_queries"] = adv_queries
-                        st.success(f"Generated {len(adv_queries)} adversarial stress-test queries!")
-                    else:
-                        st.warning("Model returned no adversarial queries.")
-                except Exception as e:
-                    st.error(f"Generation error: {e}")
-
-        if "generated_adv_queries" in st.session_state and st.session_state["generated_adv_queries"]:
-            st.markdown("### Generated Stress-Test Questions")
-            adv_list = st.session_state["generated_adv_queries"]
-            for idx, q in enumerate(adv_list, 1):
-                st.markdown(f"**{idx}. [{q.get('query_id')}]** {q.get('question')}")
-                st.caption(f"🎯 Target Trap / True Counter-Evidence: {q.get('ground_truth')}")
-
-            if st.button("➕ Add These Stress Queries to Benchmark Bank"):
-                if adv_doc not in data:
-                    data[adv_doc] = []
-                data[adv_doc].extend(adv_list)
-                save_query_data(data)
-                st.success(f"Added {len(adv_list)} adversarial queries to '{adv_doc}'!")
-                del st.session_state["generated_adv_queries"]
+    st.write("")
+    if not sets:
+        st.caption("No sets yet.")
+    for i, x in enumerate(sorted(sets, key=lambda s: s["updated"], reverse=True)):
+        papers_in = sorted({q.get("doc_id") for q in x["questions"] if q.get("doc_id")})
+        with st.expander(f"{x['name']} · {len(x['questions'])} questions · "
+                         + ("all papers" if x["scope"] == "all" else f"{len(papers_in)} papers")
+                         + f" · updated {x['updated']}", icon=":material/bookmark:"):
+            cols = ["question", "ground_truth"] + (["doc_id"] if x["scope"] == "papers" else [])
+            edited = st.data_editor(pd.DataFrame([{c: q.get(c, "") for c in cols} for q in x["questions"]], columns=cols),
+                                    num_rows="dynamic", width="stretch", key=f"qs_edit_{x['name']}",
+                                    column_config={"question": st.column_config.TextColumn("Question", width="large"),
+                                                   "ground_truth": st.column_config.TextColumn("Gold answer (optional)"),
+                                                   "doc_id": st.column_config.TextColumn("Paper")})
+            b1, b2, b3, b4 = st.columns(4)
+            if b1.button("Save changes", key=f"qs_save_{i}", type="primary", width="stretch"):
+                qsets.save(qsets.upsert(qsets.load(), x["name"], x["scope"], edited.to_dict("records")))
+                st.toast(f"Saved '{x['name']}'.")
                 st.rerun()
+            b2.download_button("CSV", _csv(x["questions"]), f"{x['name']}.csv", "text/csv", key=f"qs_csv_{i}",
+                               width="stretch", icon=":material/download:")
+            b3.download_button("JSON", json.dumps(x["questions"], indent=2, ensure_ascii=False), f"{x['name']}.json",
+                               "application/json", key=f"qs_json_{i}", width="stretch", icon=":material/download:")
+            with b4.popover("Delete", icon=":material/delete:", width="stretch"):
+                st.write(f"Delete the set '{x['name']}'? A copy of the file is kept in data/backups.")
+                if st.button("Yes, delete", key=f"qs_del_{i}", type="primary"):
+                    qsets.save(qsets.delete(qsets.load(), x["name"]))
+                    st.rerun()
 
+# ---------------------------------------------------------------------------------------------- stress test
+with t_stress:
+    st.caption("A model writes two or three questions with false premises (an inverted claim, an altered number, a "
+               "claim the paper does not make) for one paper, from a sample of its text and tables. Asked in a run, "
+               "they test whether the answers and the judge reject the false premise. Experimental; not part of the "
+               "thesis evaluation. Each generation is a paid call (a fraction of a cent).")
+    extracted = sorted(d for d in os.listdir(ed.EXTRACTED_DIR)
+                       if os.path.exists(os.path.join(ed.EXTRACTED_DIR, d, "extracted_manifest.json"))) \
+        if os.path.isdir(ed.EXTRACTED_DIR) else []
+    from src.utils.cost_tracker import AVAILABLE_MODELS, normalize_model_name, tracker
+    s1, s2 = st.columns(2)
+    sdoc = s1.selectbox("Paper", extracted, key="qs_st_doc", index=None, placeholder="Choose an extracted paper")
+    default = "google/gemini-3.8-flash"
+    smodel = s2.selectbox("Model", AVAILABLE_MODELS, key="qs_st_model",
+                          index=AVAILABLE_MODELS.index(default) if default in AVAILABLE_MODELS else 0)
+    if st.button("Generate (paid)", icon=":material/science:", disabled=not sdoc, key="qs_st_go"):
+        mods = ed.manifest(sdoc).get("modalities", {})
+        context = ("TEXT EXCERPTS:\n" + "\n".join(f"[{t['id']}]: {t.get('content', '')[:300]}"
+                                                   for t in mods.get("text", [])[:10])
+                   + "\n\nTABLES:\n" + "\n".join(f"[{t['id']}]: {t.get('markdown', '')[:400]}"
+                                                 for t in mods.get("tables", [])[:3]))
+        prompt = ("You are an AI red-teaming specialist evaluating a multimodal fact-checking pipeline.\n"
+                  "Given the scientific document excerpts below, generate 2 or 3 TRICK / ADVERSARIAL questions that "
+                  "deliberately contain false premises, inverted claims, or altered numerical values.\n"
+                  "Each question must sound authoritative and scholarly, but state a falsehood relative to the evidence.\n\n"
+                  "Respond ONLY in valid JSON matching this schema:\n"
+                  '{\n  "adversarial_queries": [\n    {\n      "query_id": "adv_q1",\n'
+                  '      "question": "Plausible question with false claim...",\n      "expected_modality": "table",\n'
+                  '      "ground_truth": "False premise: evidence actually reports [true value]...",\n'
+                  '      "adversarial": true\n    }\n  ]\n}\n\n' + f"DOCUMENT EVIDENCE:\n{context}")
+        with st.spinner("Asking the model…"):
+            try:
+                from src.utils.llm_client import LLMClientFactory
+                from src.utils.json_parser import safe_parse_llm_json
+                client, model = LLMClientFactory.create(), normalize_model_name(smodel)
+                try:
+                    resp = client.chat.completions.create(model=model, messages=[{"role": "user", "content": prompt}],
+                                                          response_format={"type": "json_object"}, temperature=0.7)
+                except Exception as err:
+                    if any(w in str(err).lower() for w in ("response_format", "json", "400")):
+                        resp = client.chat.completions.create(model=model, messages=[{"role": "user", "content": prompt}],
+                                                              temperature=0.7)
+                    else:
+                        raise
+                if getattr(resp, "usage", None):
+                    tracker.log_call(model, resp.usage, stage_name="Adversarial Generator")
+                got = safe_parse_llm_json(resp.choices[0].message.content or "{}").get("adversarial_queries", [])
+                ss.qs_stress = (sdoc, got)
+                if got:
+                    st.success(f"{len(got)} questions generated.")
+                else:
+                    st.warning("The model returned no questions.")
+            except Exception as e:
+                st.error(f"The generation failed: {e}")
+    if ss.get("qs_stress") and ss.qs_stress[1]:
+        sdoc_done, got = ss.qs_stress
+        st.markdown(f"**Generated for {sdoc_done}**")
+        for i, q in enumerate(got, 1):
+            st.markdown(f"{i}. {q.get('question')}")
+            st.caption(f"The false premise: {q.get('ground_truth')}")
+        g1, g2 = st.columns([3, 1], vertical_alignment="bottom")
+        set_name = g1.text_input("Keep them in a set (for chosen papers)", value=f"stress test {sdoc_done}",
+                                 key="qs_st_set")
+        if g2.button("Keep", key="qs_st_keep", type="primary", width="stretch", disabled=not set_name.strip()):
+            sets = qsets.load()
+            old = next((x["questions"] for x in sets if x["name"] == set_name.strip()), [])
+            qsets.save(qsets.upsert(sets, set_name, "papers", old + [{**q, "doc_id": sdoc_done} for q in got]))
+            del ss["qs_stress"]
+            st.toast(f"Kept in the set '{set_name.strip()}'. Use it in New run, step 2, part C.")
+            st.rerun()
