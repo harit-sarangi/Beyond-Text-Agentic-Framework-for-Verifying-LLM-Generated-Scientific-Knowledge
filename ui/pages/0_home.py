@@ -73,7 +73,7 @@ st.html("""<style>
 .block-container { padding-top: 0 !important; }
 /* ---- hero: a full-width dark band (the same in light and dark mode) ---- */
 .st-key-hm_hero { width: 100vw !important; max-width: none !important; margin-left: calc(50% - 50vw); margin-top: 3.4rem;
-  padding: 76px max(24px, calc(50vw - 590px)) 84px; background-color: #15161A; color: #F2F1EC;
+  padding: 76px max(2.2rem, calc(50vw - 720px + 2.2rem)) 84px; background-color: #15161A; color: #F2F1EC;
   background-image: radial-gradient(rgba(255,255,255,.07) 1px, transparent 1px); background-size: 22px 22px;
   border-bottom: 1px solid #2A2D33; }
 .st-key-hm_hero p, .st-key-hm_hero span, .st-key-hm_hero div { color: inherit; }
@@ -128,25 +128,32 @@ st.html("""<style>
 .hm-seg.lt { color: inherit; }
 .hm-leg { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 13px; opacity: .85; margin-top: 14px; }
 .hm-leg i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
-.hm-mix { display: grid; grid-template-columns: minmax(130px, 200px) 1fr 70px; gap: 14px; align-items: center; margin: 12px 0; font-size: 13.5px; }
+.hm-ct { font-weight: 600; font-size: 15px; }
+.hm-cs { font-size: 13px; opacity: .65; margin: 2px 0 12px 0; }
+.hm-two { display: grid; grid-template-columns: 1.35fr 1fr; gap: 56px; }
+.hm-mix, .hm-dot { display: grid; grid-template-columns: minmax(130px, 210px) 1fr 58px; gap: 14px; align-items: center;
+  margin: 12px 0; font-size: 13.5px; }
+.hm-mix .l, .hm-dot .l { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.3; }
+.hm-mix .l small, .hm-dot .l small { display: block; font-family: 'IBM Plex Mono', monospace; font-size: 11px; opacity: .55; }
 .hm-mix .b { display: flex; gap: 2px; height: 26px; }
 .hm-mix .b > div { border-radius: 4px; color: #fff; font-size: 12px; font-weight: 600; display: flex; align-items: center;
   padding: 0 7px; overflow: hidden; white-space: nowrap; }
-.hm-mix .n { text-align: right; font-variant-numeric: tabular-nums; opacity: .7; }
-.hm-grid { display: grid; gap: 40px; grid-template-columns: 1fr 1fr; margin-top: 46px; }
-.hm-ct { font-weight: 600; font-size: 15px; }
-.hm-cs { font-size: 13px; opacity: .65; margin: 2px 0 12px 0; }
-.hm-hb { display: grid; grid-template-columns: minmax(110px, 170px) 1fr 58px; gap: 12px; align-items: center; font-size: 13px; margin: 9px 0; }
-.hm-hb .l { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.3; }
-.hm-hb .l small { display: block; font-family: 'IBM Plex Mono', monospace; font-size: 11px; opacity: .6; }
-.hm-hb .t { height: 10px; background: rgba(128,128,128,.16); border-radius: 4px; overflow: hidden; }
-.hm-hb .t > div { height: 10px; border-radius: 0 4px 4px 0; }
-.hm-hb .n { text-align: right; font-variant-numeric: tabular-nums; }
+.hm-mix .n, .hm-dot .n { text-align: right; font-variant-numeric: tabular-nums; }
+.hm-mix .n { opacity: .7; }
+.hm-dot .n { font-weight: 600; }
+.hm-dot .t { position: relative; height: 26px;
+  background: linear-gradient(to right, rgba(128,128,128,.22) 1px, transparent 1px) 0 0 / 25% 100% repeat-x; }
+.hm-dot .t::after { content: ""; position: absolute; right: 0; top: 0; bottom: 0; border-right: 1px solid rgba(128,128,128,.22); }
+.hm-dot .stem { position: absolute; left: 0; top: 12px; height: 2px; background: rgba(128,128,128,.45); border-radius: 1px; }
+.hm-dot .pt { position: absolute; top: 6px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%;
+  background: #2a78d6; border: 2px solid #1F5FAD; box-sizing: border-box; }
+.hm-dot.ax { margin-top: -2px; } .hm-dot.ax .t { height: 16px; background: none; } .hm-dot.ax .t::after { display: none; }
+.hm-dot.ax span { position: absolute; transform: translateX(-50%); font-size: 11px; opacity: .55; font-variant-numeric: tabular-nums; }
 .hm-mono { font-family: 'IBM Plex Mono', monospace; font-size: 12px; }
 .hm-foot { margin-top: 70px; padding-top: 18px; border-top: 1px solid rgba(128,128,128,.25); font-size: 12.5px; opacity: .6; }
-@media (max-width: 900px) { .hm-big, .hm-stages, .hm-grid { grid-template-columns: 1fr 1fr; }
+@media (max-width: 900px) { .hm-two { grid-template-columns: 1fr; } .hm-big, .hm-stages { grid-template-columns: 1fr 1fr; }
   .hm-stage::before { display: none; } }
-@media (max-width: 560px) { .hm-big, .hm-stages, .hm-grid { grid-template-columns: 1fr; }
+@media (max-width: 560px) { .hm-big, .hm-stages { grid-template-columns: 1fr; }
   .hm-big > div + div { border-left: none; padding-left: 0; } }
 </style>""")
 
@@ -325,13 +332,10 @@ picked = [r for r in all_runs if _papers(r.folder) >= MIN_PAPERS][:ACROSS]
 if len(picked) >= 2:
     across = [(r.run_id, _summary(r.folder, _stamp(r.folder), home_data.SUMMARY_VERSION)) for r in picked]
 
-    def hbars(items, fmt, scale):
-        """items: (label, run or "", value); with a run, the label is the dataset and the run goes below it."""
-        return "".join(
-            f'<div class="hm-hb"><div class="l{"" if run else " hm-mono"}" title="{esc(lab)} {esc(run)}">{esc(lab)}'
-            + (f'<small>{esc(run)}</small>' if run else "") + '</div><div class="t">'
-            f'<div style="width:{100 * v / scale:.1f}%;background:{INK}"></div></div><div class="n">{fmt(v)}</div></div>'
-            for lab, run, v in items)
+    def label(rid, s, datasets=None):
+        """The datasets in bold words, the run small below (a run name alone, like 2026-10-23_13-36-23, says little)."""
+        names = datasets or " · ".join(g["label"] for g in s["groups"]) or rid
+        return f'<div class="l" title="{esc(names)} ({esc(rid)})">{esc(names)}<small>{esc(rid)}</small></div>'
 
     def mix(rid, s):
         tot = sum(s["cited"].values())
@@ -342,25 +346,35 @@ if len(picked) >= 2:
             f'{tot:,} citations ({100 * s["cited"].get(m, 0) / tot:.0f} %)">'
             + (f'{100 * s["cited"].get(m, 0) / tot:.0f} %' if s["cited"].get(m, 0) / tot >= .09 else "") + "</div>"
             for m, c in MOD_COLOUR.items() if s["cited"].get(m))
-        return (f'<div class="hm-mix"><div class="hm-mono" title="{esc(rid)}">{esc(rid)}</div>'
-                f'<div class="b">{parts}</div><div class="n">{tot:,}</div></div>')
+        return f'<div class="hm-mix">{label(rid, s)}<div class="b">{parts}</div><div class="n">{tot:,}</div></div>'
 
-    corr_items = [(g["label"], rid, g["correct"]) for rid, s in across for g in s["groups"] if g["correct"] is not None]
-    cost_items = [(rid, "", s["nominal_q"] * 100) for rid, s in across if s.get("nominal_q")]
+    # correct answers: one row per dataset, from the newest run that has it
+    seen, dots = set(), []
+    for rid, s in across:
+        for g in s["groups"]:
+            if g["correct"] is not None and g["label"] not in seen:
+                seen.add(g["label"])
+                dots.append((g["label"], rid, g["correct"], g["correct_kind"]))
+    dot_rows = "".join(
+        f'<div class="hm-dot">{label(rid, None, ds)}<div class="t"><div class="stem" style="width:{v:.1f}%"></div>'
+        f'<div class="pt" style="left:{v:.1f}%" title="{esc(ds)}: {v:.1f} % correct '
+        f'({"matching labels" if kind == "label" else "correctness judge"}), run {esc(rid)}"></div></div>'
+        f'<div class="n">{v:.0f} %</div></div>' for ds, rid, v, kind in dots)
+    axis = ('<div class="hm-dot ax"><div></div><div class="t">' + "".join(
+        f'<span style="left:{x}%">{x}</span>' for x in (0, 25, 50, 75, 100)) + '</div><div></div></div>')
+
     st.html('<div class="hm-sec"><div class="hm-kick">Across runs</div>'
             '<div class="hm-h2">Answers cite tables and figures, not only text</div>'
-            f'<div class="hm-p">What the answers of the {len(across)} latest runs with at least {MIN_PAPERS} papers '
-            'cite, by kind of evidence; the number on the right is all citations of the run.</div>'
+            f'<div class="hm-p">The {len(across)} latest runs with at least {MIN_PAPERS} papers: what their answers '
+            'cite, and how often the answers are right on each dataset.</div>'
+            '<div class="hm-two"><div><div class="hm-ct">What the answers cite</div>'
+            '<div class="hm-cs">Share of citations by kind of evidence; on the right, all citations of the run.</div>'
             + "".join(mix(rid, s) for rid, s in across)
             + '<div class="hm-leg">' + "".join(f'<span><i style="background:{c}"></i>{m}</span>'
-                                               for m, c in MOD_COLOUR.items()) + "</div>"
-            + '<div class="hm-grid"><div><div class="hm-ct">Correct answers</div>'
-              '<div class="hm-cs">Share of answers that match the gold answer, per dataset and run.</div>'
-            + (hbars(corr_items, lambda v: f"{v:.0f} %", 100) or '<div class="hm-cs">No gold answers.</div>')
-            + '</div><div><div class="hm-ct">Cost per question</div>'
-              '<div class="hm-cs">In US cents, without the cache, so that runs compare (a run answered from the cache '
-              'is billed almost nothing).</div>'
-            + hbars(cost_items, lambda v: f"{v:.2f} ¢", max([v for *_, v in cost_items] or [1]))
+                                               for m, c in MOD_COLOUR.items()) + "</div></div>"
+            + '<div><div class="hm-ct">Correct answers per dataset</div>'
+              '<div class="hm-cs">Share of answers that match the gold answer, from the newest run with the dataset.'
+              '</div>' + (dot_rows + axis if dots else '<div class="hm-cs">No gold answers.</div>')
             + "</div></div></div>")
 
 # ---------------------------------------------------------------- workspace

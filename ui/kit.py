@@ -5,10 +5,14 @@ import streamlit as st
 
 _CSS = """
 <style>
-.block-container { max-width: 1180px; padding-top: 2.4rem; padding-bottom: 4rem; }
-h1 { letter-spacing: -0.012em; }
-.bt-eyebrow { font-size: 0.76rem; letter-spacing: 0.07em; text-transform: uppercase; opacity: 0.72; margin: 0 0 0.15rem 0; }
-.bt-intro { font-size: 1.04rem; opacity: 0.85; max-width: 760px; margin: 0.1rem 0 0.6rem 0; }
+/* one width for every page (the Results layout): wide enough for tables, no empty sides on large screens */
+.block-container, [data-testid="stMainBlockContainer"] { max-width: 1440px !important; padding-left: 2.2rem !important;
+  padding-right: 2.2rem !important; padding-top: 5rem; padding-bottom: 4rem; }   /* 5rem: below the top menu bar */
+/* one page header for every page, as on Home: small mono label, serif title, one short line */
+h1 { font-family: 'Source Serif 4', serif !important; font-weight: 600 !important; letter-spacing: -0.015em; }
+.bt-eyebrow { font-family: 'IBM Plex Mono', monospace; font-size: 0.74rem; letter-spacing: 0.14em; text-transform: uppercase;
+  opacity: 0.62; margin: 0 0 0.1rem 0; }
+.bt-intro { font-size: 1.02rem; opacity: 0.72; max-width: 760px; line-height: 1.6; margin: 0.1rem 0 0.8rem 0; }
 .bt-step-no { font-family: 'IBM Plex Mono', monospace; font-size: 0.8rem; opacity: 0.7; letter-spacing: 0.04em; }
 .bt-muted { opacity: 0.75; font-size: 0.9rem; }
 /* calm, quick transitions on interactive elements */

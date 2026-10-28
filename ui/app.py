@@ -30,4 +30,6 @@ pages = [
     st.Page("pages/6_query_bank.py", title="Questions", icon=":material/quiz:", url_path="questions"),
     st.Page("views/glossary.py", title="Glossary", icon=":material/menu_book:", url_path="glossary"),
 ]
+from ui import kit
+kit.style()          # the same width, header and transitions on every page (also the pages not yet redesigned)
 st.navigation(pages, position="top").run()
