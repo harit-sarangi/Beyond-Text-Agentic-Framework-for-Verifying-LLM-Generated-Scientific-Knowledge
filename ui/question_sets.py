@@ -83,3 +83,48 @@ def for_papers(s: dict, selected: list) -> tuple:
         else:
             skipped.add(doc)
     return out, sorted(skipped)
+
+
+def _key(text) -> str:
+    return " ".join(str(text or "").lower().split())
+
+
+def used_in(s: dict, reports: str = os.path.join("reports", "Stage_2_Reports")) -> list:
+    """Runs whose recorded questions include at least one question of the set (run ids, newest first). A run records
+    the questions you added in run_config.json (question_plan_content: 'all_papers' for part B, 'paper_questions'
+    for part C; older runs: custom_queries)."""
+    import glob
+    want_all = {_key(q["question"]) for q in s["questions"]}
+    want_pp = {(q.get("doc_id"), _key(q["question"])) for q in s["questions"] if q.get("doc_id")}
+    hits = []
+    for f in glob.glob(os.path.join(reports, "*", "run_config.json")):
+        try:
+            with open(f, encoding="utf-8") as fh:
+                c = json.load(fh)
+        except (OSError, ValueError):
+            continue
+        plan = c.get("question_plan_content") or {}
+        texts = {_key(q.get("question")) for q in (plan.get("all_papers") or []) + (c.get("custom_queries") or [])
+                 if isinstance(q, dict)}
+        pairs = {(d, _key(q.get("question"))) for d, qs in (plan.get("paper_questions") or {}).items()
+                 for q in qs if isinstance(q, dict)}
+        if (s["scope"] == "all" and want_all & texts) or (s["scope"] == "papers" and want_pp & pairs):
+            name = os.path.basename(os.path.dirname(f))
+            hits.append((os.path.getmtime(f), name[len("Stage_2_Report_"):] if name.startswith("Stage_2_Report_") else name))
+    return [n for _, n in sorted(hits, reverse=True)]
+
+
+def duplicates(questions: list, existing: dict = None) -> list:
+    """Questions asked twice in the set (same paper, same words), and questions a paper already gets from its
+    dataset or the general questions (existing: paper -> set of question keys; '' for all papers). New run asks
+    each question once per paper, so these would be skipped there."""
+    seen, out = set(), []
+    existing = existing or {}
+    for q in questions:
+        k = (q.get("doc_id") or "", _key(q.get("question")))
+        if k in seen:
+            out.append((q.get("question"), q.get("doc_id"), "twice in this set"))
+        elif k[1] in existing.get(k[0], set()) or k[1] in existing.get("", set()):
+            out.append((q.get("question"), q.get("doc_id"), "already a dataset or general question"))
+        seen.add(k)
+    return out

@@ -97,8 +97,17 @@ def usage(doc: str, reports: str = REPORTS) -> list:
                 if d.get("status") == "CONFLICT":
                     conflict.update(v.get("asset_id") for k, v in d.items()
                                     if k in ("text", "table", "image") and isinstance(v, dict) and v.get("asset_id"))
+            m = q.get("metrics") or {}
+            yes = {"YES": 1, "NO": 0}
+            correct = yes.get(m.get("answer_correct"), yes.get(m.get("label_correct")))
+            faith = m.get("faithfulness_score")
+            try:
+                faith = None if faith is None else float(str(faith).rstrip("%")) * (100 if float(str(faith).rstrip("%")) <= 1 else 1)
+            except ValueError:
+                faith = None
             qs.append({"qid": q.get("query_id"), "question": q.get("question", ""), "answer": q.get("answer") or "",
-                       "cited": ids})
+                       "cited": ids, "correct": correct, "faith": faith, "audit": q.get("audit_status"),
+                       "declined": q.get("answerable") is False or m.get("abstention") == "YES"})
         name = os.path.basename(folder)
         out.append({"run_id": name[len("Stage_2_Report_"):] if name.startswith("Stage_2_Report_") else name,
                     "folder": folder, "mtime": os.path.getmtime(trace), "questions": qs, "cited": cited,
