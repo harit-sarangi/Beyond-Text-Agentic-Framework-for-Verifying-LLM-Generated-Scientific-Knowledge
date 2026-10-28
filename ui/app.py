@@ -12,7 +12,11 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import streamlit as st
 
-st.set_page_config(page_title="Beyond Text", page_icon=":material/fact_check:", layout="wide")
+BRAND = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "brand")
+st.set_page_config(page_title="Beyond Text", page_icon=os.path.join(BRAND, "icon.png"), layout="wide")
+# the logo: three kinds of evidence (text, table, figure) joined into one checked answer, beside the BT monogram;
+# the browser tab shows the mark alone on the dark tile
+st.logo(os.path.join(BRAND, "logo.svg"), size="large")      # (an icon_image would replace it in the top menu)
 
 # Load the scoring models once in the background when the app opens (runs wait for it; see
 # evaluation_metrics.start_background_preload). Switch off with UI_PRELOAD_MODELS=0 in .env.
