@@ -170,6 +170,21 @@ st.html("""<style>
 .hm-dot.ax { margin-top: -2px; } .hm-dot.ax .t { height: 16px; background: none; } .hm-dot.ax .t::after { display: none; }
 .hm-dot.ax span { position: absolute; transform: translateX(-50%); font-size: 11px; opacity: .55; font-variant-numeric: tabular-nums; }
 .hm-mono { font-family: 'IBM Plex Mono', monospace; font-size: 12px; }
+/* the budget: figures set like the large numbers above; a low-budget warning that folds into a badge */
+.st-key-hm_budget [data-testid="stMetricValue"] { font-weight: 600; letter-spacing: -0.02em; font-size: 2.3rem;
+  font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+.hm-warn { display: inline-flex; align-items: center; gap: 0; max-width: 100%; margin-top: 4px; padding: 10px 14px;
+  border-radius: 10px; background: rgba(250,178,25,.16); border: 1px solid rgba(250,178,25,.45); cursor: default;
+  font-size: 14px; line-height: 1.5; outline: none; }
+.hm-warn .ic { flex: 0 0 auto; width: 22px; height: 22px; border-radius: 50%; background: #E0A019; color: #1B1E23;
+  font-weight: 700; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; }
+.hm-warn .tx { overflow: hidden; max-width: 520px; max-height: 6em; opacity: 1; margin-left: 10px;
+  animation: hmFold .5s ease-in 6s forwards; }
+.hm-warn { animation: hmBadge .5s ease-in 6s forwards; }
+.hm-warn:hover, .hm-warn:focus, .hm-warn:hover .tx, .hm-warn:focus .tx { animation: none; }
+@keyframes hmFold { to { max-width: 0; max-height: 22px; opacity: 0; margin-left: 0; } }
+@keyframes hmBadge { to { padding: 5px; border-radius: 999px; } }
+@media (prefers-reduced-motion: reduce) { .hm-warn, .hm-warn .tx { animation: none; } }
 .hm-foot { margin-top: 70px; padding-top: 18px; border-top: 1px solid rgba(128,128,128,.25); font-size: 12.5px; opacity: .6; }
 @media (max-width: 900px) { .hm-two { grid-template-columns: 1fr; } .hm-big, .hm-stages { grid-template-columns: 1fr 1fr; }
   .hm-stage::before { display: none; } }
@@ -429,7 +444,7 @@ with left:
 
 with right:
     b = home_data.budget_view(_budget(), home_data.monthly_cap())
-    with st.container(border=True):
+    with st.container(border=True, key="hm_budget"):
         if not b["ok"]:
             st.caption(b["text"])
         else:
@@ -448,8 +463,9 @@ with right:
                           "OpenRouter does not report the cap; it is set in the app (OPENROUTER_MONTHLY_CAP in .env).")
             if b["usable"] is not None and b["usable"] <= 0:
                 st.error(b["text"], icon=":material/block:")
-            elif b["low"]:
-                st.warning(b["text"], icon=":material/warning:")
+            elif b["low"]:            # shown for a few seconds, then folded into a "!" badge; hover opens it again
+                st.html(f'<div class="hm-warn" tabindex="0" title="{esc(b["text"])}"><span class="ic">!</span>'
+                        f'<span class="tx">{esc(b["text"])}</span></div>')
 
 st.html('<div class="hm-foot">Beyond Text · Master\'s thesis, 2026 · The definitions of every measure are in the '
         'Glossary.</div>')

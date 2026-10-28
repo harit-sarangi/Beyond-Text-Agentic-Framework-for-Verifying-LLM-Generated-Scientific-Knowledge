@@ -423,6 +423,51 @@ def conflicts(data: dict) -> list:
     return out
 
 
+KIND_WORD = {"text": "Text", "table": "Table", "image": "Figure"}
+
+
+def conflict_view(r: dict) -> dict | None:
+    """The first confirmed CMCI conflict of a question, ready to show: the two pieces of evidence (A and B, in the
+    order of the pair the adjudicator compared: A is the first kind named) with their page and position, the two
+    statements it compared, its reason, and the numbers it named (to highlight in the statements). None without one."""
+    d = next((x for x in r.get("cmci_details") or [] if x.get("status") == "CONFLICT"), None)
+    if not d:
+        return None
+    adj = d.get("adjudication") or {}
+    cited = {c.get("asset_id"): c for c in r.get("cited") or []}
+    order = [w.strip() for w in (d.get("modality_pair") or "").split(" vs ")]
+    kinds = [k for k in order if isinstance(d.get(k), dict)] or [k for k in KIND_WORD if isinstance(d.get(k), dict)]
+    sides = []
+    for k, statement in zip(kinds[:2], (adj.get("statement_a"), adj.get("statement_b"))):
+        ev = d[k]
+        c = cited.get(ev.get("asset_id"), {})
+        sides.append({"kind": KIND_WORD.get(k, k), "asset_id": ev.get("asset_id"), "page": c.get("page"),
+                      "bbox": c.get("bbox"), "statement": statement or ev.get("evidence") or ""})
+    why = adj.get("rationale", "")
+    return {"pair": d.get("modality_pair") or "", "sides": sides, "why": why,
+            "numbers": sorted(set(re.findall(r"\d+(?:\.\d+)?", why)), key=len, reverse=True)}
+
+
+def page_crop_png(pdf_path: str, page: int, bbox, label: str, zoom: float = 2.0, pad: float = 36):
+    """PNG of the part of a page around one piece of evidence, the piece outlined in the conflict colour; the whole
+    page if the piece has no position; None if the page cannot be drawn."""
+    try:
+        import io
+        from PIL import Image
+        png = page_png(pdf_path, int(page), [(bbox, "conflict", label)] if bbox and len(bbox) == 4 else [], zoom)
+        if not png or not bbox or len(bbox) != 4:
+            return png
+        img = Image.open(io.BytesIO(png))
+        x0, y0, x1, y1 = [v * zoom for v in bbox]
+        p = pad * zoom
+        box = (max(0, x0 - p), max(0, y0 - p - 24), min(img.width, x1 + p), min(img.height, y1 + p))
+        buf = io.BytesIO()
+        img.crop(tuple(int(v) for v in box)).save(buf, format="PNG")
+        return buf.getvalue()
+    except Exception:
+        return None
+
+
 def dismissed_sample(data: dict, n: int = 20, seed: int = 7) -> list:
     """A fixed random sample of statement pairs the adjudicator dismissed (agree / not the same point / different
     scope), for a hand check of conflicts CMCI may have missed. Same seed, same sample."""
@@ -516,7 +561,7 @@ def save_mark(run_id: str, doc: str, qid: str, value: str):
 
 # ------------------------------------------------------------------------------------- show on page
 VERDICT_COLOR = {"supports": (14, 122, 85), "not supported": (194, 97, 15), "contradicts": (180, 35, 53),
-                 "cited": (107, 111, 118)}
+                 "cited": (107, 111, 118), "conflict": (180, 35, 53)}
 
 
 def citation_verdicts(q: dict) -> dict:

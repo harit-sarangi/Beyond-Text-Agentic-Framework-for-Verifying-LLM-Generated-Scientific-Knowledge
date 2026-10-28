@@ -50,6 +50,7 @@ st.html("""<style>
   font-size: 10px; text-transform: none; letter-spacing: 0; align-items: center; justify-content: center; cursor: help;
   margin-left: 4px; vertical-align: 1px; font-style: normal; font-weight: 500; }
 .bt-red { color: #B42335; font-weight: 600; }
+.bt-num { background: rgba(180,35,53,.16); color: inherit; border-radius: 3px; padding: 0 3px; font-weight: 600; }
 .bt-pill { border-radius: 999px; padding: 1px 9px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
 .bt-chip { font-family: 'IBM Plex Mono', monospace; font-size: 12px; border-radius: 4px; padding: 1px 5px; white-space: nowrap; }
 .bt-mono { font-family: 'IBM Plex Mono', monospace; font-size: 12.5px; }
@@ -185,6 +186,46 @@ def sub(title, key=None, extra=""):
     """A sub-section heading, larger than table text, with its one-line description."""
     line = (SECTIONS.get(key, "") if key else "") + ((" " if key else "") + extra if extra else "")
     st.html(f'<div class="bt-h3">{title}</div>' + (f'<div class="bt-sec" style="margin-top:2px">{line}</div>' if line else ""))
+
+
+@st.cache_data(max_entries=64, show_spinner=False)
+def _crop(pdf_path, pg, bbox, label):
+    return rd.page_crop_png(pdf_path, pg, list(bbox) if bbox else None, label)
+
+
+def _marked(text, numbers):
+    """The statement with the numbers the adjudicator named highlighted."""
+    out = esc(text)
+    if numbers:
+        pat = "|".join(re.escape(n) for n in numbers)
+        out = re.sub(rf"(?<![\d.])({pat})(?![\d])", r'<mark class="bt-num">\g<1></mark>', out)
+    return out
+
+
+def conflict_view(doc_id, view, key):
+    """A confirmed CMCI conflict, visually: the two pieces of evidence side by side, each cut out of its page with
+    the piece outlined, the statements the adjudicator compared (its numbers highlighted), and its reason."""
+    st.html(f'<div class="bt-sub" style="margin-bottom:8px">{esc(view["pair"])} · confirmed by the adjudicator '
+            f'{tip("cmci_adj")}</div>')
+    pdf_path = rd.source_pdf(doc_id)
+    cols = st.columns(len(view["sides"]) or 1, gap="medium")
+    for col, label, side in zip(cols, "AB", view["sides"]):
+        with col, st.container(border=True):
+            where = f' · page {side["page"]}' if side["page"] else ""
+            st.html(f'<div class="bt-card-e">{label} · {esc(side["kind"])}{where}</div>'
+                    f'<span class="bt-chip" style="background:#F7DCE0;color:#8E1A28">{esc(side["asset_id"])}</span>')
+            png = _crop(pdf_path, int(side["page"]), tuple(side["bbox"] or ()), label)                 if pdf_path and str(side["page"] or "").isdigit() else None
+            if png:
+                st.image(png, width="stretch")
+            else:
+                st.caption("The page could not be drawn (paper file not found on this computer).")
+            st.html(f'<div class="bt-sub" style="margin-top:6px">What the adjudicator read here</div>'
+                    f'<div style="font-size:14px;line-height:1.55">{_marked(side["statement"], view["numbers"])}</div>')
+    if view["why"]:
+        st.html(f'<div style="margin-top:8px;font-size:14px"><b>Why it is a conflict:</b> '
+                f'{_marked(view["why"], view["numbers"])}</div>'
+                '<div class="bt-sub" style="margin-top:4px">A rounding or unit difference is not a conflict for CMCI; '
+                'whether this one is real in the paper is for a person to judge.</div>')
 
 
 # ------------------------------------------------------------------------------------- load the run
@@ -616,12 +657,17 @@ with t_ev:
             if a2.button("Open in Paper detail", key=f"res_conf_show_{i}", width="stretch"):
                 ss.res_paper, ss.res_q = c["doc"], c["qid"]
                 st.toast("Opened in Paper detail, below.")
-            b1, b2 = st.columns(2)
-            b1.html(f'<div class="bt-card"><div class="bt-card-e">Statement A</div>{esc(c["a"] or "–")}</div>')
-            b2.html(f'<div class="bt-card"><div class="bt-card-e">Statement B</div>{esc(c["b"] or "–")}</div>')
             key = f"{c['doc']}|{c['qid']}"
-            if c["why"]:
-                st.html(f'<div class="bt-sub"><b>Adjudicator:</b> {esc(c["why"])}</div>')
+            cq = next((r for r in data["questions"] if r["doc"] == c["doc"] and r["qid"] == c["qid"]), None)
+            cv = rd.conflict_view(cq) if cq else None
+            if cv:
+                conflict_view(c["doc"], cv, f"list{i}")
+            else:
+                b1, b2 = st.columns(2)
+                b1.html(f'<div class="bt-card"><div class="bt-card-e">Statement A</div>{esc(c["a"] or "–")}</div>')
+                b2.html(f'<div class="bt-card"><div class="bt-card-e">Statement B</div>{esc(c["b"] or "–")}</div>')
+                if c["why"]:
+                    st.html(f'<div class="bt-sub"><b>Adjudicator:</b> {esc(c["why"])}</div>')
             pick = st.segmented_control("Your check (hand label)", ["Real conflict in the paper", "False alarm"],
                                         default={"real": "Real conflict in the paper", "false": "False alarm"}.get(marks.get(key)),
                                         key=f"res_mark_{run.run_id}_{i}")
@@ -846,6 +892,7 @@ def _page(pdf_path, pg, boxes):
     return rd.page_png(pdf_path, pg, [list(b) for b in boxes])
 
 
+
 pr = rd.glance_row(pq)
 n_gold = [q for q in pq if q["correct"] is not None]
 kpis = [("Correct", "correct", f'{paper["correct"]:.1f}' if paper["correct"] is not None else "–",
@@ -1055,10 +1102,12 @@ for i, q in enumerate(pq):
                + (esc(q["gold"]) if q["gold"] else '<span class="bt-mut">no gold answer: only the reference-free measures apply</span>')
                + "</div>")
         st.html(_key_line(q))
-        cd = next((d for d in q["cmci_details"] if d.get("status") == "CONFLICT"), None)
-        if cd and (cd.get("adjudication") or {}).get("rationale"):
-            st.html(f'<div class="bt-sub"><b>Why CMCI flagged it:</b> {esc(cd["adjudication"]["rationale"])}</div>')
-        tq1, tq2, tq3 = st.tabs(["Evidence on the page", "All measures", "How it was answered"])
+        cv = rd.conflict_view(q)                 # a confirmed CMCI conflict: its own tab, first, only then
+        tabs = st.tabs((["The conflict"] if cv else []) + ["Evidence on the page", "All measures", "How it was answered"])
+        if cv:
+            with tabs[0]:
+                conflict_view(doc, cv, f"q{i}")
+        tq1, tq2, tq3 = tabs[-3:]
         with tq1:
             _evidence_on_page(i, q, verdicts)
         with tq2:
