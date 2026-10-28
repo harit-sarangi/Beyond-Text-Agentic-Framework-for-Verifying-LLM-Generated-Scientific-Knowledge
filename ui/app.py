@@ -29,10 +29,10 @@ pages = [
     st.Page("views/new_run.py", title="New run", icon=":material/play_circle:", url_path="new-run"),
     st.Page("views/live_run.py", title="Live run", icon=":material/monitoring:", url_path="live-run"),
     st.Page("views/results.py", title="Results", icon=":material/insights:", url_path="results"),
-    st.Page("views/evidence.py", title="Evidence", icon=":material/plagiarism:", url_path="evidence"),
     st.Page("views/compare.py", title="Compare", icon=":material/compare_arrows:", url_path="compare"),
+    st.Page("views/evidence.py", title="Evidence", icon=":material/plagiarism:", url_path="evidence"),
     st.Page("views/questions.py", title="Questions", icon=":material/quiz:", url_path="questions"),
-    st.Page("views/glossary.py", title="Glossary", icon=":material/menu_book:", url_path="glossary"),
+    st.Page("views/guide.py", title="Guide", icon=":material/menu_book:", url_path="guide"),
 ]
 from ui import kit
 kit.style()          # the same width, header and transitions on every page (also the pages not yet redesigned)

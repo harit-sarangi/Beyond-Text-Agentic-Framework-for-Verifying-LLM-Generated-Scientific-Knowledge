@@ -479,5 +479,5 @@ with right:
                         f'<span class="tx">{esc(b["text"])}</span></div>')
 
 st.html('<div class="hm-foot">Beyond Text · Master\'s thesis, 2026 · The definitions of every measure are in the '
-        'Glossary.</div>')
+        'Guide.</div>')
 kit.models_status_caption()

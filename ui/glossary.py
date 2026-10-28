@@ -160,7 +160,7 @@ GLOSSARY = {
     "route": {"term": "Answered by", "group": "How the system worked",
               "short": "One prompt for all questions, or the agent (asked for by the question, after 'not found', or after the judge)."},
     "range": {"term": "95% range", "group": "Reading the numbers",
-              "short": "Where the average would likely lie for other papers of the same kind (papers resampled 1,000 times).",
+              "short": "Where the average would likely lie for other papers of the same kind (papers resampled 2,000 times, as in the thesis analysis).",
               "long": "Questions of one paper are not independent, so papers, not questions, are resampled. A wide range "
                       "means few papers or very different papers."},
     "scale": {"term": "0–100 scale", "group": "Reading the numbers",
@@ -168,6 +168,118 @@ GLOSSARY = {
     "billed": {"term": "Billed and nominal cost", "group": "Cost",
                "short": "Billed: what was paid. Nominal: what all model calls would cost without reusing stored answers from earlier runs."},
 }
+
+
+# --- Terms the pages use that need a word of their own (added Oct 28 for the Guide) -----------------------------
+GLOSSARY.update({
+    # the pipeline
+    "stage_extract": {"term": "Extraction (stage 1)", "group": "How a paper is processed",
+                      "short": "The paper becomes text blocks, tables and figures, each with an ID, a page and a position.",
+                      "long": "Done once per paper and stored. Figures also get a description from a vision model, so they "
+                              "can be found and cited by their content, not only by their caption."},
+    "stage_answer": {"term": "Answering (stage 2)", "group": "How a paper is processed",
+                     "short": "A model answers each question and cites the evidence ID for every sentence.",
+                     "long": "Most questions are answered together in one prompt; questions about the whole paper or about "
+                             "a figure go to an agent that can search the paper and open pages and images. If the paper "
+                             "does not hold the answer, the right reply is 'Not found in the paper'."},
+    "stage_judge": {"term": "Judge (stage 3)", "group": "How a paper is processed",
+                    "short": "A second model checks every claim of an answer against what it cites, before it is final.",
+                    "long": "Automatic checks flag statements first (wrong number, citation that does not support it); the "
+                            "judge decides, looking at cited figures and tables. A rejected answer is rewritten with the "
+                            "judge's findings and checked again (up to the run's number of attempts)."},
+    "stage_eval": {"term": "Evaluation (stage 4)", "group": "How a paper is processed",
+                   "short": "The measures: correct (with a gold answer), faithfulness and citation quality, CMCI, declines.",
+                   "long": "Reference-based measures need a gold answer; reference-free ones work on any paper."},
+    # evidence
+    "evidence_id": {"term": "Evidence ID", "group": "Evidence",
+                    "short": "The name of one piece of a paper: txt_… a text block, tbl_… a table, img_… a figure.",
+                    "long": "It includes the page, for example txt_p3_b16 = page 3, block 16. Answers cite these IDs; the "
+                            "Evidence page shows each one where it sits on its page.",
+                    "example": "tbl_p6_1_table_1 is the first table on page 6."},
+    "figure_desc": {"term": "Figure description", "group": "Evidence",
+                    "short": "What a vision model wrote about a figure (its type, labels, the main trend); the agents read it.",
+                    "long": "Without one, the agents know a figure only by its caption. The Evidence page lists figures "
+                            "without a description under 'things to look at'."},
+    "doubtful": {"term": "Doubtful piece", "group": "Evidence",
+                 "short": "A piece the extraction was unsure about: a very short text block, a table with invented "
+                          "column headers, a figure that may be a divider line.",
+                 "long": "Kept, but listed on the Evidence page so a person can check it."},
+    # run states
+    "run_finished": {"term": "Finished", "group": "Run states", "short": "Every paper was processed."},
+    "run_stopped_user": {"term": "Stopped by you", "group": "Run states",
+                         "short": "Stopped from the app; finished papers are kept, the rest were not run."},
+    "run_stopped_api": {"term": "Stopped: budget or key", "group": "Run states",
+                        "short": "The API refused further calls (a spending limit was reached, or the key was not accepted).",
+                        "long": "Finished papers are kept. Starting the same run again after the reset continues where it "
+                                "stopped and reuses the finished papers."},
+    "run_interrupted": {"term": "Interrupted", "group": "Run states",
+                        "short": "The run ended without saying why (the computer slept, the terminal was closed)."},
+    "cache": {"term": "From the cache", "group": "Run states",
+              "short": "Answers and judgements are stored; asking the same thing again reuses them for free.",
+              "long": "A run of papers that were already answered with the same settings costs almost nothing and "
+                      "gives the same results; a repeat number asks the models again."},
+    # judge verdicts
+    "accepted": {"term": "Accepted", "group": "Judge verdicts", "short": "The judge found every claim supported by its evidence."},
+    "rejected": {"term": "Rejected", "group": "Judge verdicts",
+                 "short": "The judge found a claim its evidence does not support; the answer is rewritten and checked again.",
+                 "long": "If it is still rejected after the last attempt, it is kept and marked rejected."},
+    "flag": {"term": "Flag", "group": "Judge verdicts",
+             "short": "An automatic check marked a statement (not entailed by its evidence, a number that differs); the "
+                      "judge then confirms or overrules it, with a reason."},
+    # CMCI outcomes
+    "cmci_agree": {"term": "Agree", "group": "CMCI outcomes", "short": "The flagged pair says the same thing."},
+    "cmci_notsame": {"term": "Not the same point", "group": "CMCI outcomes",
+                     "short": "The two statements talk about different things, so they cannot disagree."},
+    "cmci_scope": {"term": "Different scope", "group": "CMCI outcomes",
+                   "short": "The same quantity under different conditions (another dataset, setting or subset)."},
+    "cmci_conflict": {"term": "Conflict", "group": "CMCI outcomes",
+                      "short": "The text and a table or figure state different values for the same thing.",
+                      "long": "A rounding or unit difference is not a conflict. Results shows each conflict with both "
+                              "pieces cut out of their pages.",
+                      "example": "Table 1 gives 67.7 and 71.9 mAP (a gain of 4.2); the text says the gain is 4.1."},
+    # comparing runs
+    "clear": {"term": "Clear / within chance", "group": "Comparing runs",
+              "short": "A difference is clear when its 95% range does not include 0; otherwise it is within chance.",
+              "example": "+2.3 with a range of −0.5 to +5.4 is within chance; −3.5 with −6.4 to −0.5 is clear."},
+    "paired": {"term": "Paired comparison", "group": "Comparing runs",
+               "short": "Two runs compared on the same papers and questions, so only the setting differs.",
+               "long": "Used for the comparison runs (one setting changed). Runs on different papers are compared "
+                       "unpaired, as a replication."},
+    "mcnemar": {"term": "McNemar test", "group": "Comparing runs",
+                "short": "For right and wrong answers to the same questions: are 'became right' and 'became wrong' "
+                         "more uneven than chance would make them?",
+                "example": "27 became right and 42 became wrong, p = 0.09: within chance (clear would be p < 0.05)."},
+    "forest": {"term": "Forest plot", "group": "Comparing runs",
+               "short": "One row per measure and dataset: the difference as a dot, its 95% range as a bar, a line at 0."},
+    "repeat_var": {"term": "Repeat variation", "group": "Comparing runs",
+                   "short": "How much a measure moves when the same run is repeated; smaller differences are not interpreted."},
+})
+
+# examples for the main measures (shown on the Guide)
+for _k, _ex in {
+    "correct": "8 of 10 answers match their gold answers: correct = 80.",
+    "faith": "An answer with 4 statements, 3 supported by what they cite: faithfulness = 75.",
+    "cit_p": "An answer cites 4 pieces, 3 of them support a statement: citation precision = 75.",
+    "cit_r": "Of 5 statements, 4 are supported by a cited piece: citation recall = 80.",
+    "valid": "Of 20 citations, 19 point to a piece that exists: valid citations = 95.",
+    "decline": "The gold says 'not in the paper' for 10 questions; the system declined 7: declined correctly = 70.",
+    "decline_p": "The system declined 8 times; for 7 the gold agrees: decline precision = 87.5.",
+    "range": "Correct 47.2 with a range of 44.7–49.7: for other papers like these, the average would likely lie there.",
+    "label_f1": "Gold labels: survey, interview. Predicted: survey, case study. Precision 50, recall 50, F1 50.",
+}.items():
+    GLOSSARY[_k]["example"] = _ex
+
+# where each group appears in the app
+WHERE = {
+    "Reading the numbers": "Results, Compare, Home", "Measure families": "Results, Compare",
+    "Reference-based": "Results, Compare, Home", "Reference-free": "Results, Compare, Home", "Abstention": "Results, Compare",
+    "How the system worked": "Results", "Reference-based · baselines": "Results (all measures)",
+    "Reference-free · baselines": "Results (all measures)", "Cost": "Results, Live run, New run, Home",
+    "Run settings": "New run, Compare", "Models": "New run, Results, Compare", "Datasets": "New run, Questions, Results",
+    "How a paper is processed": "Home, Results", "Evidence": "Evidence, Results", "Run states": "Home, Live run, Results",
+    "Judge verdicts": "Results (each question)", "CMCI outcomes": "Results (CMCI)", "Comparing runs": "Compare",
+}
+
 
 # One line under each section of the Results page: what it shows and how to read it.
 SECTIONS = {

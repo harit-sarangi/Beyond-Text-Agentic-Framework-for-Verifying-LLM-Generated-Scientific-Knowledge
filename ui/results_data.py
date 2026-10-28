@@ -25,7 +25,7 @@ ROLE_LABEL = [("vision_model", "Figure descriptions"), ("reasoning_model", "Answ
               ("answer_judge_model", "Correctness judge"), ("visual_support_model", "Image check"),
               ("cmci_model", "CMCI check")]
 MARKS_FILE = os.path.join("data", "annotations", "cmci_marks.json")
-BOOT = 1000
+BOOT = 2000                 # bootstrap resamples, as in the analysis plan and analyze_runs.py
 
 
 def _pct(v):

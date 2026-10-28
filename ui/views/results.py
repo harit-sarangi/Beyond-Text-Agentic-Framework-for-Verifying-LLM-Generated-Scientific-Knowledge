@@ -88,7 +88,7 @@ SUBJECT = {"cs": "Computer science", "q-bio": "Quantitative biology", "eess": "E
 
 def tip(key):
     """Info icon; its text is the glossary's (short line + explanation), the same words as the Glossary page."""
-    return f'<span class="bt-i" title="{html.escape(help_text(key) + chr(10) + chr(10) + "More: Glossary page.")}">i</span>'
+    return f'<span class="bt-i" title="{html.escape(help_text(key) + chr(10) + chr(10) + "More: Guide, Glossary.")}">i</span>'
 
 
 # outcome colours (light tints with dark text, readable in light and dark mode); kept apart from the three family colours
