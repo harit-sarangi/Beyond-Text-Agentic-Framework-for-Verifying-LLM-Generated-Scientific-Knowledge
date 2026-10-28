@@ -1,53 +1,76 @@
-"""Writes the logo files (run from this folder: python make_logo.py). The logo: heavy B and T in ink; from the
-middle of the T's stem a thin line branches into three dots in muted text, table and figure colours (version 1,
-chosen Oct 28 2026). Light files for light backgrounds, dark files for dark ones."""
-import base64
+"""Writes the logo files (run from this folder: python make_logo.py). The logo: B and T in IBM Plex Sans Medium,
+the font of the app (outlines taken from the font, SIL Open Font License); from the middle of the T's stem a branch
+in the same colour grows out through a rounded joint and forks into three dots in muted text, table and figure
+colours (Oct 28 2026). Units: the font's (cap height 698); light files for light backgrounds, dark for dark ones."""
 
-LIGHT = {"ink": "#1B1E23", "line": "#A8A59C", "dots": ("#4C7FC0", "#D9825B", "#4E9B7C")}
-DARK = {"ink": "#F2F1EC", "line": "#83868D", "dots": ("#6E9AD6", "#E09572", "#68B293")}
-MENU = {"line": "#8C8F95", "dots": ("#5A8BCB", "#DC8B66", "#5BA687")}   # between the two: the menu has both modes
+# glyph outlines of IBM Plex Sans Medium, font units, y up
+B = ("M86 698H395Q482 698 531.5 649.0Q581 600 581 518Q581 479 570.0 451.5Q559 424 542.0 406.5Q525 389 503.0 380.5"
+     "Q481 372 460 370V364Q481 363 506.5 354.0Q532 345 554.0 325.5Q576 306 591.0 275.5Q606 245 606 201Q606 159 592.5 "
+     "122.0Q579 85 555.0 58.0Q531 31 498.0 15.5Q465 0 426 0H86ZM199 97H393Q437 97 462.0 120.0Q487 143 487 186V220"
+     "Q487 263 462.0 286.0Q437 309 393 309H199ZM199 403H374Q416 403 439.0 424.5Q462 446 462 486V518Q462 558 439.0 "
+     "579.5Q416 601 374 601H199Z")
+T = "M345 598V0H232V598H24V698H553V598Z"
+B_DX, T_DX = -86, 560                 # B from x 0 to 520, then a gap of 64, then T (stem from 792 to 905)
+STEM_R, MID, T_BAR = 905, 349, 50     # right edge of the T's stem; middle of the letters; centre of the T's bar
+W, R, GAP = 46, 68, 30                # branch width (about 40 % of the stem), dot radius, gap before a dot
+DOT_X = STEM_R + 640
+DOT_Y = (T_BAR, MID, 698 - T_BAR)
+FORK, BEND = STEM_R + 185, STEM_R + 478
+END = DOT_X - R - GAP
+
+LIGHT = {"ink": "#1B1E23", "dots": ("#4C7FC0", "#D9825B", "#4E9B7C")}
+DARK = {"ink": "#F2F1EC", "dots": ("#6E9AD6", "#E09572", "#68B293")}
+MENU = {"dots": ("#5A8BCB", "#DC8B66", "#5BA687")}   # between the two: the menu has both modes
+VIEW = (-20, -20, DOT_X + R + 40, 738)
 
 
-# proportions measured from the concept image: cap height 100, stroke 15.5 (about 15 % of the height), a wide B with
-# round bowls, a T whose bar spans the letter; the line (6, about a third of the stroke) leaves the T's stem in the
-# middle and forks in smooth curves to dots level with the T's bar, middle and foot
 def letters(c):
-    return (f'<g fill="none" stroke="{c}" stroke-width="15.5" stroke-linejoin="miter" stroke-linecap="butt">'
-            '<path d="M17.75 10V110M10 17.75H58A20.275 20.275 0 0 1 58 58.3H17.75'
-            'M17.75 58.3H61.3A21.975 21.975 0 0 1 61.3 102.25H10"/>'
-            '<path d="M92 17.75H174M133.3 10V110"/></g>')
+    """B, T and the branch, all in one colour: the branch grows out of the stem, no seam."""
+    h = W / 2
+    joint = (f'M{STEM_R - 2} {MID - h - 44}Q{STEM_R - 2} {MID - h} {STEM_R + 44} {MID - h}V{MID + h}'
+             f'Q{STEM_R - 2} {MID + h} {STEM_R - 2} {MID + h + 44}Z')            # rounded joint, filled
+    up, down = DOT_Y[0], DOT_Y[2]
+    branch = (f'M{STEM_R - 10} {MID}H{END}'
+              f'M{FORK} {MID}C{FORK + 160} {MID} {BEND - 150} {up} {BEND} {up}H{END}'
+              f'M{FORK} {MID}C{FORK + 160} {MID} {BEND - 150} {down} {BEND} {down}H{END}')
+    return (f'<g fill="{c}"><g transform="translate({B_DX} 698) scale(1 -1)"><path d="{B}"/></g>'
+            f'<g transform="translate({T_DX} 698) scale(1 -1)"><path d="{T}"/></g><path d="{joint}"/></g>'
+            f'<path d="{branch}" fill="none" stroke="{c}" stroke-width="{W}" stroke-linecap="butt" stroke-linejoin="round"/>')
 
 
-def branch(line, dots):
-    # the lines stop just short of the dots (a small gap, as in the concept image)
-    return (f'<g fill="none" stroke="{line}" stroke-width="6" stroke-linecap="butt">'
-            '<path d="M133.3 59.2H218"/>'
-            '<path d="M167.5 59.2C190 59.2 187 18.4 209.5 18.4H218"/>'
-            '<path d="M167.5 59.2C190 59.2 187 99.5 209.5 99.5H218"/></g>'
-            + "".join(f'<circle cx="232.6" cy="{y}" r="10" fill="{c}"/>' for c, y in zip(dots, (18.4, 59.2, 99.5))))
+def dots(cols):
+    return "".join(f'<circle cx="{DOT_X}" cy="{y}" r="{R}" fill="{c}"/>' for c, y in zip(cols, DOT_Y))
 
 
-def svg(body, w=250, h=120, vh=None):
-    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {vh or h}">{body}</svg>'
+def svg(body, view=VIEW):
+    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{" ".join(str(v) for v in view)}">{body}</svg>'
 
 
 def wordmark(p):
-    return svg(letters(p["ink"]) + branch(p["line"], p["dots"]) + '<text x="280" y="110" font-family="Source Serif 4, '
-               f'Georgia, serif" font-weight="600" font-size="148" fill="{p["ink"]}">Beyond Text</text>', 1180, 150)
+    x = VIEW[2] + 260
+    return svg(letters(p["ink"]) + dots(p["dots"]) + f'<text x="{x}" y="698" font-family="Source Serif 4, Georgia, '
+               f'serif" font-weight="600" font-size="1050" fill="{p["ink"]}">Beyond Text</text>',
+               (-20, -20, x + 5900, 1000))
+
+
+def icon():
+    s = 54 / VIEW[2]
+    return svg('<rect width="64" height="64" rx="14" fill="#15161A"/>'
+               f'<g transform="translate({5 + 20 * s:.2f} {32 - 349 * s:.2f}) scale({s:.5f})">'
+               + letters(DARK["ink"]) + dots(DARK["dots"]) + "</g>", (0, 0, 64, 64))
 
 
 FILES = {
-    "mark_light.svg": svg(letters(LIGHT["ink"]) + branch(LIGHT["line"], LIGHT["dots"])),
-    "mark_dark.svg": svg(letters(DARK["ink"]) + branch(DARK["line"], DARK["dots"])),
-    "mark_on_dark.svg": svg(letters(DARK["ink"]) + branch(DARK["line"], DARK["dots"])),       # Home hero
+    "mark_light.svg": svg(letters(LIGHT["ink"]) + dots(LIGHT["dots"])),
+    "mark_dark.svg": svg(letters(DARK["ink"]) + dots(DARK["dots"])),
+    "mark_on_dark.svg": svg(letters(DARK["ink"]) + dots(DARK["dots"])),       # Home hero
     "wordmark_light.svg": wordmark(LIGHT),
     "wordmark_dark.svg": wordmark(DARK),
-    # top menu: the image holds line and dots only; the letters are painted in the page's text colour through
+    # top menu: the image holds the dots only; letters and branch are painted in the page's text colour through
     # menu_letters.svg as a mask (kit.py), so they are ink in light mode and off-white in dark mode
-    "logo.svg": svg(branch(MENU["line"], MENU["dots"])),
+    "logo.svg": svg(dots(MENU["dots"])),
     "menu_letters.svg": svg(letters("#000")),
-    "icon.svg": svg('<rect width="64" height="64" rx="14" fill="#15161A"/><g transform="translate(3.9 18.8) scale(0.22)">'
-                    + letters(DARK["ink"]) + branch(DARK["line"], DARK["dots"]) + "</g>", 64, 64),
+    "icon.svg": icon(),
 }
 
 if __name__ == "__main__":
