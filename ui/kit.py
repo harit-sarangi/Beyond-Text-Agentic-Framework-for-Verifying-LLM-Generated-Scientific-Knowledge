@@ -47,6 +47,22 @@ button, [data-baseweb="select"] > div, [data-baseweb="input"], details, [data-te
 }
 [data-testid="stVerticalBlockBorderWrapper"] { transition: box-shadow .2s ease; }
 [data-testid="stVerticalBlockBorderWrapper"]:hover { box-shadow: 0 1px 10px rgba(0,0,0,0.05); }
+/* motion, calm and short: a page eases in when it opens (the first blocks one after another); buttons lift a
+   little on hover and press in on click; cards firm up their border on hover; an opened expander fades in */
+@keyframes btIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+[data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] > * { animation: btIn .5s cubic-bezier(.2,.7,.2,1) both; }
+[data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] > :nth-child(2) { animation-delay: .04s; }
+[data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] > :nth-child(3) { animation-delay: .08s; }
+[data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] > :nth-child(4) { animation-delay: .12s; }
+[data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] > :nth-child(5) { animation-delay: .16s; }
+[data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] > :nth-child(n+6) { animation-delay: .2s; }
+button { transition: background-color .16s ease, border-color .16s ease, box-shadow .16s ease, opacity .16s ease,
+  transform .16s ease !important; }
+button:hover:not(:disabled) { transform: translateY(-1px); }
+button:active:not(:disabled) { transform: translateY(0) scale(.98); }
+[class*="st-key-card_"] { transition: border-color .2s ease, background-color .2s ease; }
+[class*="st-key-card_"]:hover { border-color: color-mix(in srgb, currentColor 22%, transparent); }
+details[open] > div { animation: btIn .28s ease-out both; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 """

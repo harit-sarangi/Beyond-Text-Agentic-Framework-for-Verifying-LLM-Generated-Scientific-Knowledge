@@ -96,7 +96,26 @@ st.html("""<style>
 .hm-draw { width: 100%; height: auto; display: block; }
 .hm-rise { animation: hmRise .7s ease-out both; }
 @keyframes hmRise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .hm-rise { opacity: 1; animation: none; } }
+.hm-draw { animation: hmRise .9s .15s ease-out both; }
+.hm-mark { animation: hmRise .7s ease-out both; }
+/* while scrolling: each section rises in as it enters the screen; bars fill from the left, the dots of
+   "correct per dataset" travel along their line, numbers and stages appear one after another. Pure CSS (scroll-driven
+   animations); browsers without it show the page as it is. */
+@supports (animation-timeline: view()) {
+  .hm-sec { animation: hmRise linear both; animation-timeline: view(); animation-range: entry 0% entry 40%; }
+  .hm-big > div, .hm-stage { animation: hmRise linear both; animation-timeline: view(); }
+  .hm-big > div:nth-child(1), .hm-stage:nth-child(1) { animation-range: entry 10% entry 60%; }
+  .hm-big > div:nth-child(2), .hm-stage:nth-child(2) { animation-range: entry 20% entry 70%; }
+  .hm-big > div:nth-child(3), .hm-stage:nth-child(3) { animation-range: entry 30% entry 80%; }
+  .hm-big > div:nth-child(4), .hm-stage:nth-child(4) { animation-range: entry 40% entry 90%; }
+  /* done once the element is fully on screen, so nothing stays half-filled near the end of the page */
+  .hm-bar, .hm-mix .b, .hm-dot:not(.ax) .t { animation: hmFill linear both; animation-timeline: view(); animation-range: entry 10% entry 100%; }
+  .hm-dot .pt { animation: hmSlide linear both; animation-timeline: view(); animation-range: entry 10% entry 100%; }
+}
+@keyframes hmFill { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes hmSlide { from { transform: translateX(-60px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .hm-rise, .hm-draw, .hm-mark, .hm-sec, .hm-big > div, .hm-stage, .hm-bar,
+  .hm-mix .b, .hm-dot .t, .hm-dot .pt { opacity: 1; animation: none !important; clip-path: none; transform: none; } }
 /* ---- sections ---- */
 .hm-sec { margin: 84px 0 0 0; }
 .hm-kick { font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; opacity: .6; }
