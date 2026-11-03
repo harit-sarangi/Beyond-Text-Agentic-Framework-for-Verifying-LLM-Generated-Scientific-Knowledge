@@ -119,7 +119,8 @@ def signed(v, d=1):
     return f'{"+" if v > 0 else "−" if v < 0 else "±"}{abs(v):.{d}f}'
 
 
-def diff_table(rows_by_group):
+def diff_table(rows_by_group, follows=()):
+    """follows: labels of differences that only follow from another one (marked, not counted)."""
     trs = ""
     for g, rows in rows_by_group:
         if not rows:
@@ -129,7 +130,8 @@ def diff_table(rows_by_group):
             f'<tr class="{"cp-same" if same else "cp-diff"}"><td class="l">{esc(lab)}</td>'
             f'<td class="l cp-mono">{esc(a if a is not None else "not recorded")}</td>'
             f'<td class="l cp-mono">{esc(b if b is not None else "not recorded")}</td>'
-            f'<td class="l">{"" if same else "<span class=cp-pill>differs</span>"}</td></tr>' for lab, a, b, same in rows)
+            f'<td class="l">{"" if same else ("<span class=cp-tag>follows from it</span>" if (g, lab) in follows else "<span class=cp-pill>differs</span>")}</td></tr>'
+            for lab, a, b, same in rows)
     return (f'<table class="cp-tbl"><tr><th class="l">Model or setting</th><th class="l">A · {esc(ra)}</th>'
             f'<th class="l">B · {esc(rb)}</th><th class="l"></th></tr>{trs}</table>')
 
@@ -194,7 +196,7 @@ def forest(rows):
     order = list(dict.fromkeys(df["row"]))
     colour = alt.Color("verdict:N", scale=alt.Scale(domain=["better", "worse", "within chance"],
                                                     range=[UP, DOWN, "#8C8F95"]), legend=alt.Legend(title=None, orient="top"))
-    y = alt.Y("row:N", sort=order, title=None, axis=alt.Axis(labelLimit=320))
+    y = alt.Y("row:N", sort=order, title=None, axis=alt.Axis(labelLimit=320, labelOverlap=False))
     tip = [alt.Tooltip("measure:N"), alt.Tooltip("dataset:N"), alt.Tooltip("diff:Q", title="B − A", format="+.1f"),
            alt.Tooltip("lo:Q", title="range from", format="+.1f"), alt.Tooltip("hi:Q", title="range to", format="+.1f"),
            alt.Tooltip("A:Q", format=".1f"), alt.Tooltip("B:Q", format=".1f"), alt.Tooltip("verdict:N")]
@@ -267,11 +269,12 @@ TITLE = {"effect": "Yes: the same papers, run differently",
          "cached": "No: one run reused the other's stored answers"}
 with kit.card("cmp_diff"):
     kit.card_head("Step 1 · Can these runs be compared?", TITLE[mode])
-    changed = cmp["changed"]
-    what = ", ".join(f"{d[0].lower()}" for _, d in changed)
+    changed, follows = cmp["changed"], cmp.get("follows", [])
+    what = ", ".join(dict.fromkeys(f"{d[0].lower()}" for _, d in changed))
+    then = (" The rows marked \"follows from it\" are a result of that difference, not another one." if follows else "")
     if mode == "effect":
         st.caption(f"{len(shared)} papers are in both runs (A has {na}, B has {nb}); only these are compared, question "
-                   f"by question. What differs: {what}. "
+                   f"by question. What differs: {what}.{then} "
                    + ("One difference, so a change in the results below can be put down to it (or to chance)."
                       if len(changed) == 1 else "Several things differ, so a change below cannot be put down to one "
                       "of them alone."))
@@ -294,8 +297,10 @@ with kit.card("cmp_diff"):
     if cache and mode != "cached":
         st.caption(f"Run {' and '.join(cache)} was answered from the cache (billed almost nothing): on papers an earlier "
                    "run already did, it repeats that run's answers, so its results there are the same.")
-    if changed:
-        st.html(diff_table([(g, [d for gg, d in changed if gg == g]) for g, _ in cmp["groups"]]))
+    if changed or follows:
+        shown = changed + follows
+        st.html(diff_table([(g, [d for gg, d in shown if gg == g]) for g, _ in cmp["groups"]],
+                           follows={(g, d[0]) for g, d in follows}))
     with st.expander("All models, settings and the code version of both runs"):
         st.html(diff_table(cmp["groups"]))
 

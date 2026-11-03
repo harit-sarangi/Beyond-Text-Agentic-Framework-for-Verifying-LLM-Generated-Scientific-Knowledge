@@ -96,6 +96,17 @@ def code_version(data: dict) -> str | None:
     return (env.get("code_tag") or c[:7]) + (" + uncommitted changes" if env.get("code_uncommitted_changes") else "")
 
 
+def _follows(group: str, row: tuple, data_a: dict, data_b: dict) -> bool:
+    """A difference that only follows from another one, so it is shown but not counted: a model the settings left
+    unused (no judge -> judge model not used), and who sees images when only answering or judge changed."""
+    if group == "Models" and any(isinstance(v, str) and v.startswith("not used") for v in row[1:3]):
+        return True
+    if row[0] == "Agents see images":
+        sa, sb = data_a["config"].get("see_evidence"), data_b["config"].get("see_evidence")
+        return sa is not None and sa == sb
+    return False
+
+
 def comparability(data_a: dict, data_b: dict) -> dict:
     """What kind of comparison the two runs allow.
     effect:       the same papers, one or more settings differ -> paired differences (K1-K5 vs the default)
@@ -108,13 +119,15 @@ def comparability(data_a: dict, data_b: dict) -> dict:
               ("Settings", differences(rd.settings(data_a), rd.settings(data_b))),
               ("Code", differences([("Code version", code_version(data_a))], [("Code version", code_version(data_b))]))]
     changed = [(g, d) for g, rows in groups for d in rows if not d[3]]
+    follows = [(g, d) for g, d in changed if _follows(g, d, data_a, data_b)]
+    changed = [x for x in changed if x not in follows]
     shared = shared_papers(data_a, data_b)
     na, nb = len(data_a["papers"]), len(data_b["papers"])
     paired = len(shared) >= MIN_SHARED and len(shared) >= 0.5 * min(na, nb)
     mode = ("effect" if changed else "repeat") if paired else ("none" if changed else "replication")
     if mode == "repeat" and (from_cache(data_a) or from_cache(data_b)):
         mode = "cached"     # one run reused the other's stored answers: identical by construction, not a repeat
-    return {"mode": mode, "groups": groups, "changed": changed, "shared": shared, "papers": (na, nb)}
+    return {"mode": mode, "groups": groups, "changed": changed, "follows": follows, "shared": shared, "papers": (na, nb)}
 
 
 def _sums(questions, get):

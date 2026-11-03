@@ -104,3 +104,20 @@ def test_a_run_answered_from_the_cache_is_no_repeat(monkeypatch):
     a["papers"] = [{"doc": d, "billed": 0.01, "nominal": 0.01} for d in same]
     b["papers"] = [{"doc": d, "billed": 0.0, "nominal": 0.01} for d in same]
     assert cd.comparability(a, b)["mode"] == "cached"
+
+
+def test_k1_counts_one_difference_the_rest_follows_from_it():
+    # real settings/models functions: no judge -> judge model "not used", who sees images changes with it
+    same = [f"p{i}" for i in range(10)]
+    base = {"reasoner_mode": "routed", "see_evidence": True, "verbalize_figures": True, "repeat": 0, "max_retries": 2,
+            "models": {"auditor_model": "google/gemini-3.8-flash", "reasoning_model": "z-ai/glm-5.3-flash"},
+            "environment": {"code_commit": "6a9051c"}}
+    a = {"papers": [{"doc": d, "models_used": None} for d in same], "config": {**base, "audit_mode": "agentic"}}
+    k1 = {"papers": [{"doc": d, "models_used": None} for d in same], "config": {**base, "audit_mode": "none"}}
+    c = cd.comparability(a, k1)
+    assert c["mode"] == "effect"
+    assert [(g, d[0]) for g, d in c["changed"]] == [("Settings", "Judge")]
+    assert sorted(d[0] for _, d in c["follows"]) == ["Agents see images", "Judge"]
+    # K5: seeing itself changed -> a real difference, not one that follows
+    k5 = {"papers": [{"doc": d, "models_used": None} for d in same], "config": {**base, "audit_mode": "agentic", "see_evidence": False}}
+    assert [d[0] for _, d in cd.comparability(a, k5)["changed"]] == ["Agents see images"]
