@@ -263,6 +263,37 @@ def models(data: dict) -> list:
     return [(label, rec.get(role)) for role, label in ROLE_LABEL]
 
 
+def unused_models(data: dict) -> dict:
+    """role label -> why the run's settings left that model unused (a run records every model, used or not).
+    Only from recorded settings: the image check and CMCI are switched in .env and not recorded, so never here."""
+    c = data["config"]
+    out = {}
+    if c.get("audit_mode") == "none":
+        out["Judge"] = "not used (no judge)"
+    if c.get("verbalize_figures") is False:
+        out["Figure descriptions"] = "not used (figure descriptions off)"
+    return out
+
+
+def _seeing(c: dict):
+    """Who looks at figure and table images: only the answering agent (agentic, routed, hybrid answering)
+    and the agentic judge can; batch answering and the one-shot judge read text only."""
+    see = c.get("see_evidence")
+    if see is None:
+        return None
+    if not see:
+        return "off: text only"
+    agent = c.get("reasoner_mode") in ("agentic", "routed", "hybrid")
+    judge = c.get("audit_mode") == "agentic"
+    if agent and judge:
+        return "on: the answering agent and the judge"
+    if agent:
+        return "on: the answering agent (no agentic judge)"
+    if judge:
+        return "on: the judge only (batch answering reads text)"
+    return "no part looks at images (batch answering, no agentic judge)"
+
+
 def settings(data: dict) -> list:
     """(label, value or None) of the run's settings; None = not recorded."""
     c = data["config"]
@@ -275,7 +306,7 @@ def settings(data: dict) -> list:
     onoff = lambda v: None if v is None else ("on" if v else "off")
     rep = c.get("repeat")
     return [("Answering", mode.get(c.get("reasoner_mode"), c.get("reasoner_mode"))), ("Judge", j),
-            ("Agents see images", onoff(c.get("see_evidence"))), ("Figure descriptions", onoff(c.get("verbalize_figures"))),
+            ("Agents see images", _seeing(c)), ("Figure descriptions", onoff(c.get("verbalize_figures"))),
             ("Repeat", None if rep is None else ("no (normal run)" if not rep else f"repeat {rep}"))]
 
 

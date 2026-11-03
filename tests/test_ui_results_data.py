@@ -134,3 +134,37 @@ def test_cmci_marks_are_kept_outside_the_run(tmp_path, monkeypatch):
     assert rd.load_marks("final_A") == {"doc|q1": "real"}
     rd.save_mark("final_A", "doc", "q1", None)
     assert rd.load_marks("final_A") == {}
+
+
+def _setting(cfg, label):
+    return dict(rd.settings({"config": cfg}))[label]
+
+
+def test_models_the_settings_left_unused_are_named_not_shown_as_used():
+    # K1: a run records the judge model although no judge ran
+    assert rd.unused_models({"config": {"audit_mode": "none"}}) == {"Judge": "not used (no judge)"}
+    assert rd.unused_models({"config": {"audit_mode": "agentic", "verbalize_figures": False}}) == {
+        "Figure descriptions": "not used (figure descriptions off)"}
+    assert rd.unused_models({"config": {"audit_mode": "llm", "verbalize_figures": True}}) == {}
+    assert rd.unused_models({"config": {}}) == {}                  # not recorded: nothing claimed
+
+
+def test_who_sees_images_follows_answering_and_judge():
+    see = {"see_evidence": True}
+    assert _setting({**see, "reasoner_mode": "routed", "audit_mode": "agentic"}, "Agents see images") == \
+        "on: the answering agent and the judge"                                       # default, K4
+    assert _setting({**see, "reasoner_mode": "routed", "audit_mode": "none"}, "Agents see images") == \
+        "on: the answering agent (no agentic judge)"                                  # K1
+    assert _setting({**see, "reasoner_mode": "batch", "audit_mode": "agentic"}, "Agents see images") == \
+        "on: the judge only (batch answering reads text)"                             # K3
+    assert _setting({**see, "reasoner_mode": "batch", "audit_mode": "llm"}, "Agents see images").startswith(
+        "no part looks at images")                                                    # K2
+    assert _setting({"see_evidence": False, "reasoner_mode": "routed"}, "Agents see images") == "off: text only"  # K5
+    assert _setting({}, "Agents see images") is None                                  # not recorded
+
+
+def test_compare_shows_an_unused_judge_as_a_difference():
+    from ui import compare_data as cd
+    rows = dict(cd.model_rows({"config": {"audit_mode": "none", "models": {"auditor_model": "google/gemini-3.8-flash"}},
+                               "papers": []}))
+    assert rows["Judge"] == "not used (no judge)"

@@ -552,8 +552,11 @@ with st.container(key="res_summary"):
         def _cell(k, v):
             return f'<div class="bt-kpi"><div class="k">{esc(k)}</div><div style="font-size:13.5px;margin-top:2px">{v}</div></div>'
         sets = "".join(_cell(k, esc(v) if v else nr) for k, v in rd.settings(data))
-        mods_ = "".join(_cell(k, f'<span class="bt-mono">{esc(v.split("/")[-1])}</span>' if v else
-                              ('<span class="bt-mut">not used (no gold answers)</span>' if k == "Correctness judge" and no_gold else nr))
+        unused = rd.unused_models(data)
+        if no_gold:
+            unused["Correctness judge"] = "not used (no gold answers)"
+        mods_ = "".join(_cell(k, f'<span class="bt-mut">{esc(unused[k])}</span>' if k in unused else
+                              f'<span class="bt-mono">{esc(v.split("/")[-1])}</span>' if v else nr)
                         for k, v in rd.models(data))
         sub("How it ran", "how_ran")
         st.html('<div class="bt-card-e" style="margin-bottom:4px">Settings</div>'

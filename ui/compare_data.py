@@ -199,4 +199,5 @@ def short_model(m):
 
 
 def model_rows(data: dict) -> list:
-    return [(label, short_model(m)) for label, m in rd.models(data)]
+    unused = rd.unused_models(data)
+    return [(label, unused.get(label) or short_model(m)) for label, m in rd.models(data)]
