@@ -121,3 +121,21 @@ def test_k1_counts_one_difference_the_rest_follows_from_it():
     # K5: seeing itself changed -> a real difference, not one that follows
     k5 = {"papers": [{"doc": d, "models_used": None} for d in same], "config": {**base, "audit_mode": "agentic", "see_evidence": False}}
     assert [d[0] for _, d in cd.comparability(a, k5)["changed"]] == ["Agents see images"]
+
+
+def test_repeat_number_alone_makes_a_repeat_not_an_effect():
+    # final_A2 vs rep_R1: same setup, only --repeat differs -> a repeat (chance), shown but not counted as a change
+    same = [f"p{i}" for i in range(10)]
+    base = {"reasoner_mode": "routed", "audit_mode": "agentic", "see_evidence": True, "verbalize_figures": True,
+            "max_retries": 2, "models": {"auditor_model": "google/gemini-3.8-flash"},
+            "environment": {"code_commit": "6a9051c"}}
+    r0 = {"papers": [{"doc": d, "models_used": None} for d in same], "config": {**base, "repeat": 0}}
+    r1 = {"papers": [{"doc": d, "models_used": None} for d in same], "config": {**base, "repeat": 1}}
+    c = cd.comparability(r0, r1)
+    assert c["mode"] == "repeat"
+    assert c["changed"] == []
+    assert [(g, d[0]) for g, d in c["repeat"]] == [("Settings", "Repeat")]
+    # a real change together with a repeat number is still an effect of that change alone
+    k1 = {"papers": r1["papers"], "config": {**base, "repeat": 1, "audit_mode": "none"}}
+    assert cd.comparability(r0, k1)["mode"] == "effect"
+    assert [d[0] for _, d in cd.comparability(r0, k1)["changed"]] == ["Judge"]

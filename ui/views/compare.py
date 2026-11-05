@@ -119,8 +119,9 @@ def signed(v, d=1):
     return f'{"+" if v > 0 else "−" if v < 0 else "±"}{abs(v):.{d}f}'
 
 
-def diff_table(rows_by_group, follows=()):
-    """follows: labels of differences that only follow from another one (marked, not counted)."""
+def diff_table(rows_by_group, follows=(), repeat=()):
+    """follows: labels of differences that only follow from another one; repeat: the repeat number (both marked, not
+    counted)."""
     trs = ""
     for g, rows in rows_by_group:
         if not rows:
@@ -130,7 +131,7 @@ def diff_table(rows_by_group, follows=()):
             f'<tr class="{"cp-same" if same else "cp-diff"}"><td class="l">{esc(lab)}</td>'
             f'<td class="l cp-mono">{esc(a if a is not None else "not recorded")}</td>'
             f'<td class="l cp-mono">{esc(b if b is not None else "not recorded")}</td>'
-            f'<td class="l">{"" if same else ("<span class=cp-tag>follows from it</span>" if (g, lab) in follows else "<span class=cp-pill>differs</span>")}</td></tr>'
+            f'<td class="l">{"" if same else ("<span class=cp-tag>follows from it</span>" if (g, lab) in follows else "<span class=cp-tag>repeat</span>" if (g, lab) in repeat else "<span class=cp-pill>differs</span>")}</td></tr>'
             for lab, a, b, same in rows)
     return (f'<table class="cp-tbl"><tr><th class="l">Model or setting</th><th class="l">A · {esc(ra)}</th>'
             f'<th class="l">B · {esc(rb)}</th><th class="l"></th></tr>{trs}</table>')
@@ -269,7 +270,7 @@ TITLE = {"effect": "Yes: the same papers, run differently",
          "cached": "No: one run reused the other's stored answers"}
 with kit.card("cmp_diff"):
     kit.card_head("Step 1 · Can these runs be compared?", TITLE[mode])
-    changed, follows = cmp["changed"], cmp.get("follows", [])
+    changed, follows, repeat = cmp["changed"], cmp.get("follows", []), cmp.get("repeat", [])
     what = ", ".join(dict.fromkeys(f"{d[0].lower()}" for _, d in changed))
     then = (" The rows marked \"follows from it\" are a result of that difference, not another one." if follows else "")
     if mode == "effect":
@@ -279,7 +280,9 @@ with kit.card("cmp_diff"):
                       if len(changed) == 1 else "Several things differ, so a change below cannot be put down to one "
                       "of them alone."))
     elif mode == "repeat":
-        st.caption(f"Nothing differs, and {len(shared)} papers are in both runs. The differences below show chance: how "
+        st.caption(("The same setup was run again (only the repeat number differs: the models were asked anew)"
+                    if repeat else "Nothing differs")
+                   + f", and {len(shared)} papers are in both runs. The differences below show chance: how "
                    "much the results vary when nothing changes (the models do not answer exactly the same way twice). "
                    "A change between other runs smaller than this is not interpreted.")
     elif mode == "replication":
@@ -297,10 +300,10 @@ with kit.card("cmp_diff"):
     if cache and mode != "cached":
         st.caption(f"Run {' and '.join(cache)} was answered from the cache (billed almost nothing): on papers an earlier "
                    "run already did, it repeats that run's answers, so its results there are the same.")
-    if changed or follows:
-        shown = changed + follows
+    if changed or follows or repeat:
+        shown = changed + follows + repeat
         st.html(diff_table([(g, [d for gg, d in shown if gg == g]) for g, _ in cmp["groups"]],
-                           follows={(g, d[0]) for g, d in follows}))
+                           follows={(g, d[0]) for g, d in follows}, repeat={(g, d[0]) for g, d in repeat}))
     with st.expander("All models, settings and the code version of both runs"):
         st.html(diff_table(cmp["groups"]))
 
