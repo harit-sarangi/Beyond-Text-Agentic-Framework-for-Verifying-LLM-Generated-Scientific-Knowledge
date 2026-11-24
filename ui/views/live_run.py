@@ -13,7 +13,7 @@ from ui import corpus, kit, runs
 
 ss = st.session_state
 STATUS = {   # status -> (label, badge kind, plain explanation)
-    "running": ("Running", "info", "Working now. This page refreshes itself every few seconds."),
+    "running": ("Running", "info", "Working now. This part of the page refreshes itself every 15 seconds."),
     "paused": ("Paused", "unsupported", "Paused from the UI. Resume to continue with the next step."),
     "stopping": ("Stopping…", "contradicted", "Stop was requested. The run ends at the next safe point, after the step "
                                              "it is on (loading a model or finishing the current paper's step)."),
@@ -24,9 +24,36 @@ STATUS = {   # status -> (label, badge kind, plain explanation)
 }
 
 
-@st.cache_data(ttl=300, show_spinner=False)
+@st.cache_data(ttl=600, show_spinner=False)
+def _docs():
+    """All papers (one scan of 1,414 paper folders takes ~5 s when the app reads D: from WSL)."""
+    return corpus.scan_documents()
+
+
+@st.cache_data(ttl=600, show_spinner=False)
 def _datasets():
-    return {d.doc_id: corpus.DATASETS[d.dataset] for d in corpus.scan_documents().values()}
+    return {d.doc_id: corpus.DATASETS[d.dataset] for d in _docs().values()}
+
+
+@st.cache_data(ttl=600, show_spinner=False)
+def _doc_plan():
+    """{doc_id: (dataset, questions, planned s/question)} with the standard questions: the paper's own questions,
+    or the general questions for papers without any (as the runner asks them)."""
+    n_general = len(corpus.full_query_bank().get("_universal_queries") or []) or 8
+    return {d.doc_id: (d.dataset, d.n_benchmark or n_general, corpus.SECONDS_PER_Q[d.dataset])
+            for d in _docs().values()}
+
+
+def _standard_questions(cfg: dict) -> bool:
+    """True if the run asked each paper its standard questions (nothing added or replaced), so the number of
+    questions per paper is known in advance."""
+    src = cfg.get("query_source") or ""
+    return not (cfg.get("user_custom_queries") or cfg.get("paper_specific_queries") or cfg.get("custom_queries")
+                or cfg.get("question_plan_content") or cfg.get("include_universal_with_benchmark")
+                or src.startswith(("Custom", "Add Custom")))
+
+
+REFRESH_SECONDS = 15        # papers take 1-5 minutes; refreshing more often only made the page dim (Oct 19)
 
 
 def _fmt_secs(s):
@@ -50,17 +77,24 @@ if ss.get("lr_run_next") in ids:            # a queued run has started: follow i
 if ss.get("lr_run") not in ids:
     ss.lr_run = (active[0] if active else all_runs[0]).run_id
 c1, c2 = st.columns([3, 1], vertical_alignment="bottom")
-c1.selectbox("Run", ids, key="lr_run",
-             format_func=lambda i: next(f"{r.run_id}  ·  {r.source}  ·  {STATUS[r.status][0].lower()}  ·  "
-                                        f"{len(r.summaries)}/{r.total} papers" for r in all_runs if r.run_id == i))
+def _run_label(run_id):
+    """The picker shows only what does not change (it is drawn once per page load); the live status and
+    counts are in the card below, which refreshes itself."""
+    r = next((r for r in all_runs if r.run_id == run_id), None)
+    if r is None:
+        return run_id
+    when = datetime.fromtimestamp(r.started).strftime("%b %d, %H:%M") if r.started else ""
+    return "  ·  ".join(x for x in (r.run_id, r.source, f"started {when}" if when else "") if x)
+
+
+c1.selectbox("Run", ids, key="lr_run", format_func=_run_label)
 c2.page_link("views/new_run.py", label="Start a new run", icon=":material/play_circle:")
 
 
-@st.fragment(run_every=4 if active else None)
 def _copy_to_new_run(cfg: dict, run_id: str):
     """Fills New run with a run's papers, questions, settings and models (then opens it at step 4)."""
     from src.pipeline_core import MODEL_ROLES
-    docs = corpus.scan_documents()
+    docs = _docs()
     ss.nr_selected = [d for d in cfg.get("doc_ids", []) if d in docs]
     for key, rk, default in (("nr_reasoner", "reasoner_mode", "routed"), ("nr_audit", "audit_mode", "agentic"),
                              ("nr_retries", "max_retries", 2), ("nr_see", "see_evidence", True),
@@ -122,7 +156,7 @@ def run_actions(run, tot):
                            "processed with the recorded settings. If the settings or the code changed, the command "
                            "refuses and says why.")
         else:
-            path_of = lambda d, _docs=corpus.scan_documents(): _docs[d].path if d in _docs else None
+            path_of = lambda d, _all=_docs(): _all[d].path if d in _all else None
             config, problems, n = run_resume.ui_continue_config(run.folder, path_of)
             label = (f"Retry {tot['failed']} failed paper{'s' if tot['failed'] != 1 else ''}" if retry
                      else f"Continue this run ({n} paper{'s' if n != 1 else ''} left)")
@@ -143,6 +177,7 @@ def run_actions(run, tot):
         _copy_to_new_run({**run.config, "doc_ids": run.doc_ids}, run.run_id)   # doc_ids: also older runs
 
 
+@st.fragment(run_every=REFRESH_SECONDS if active else None)
 def live_view():
     run = runs.load_run(next(r.folder for r in all_runs if r.run_id == ss.lr_run), pipeline_runner.get_status())
     now = pipeline_runner.get_status()
@@ -150,19 +185,22 @@ def live_view():
         ss.lr_run_next = now["run_timestamp"]      # the run that was queued behind this one has started
         st.rerun(scope="app")
     rows = runs.paper_rows(run, _datasets())
-    tot = runs.totals(run, rows)
+    tot = runs.totals(run, rows, _doc_plan() if _standard_questions(run.config) else None)
     label, kind, explanation = STATUS[run.status]
     if run.status == "stopped":
         label = "Stopped by User" if run.stop_kind == "user" else "Stopped: API problem"
 
     # --- status card -----------------------------------------------------------------------------
-    with st.container(border=True):
+    with kit.card("run_status"):
         h1, h2 = st.columns([3, 2], vertical_alignment="center")
         with h1:
             kit.badge(label, kind)
             st.markdown(f"**{run.run_id}** — started from the {run.source}"
                         + (f" on {datetime.fromtimestamp(run.started):%a %d %b, %H:%M}" if run.started else ""))
             st.caption(runs.outcome_text(run, tot))
+            if run.status == "stopped" and run.stop_kind == "api" and run.note:
+                with st.expander("Technical details", icon=":material/code:"):
+                    st.code(run.note, language=None, wrap_lines=True)
             if pipeline_runner.queued():
                 st.info("A new run is queued. It starts automatically as soon as this run has stopped, and it "
                         "reuses the scoring models loaded here.", icon=":material/schedule:")
@@ -191,9 +229,16 @@ def live_view():
         m1, m2, m3, m4, m5 = st.columns(5)
         m1.metric("Done", tot["done"])
         m2.metric("Failed", tot["failed"], help="Papers that failed are skipped; the run continues with the next one.")
-        m3.metric("Elapsed", _fmt_secs(tot["elapsed"]))
+        m3.metric("Working time", _fmt_secs(tot["working"] or tot["elapsed"]),
+                  help="Time spent processing papers, added up over all sessions of this run; pauses between "
+                       "sessions (for example waiting for the weekly budget reset) are not counted. "
+                       f"Since the first start: {_fmt_secs(tot['elapsed'])}"
+                       + (f"; this session ({tot['sessions']} so far): {_fmt_secs(tot['session'])}."
+                          if tot["sessions"] > 1 else "."))
         m4.metric("Time left", _fmt_secs(tot["eta"]) if run.status in ("running", "paused") else "–",
-                  help="Average time of the finished papers × papers left.")
+                  help="For each dataset: its time per question in this run (once 3 of its papers are done) × "
+                       "its questions still to ask. Datasets not reached yet use the planned time, adjusted to how "
+                       "fast this run is so far. Runs with your own questions: average time per paper × papers left.")
         m5.metric("Billed so far", f"${tot['billed']:.2f}",
                   help=f"What OpenRouter charged. Without stored answers it would have cost ${tot['nominal']:.2f} "
                        "(nominal); stored answers from earlier runs are free.")
@@ -203,7 +248,8 @@ def live_view():
     t1, t2, t3 = st.tabs(["Papers", "What happened", "Full log"])
     with t1:
         df = pd.DataFrame(rows)
-        states = [s for s in ("in progress", "failed", "done", "waiting", "not run") if s in set(df["State"])]
+        states = [s for s in ("in progress", "failed", "done", "waiting", "waiting (redo)", "not run",
+                              "not run (failed earlier)") if s in set(df["State"])]
         f1, f2 = st.columns(2)
         pick_state = f1.multiselect("Show", states, default=states, key="lr_states")
         dsets = sorted(x for x in df["Dataset"].unique() if x)
@@ -212,13 +258,15 @@ def live_view():
         cols = [c for c in ("No.", "Paper", "Dataset", "State", "Judge", "Questions", "Correct", "Faithfulness",
                             "Time (s)", "Billed", "Note") if c in view.columns]
         st.dataframe(
-            view[cols], hide_index=True, width="stretch", height=min(36 * (len(view) + 1) + 2, 560),
+            view[cols], hide_index=True, placeholder="", width="stretch", height=min(36 * (len(view) + 1) + 2, 560),
             column_config={
                 "Paper": st.column_config.TextColumn(width="medium"),
-                "Judge": st.column_config.TextColumn(help="Did the judge accept every answer after the last attempt?"),
+                "Judge": st.column_config.TextColumn(help="After the last attempt: did the judge accept every answer "
+                                                          "(all accepted) or reject some (some rejected)?"),
                 "Correct": st.column_config.ProgressColumn("Correct", format="percent", min_value=0, max_value=1,
-                                                           help="Share of answers the correctness judge marked right "
-                                                                "(papers with gold answers only)."),
+                                                           help="Share of answers right against the gold answer: the "
+                                                                "correctness judge's verdicts, or for ORKG EmpiRE the label "
+                                                                "accuracy (papers with gold answers only)."),
                 "Faithfulness": st.column_config.NumberColumn(format="%.1f%%",
                                                               help="Share of answer claims supported by the cited evidence."),
                 "Billed": st.column_config.NumberColumn(format="$%.3f"),

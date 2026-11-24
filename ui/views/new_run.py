@@ -11,7 +11,7 @@ import streamlit as st
 from src import pipeline_core as core
 from src.utils.cost_tracker import AVAILABLE_MODELS, normalize_model_name
 from src.utils.pipeline_runner import CUSTOM_ADD, CUSTOM_ONLY, compose_doc_queries, pipeline_runner
-from ui import corpus, kit
+from ui import corpus, home_data, kit, question_sets as qsets
 from ui.glossary import GLOSSARY, help_text, short
 
 ss = st.session_state
@@ -32,12 +32,14 @@ for key, value in {"nr_step": 1, "nr_table_n": 0, "nr_dl_report": None, "nr_sele
 for key in [k for k in list(ss.keys()) if isinstance(k, str) and k.startswith("nr_")
             and not k.startswith(("nr_uploader_", "nr_qfile_", "nr_pqfile_", "nr_table", "nr_go_", "nr_nav_",
                                   "nr_pq_del_", "nr_pq_clear_", "nr_dl", "nr_only_", "nr_universal_na",
-                                  "nr_copied_dismiss"))]:
+                                  "nr_copied_dismiss", "nr_set_all_use", "nr_set_all_save", "nr_set_pp_use",
+                                  "nr_set_pp_save"))]:
     ss[key] = ss[key]
 
 
-@st.cache_data(ttl=120, show_spinner=False)
+@st.cache_data(ttl=600, show_spinner=False)
 def _docs():
+    """All papers; cleared at once after an upload (one scan takes ~5 s when the app reads D: from WSL)."""
     return corpus.scan_documents()
 
 
@@ -54,6 +56,10 @@ def _budget():
 @st.cache_data(ttl=600, show_spinner=False)
 def _bank():
     return corpus.full_query_bank()
+
+
+INLINE_IDS = 60          # longer selections go into a file the command reads (a terminal line stays short)
+MD_DOLLAR = "\\$"        # a dollar sign in Markdown text (two of them would start maths formatting)
 
 
 def _add(ids):
@@ -108,7 +114,7 @@ def repeat_note(source: str):
         if len(hits) > 8:
             st.caption(f"... and {len(hits) - 8} more (see step 4).")
 has_gold_judging = any(q.get("judge_correctness") and q.get("ground_truth") for p in plan.values() for q, _ in p)
-any_unread = any(not d.extracted for d in sel)
+any_unread = any(not d.extracted or corpus.figures_to_describe(d) for d in sel)   # figures to describe
 models = {role: normalize_model_name(ss[f"nr_model_{role}"]) for role in core.MODEL_ROLES}
 need_image = corpus.image_roles(ss.nr_see)
 gold_replaced = any(d.dataset in ("docbench", "vectara") for d in sel) and not has_gold_judging
@@ -170,8 +176,8 @@ if ss.get("nr_copied_from"):
         st.rerun()
 
 nav, main = st.columns([1, 3.3], gap="large")
-with nav:
-    st.markdown('<p class="bt-eyebrow">Steps</p>', unsafe_allow_html=True)
+with nav, kit.card("steps"):
+    st.html('<p class="bt-kick">Steps</p>')
     for n, name in STEPS.items():
         flag = any(s == n for s, _ in blockers) and n != 4
         st.button(f"{n}   {name}   ·   {summaries[n]}", key=f"nr_nav_{n}", on_click=_go, args=(n,),
@@ -195,7 +201,7 @@ def nav_buttons(step):
 # STEP 1 - DOCUMENTS
 # ------------------------------------------------------------------------------------------------
 def step_documents():
-    st.subheader("1 · Documents", anchor=False)
+    kit.card_head("Step 1 of 4", "Documents")
     st.caption("Add papers from a dataset, your own files, or a search. Everything you add from any source goes "
                "into one selection, so dataset papers and your own papers can be run together.")
     source = st.segmented_control("Where do the papers come from?", ["From a dataset", "Upload files", "Search all papers"],
@@ -341,7 +347,7 @@ def step_documents():
 # STEP 2 - QUESTIONS
 # ------------------------------------------------------------------------------------------------
 def step_questions():
-    st.subheader("2 · Questions", anchor=False)
+    kit.card_head("Step 2 of 4", "Questions")
     st.caption("Three kinds of questions, combined per paper. Parts that do not apply are greyed out. "
                "The exact list per paper is shown in step 4.")
     any_benchmark = any(d.n_benchmark for d in sel)
@@ -409,6 +415,29 @@ def step_questions():
         if c2.button("Remove file questions", disabled=off):
             ss.nr_file_questions = []
             st.rerun()
+    saved_all = [x for x in qsets.load() if x["scope"] == "all"]
+
+    def _use_set_all():
+        chosen = next((x for x in saved_all if x["name"] == ss.get("nr_set_all")), None)
+        if chosen:
+            ss.nr_file_questions = list(ss.nr_file_questions) + qsets.for_all_papers(chosen)
+            if ss.nr_custom_mode == "none":
+                ss.nr_custom_mode = "add"
+
+    with st.expander("Saved question sets (Questions page)", icon=":material/bookmarks:"):
+        u1, u2 = st.columns([3, 1], vertical_alignment="bottom")
+        u1.selectbox("Use a saved set", [x["name"] for x in saved_all], key="nr_set_all",
+                     format_func=lambda n: f"{n} · {len(next(x for x in saved_all if x['name'] == n)['questions'])} questions",
+                     placeholder="No sets for all papers yet" if not saved_all else "Choose a set", index=None,
+                     disabled=not saved_all)
+        u2.button("Use it", key="nr_set_all_use", on_click=_use_set_all, disabled=not ss.get("nr_set_all"),
+                  width="stretch", help="Adds the set's questions to the questions below (switches B to 'Add').")
+        v1, v2 = st.columns([3, 1], vertical_alignment="bottom")
+        name = v1.text_input("Save the questions below as a set", key="nr_set_all_name", disabled=not custom_all,
+                             placeholder="Name of the set" if custom_all else "Enter or upload questions first")
+        if v2.button("Save", key="nr_set_all_save", disabled=not (custom_all and name.strip()), width="stretch"):
+            qsets.save(qsets.upsert(qsets.load(), name, "all", custom_all))
+            st.toast(f"Saved the set '{name.strip()}' ({len(custom_all)} questions).")
     if not off and custom_all:
         st.markdown(f"**{len(custom_all)} question{'s' if len(custom_all) != 1 else ''} for every paper**")
         with st.container(border=True):
@@ -437,6 +466,32 @@ def step_questions():
                 lst.append({**q, "query_id": f"target_q{len(lst) + 1}"})
         ss.nr_pq_n += 1          # empties the text box
         st.rerun()
+    saved_pp = [x for x in qsets.load() if x["scope"] == "papers"]
+    with st.expander("Saved question sets for chosen papers (Questions page)", icon=":material/bookmarks:"):
+        u1, u2 = st.columns([3, 1], vertical_alignment="bottom")
+        pick_pp = u1.selectbox("Use a saved set", [x["name"] for x in saved_pp], key="nr_set_pp", index=None,
+                               placeholder="No sets for chosen papers yet" if not saved_pp else "Choose a set",
+                               disabled=not saved_pp or no_sel,
+                               format_func=lambda n: f"{n} · {len(next(x for x in saved_pp if x['name'] == n)['questions'])} questions")
+        if u2.button("Use it", key="nr_set_pp_use", disabled=not pick_pp, width="stretch",
+                     help="Each question goes to its paper; papers of the set that are not selected are skipped."):
+            chosen = next(x for x in saved_pp if x["name"] == pick_pp)
+            got, skipped = qsets.for_papers(chosen, ss.nr_selected)
+            for did, qs in got.items():
+                lst = ss.nr_paper_questions.setdefault(did, [])
+                for q in qs:
+                    lst.append({**q, "query_id": f"target_q{len(lst) + 1}"})
+            ss.nr_pq_report = (None, sum(len(v) for v in got.values()), skipped)
+            st.rerun()
+        have_pp = any(ss.nr_paper_questions.get(d) for d in ss.nr_selected)
+        v1, v2 = st.columns([3, 1], vertical_alignment="bottom")
+        name_pp = v1.text_input("Save the questions of the chosen papers as a set", key="nr_set_pp_name",
+                                disabled=not have_pp,
+                                placeholder="Name of the set" if have_pp else "Add questions for papers first")
+        if v2.button("Save", key="nr_set_pp_save", disabled=not (have_pp and name_pp.strip()), width="stretch"):
+            rows = [{**q, "doc_id": d} for d in ss.nr_selected for q in ss.nr_paper_questions.get(d, [])]
+            qsets.save(qsets.upsert(qsets.load(), name_pp, "papers", rows))
+            st.toast(f"Saved the set '{name_pp.strip()}' ({len(rows)} questions).")
     pf = st.file_uploader("Or upload a file that assigns questions to papers (CSV or JSON with 'doc_id' and 'question')",
                           type=["csv", "json"], key=f"nr_pqfile_{ss.nr_pq_n}", disabled=no_sel,
                           help="CSV columns: doc_id, question (optional query_id, ground_truth). JSON: a list of "
@@ -502,7 +557,7 @@ JUDGE_LABELS = {"agentic": "Agentic judge — one check per answer (default)",
 
 
 def step_settings():
-    st.subheader("3 · Settings", anchor=False)
+    kit.card_head("Step 3 of 4", "Settings")
     st.caption("Already set to the evaluated defaults. Hover over the (?) for what each setting does.")
     c1, c2 = st.columns(2)
     c1.selectbox("Answering", list(REASONER_LABELS), format_func=REASONER_LABELS.get, key="nr_reasoner",
@@ -564,18 +619,29 @@ STAGE_LABEL = {"answering": "Answering", "judge": "Judge", "image_check": "Image
 
 
 def step_start():
-    st.subheader("4 · Check and start", anchor=False)
-    bud = _budget()
+    kit.card_head("Step 4 of 4", "Check and start")
+    # both limits: the key's weekly limit and the monthly cap of the organisation behind the key (as on Home)
+    bud = home_data.budget_view(_budget(), home_data.monthly_cap())
     m1, m2, m3, m4, m5 = st.columns(5)
     m1.metric("Papers", len(sel))
     m2.metric("Questions", tot_q)
     m3.metric("Estimated cost", f"${(tot_lo + tot_hi) / 2:.2f}", help=help_text("estimate"),
-              delta=f"range ${tot_lo:.2f} – ${tot_hi:.2f}", delta_color="off", delta_arrow="off")
+              delta=f"range {MD_DOLLAR}{tot_lo:.2f} – {MD_DOLLAR}{tot_hi:.2f}", delta_color="off", delta_arrow="off")
     m4.metric("Estimated time", corpus.fmt_seconds(tot_sec) if sel else "–", help=help_text("estimate"))
-    if bud.get("left") is not None:
-        m5.metric("Budget left this week", f"${bud['left']:.2f}", help=f"OpenRouter key limit. Resets {bud.get('reset')}.")
+    if bud["ok"] and bud["usable"] is not None:
+        parts = [f"weekly limit of the key: {MD_DOLLAR}{bud['week_left']:.2f} left"
+                 + (f", resets {bud['week_reset']}" if bud.get("week_reset") else "")
+                 if bud["week_left"] is not None else "no weekly limit on the key"]
+        if bud["month_left"] is not None:
+            parts.append(f"monthly cap of the organisation: {MD_DOLLAR}{bud['month_left']:.2f} left of "
+                         f"{MD_DOLLAR}{bud['month_cap']:.2f}" + (f", resets {bud['month_reset']}" if bud.get("month_reset")
+                                                                  else ""))
+        m5.metric("Budget you can spend now", f"${bud['usable']:.2f}",
+                  help="The smaller of the two limits: " + "; ".join(parts) + ". The organisation's own count of the "
+                       "month can be slightly higher than the key's.")
     else:
-        m5.metric("Budget left this week", "unknown", help="The key status could not be read (offline or no key).")
+        m5.metric("Budget you can spend now", "unknown" if not bud["ok"] else "no limit",
+                  help=bud["text"] if not bud["ok"] else "No spending limit is set on the key.")
 
     if sel:
         st.markdown("**Questions per paper** — exactly what will be asked (built by the same code the run uses)")
@@ -625,9 +691,17 @@ def step_start():
         c1.error(msg)
         if step_no != 4:
             c2.button(f"Go to step {step_no}", key=f"nr_go_fix_{step_no}", on_click=_go, args=(step_no,), width="stretch")
-    if not blockers and bud.get("left") is not None and tot_hi > bud["left"]:
-        st.warning(f"The estimate (up to ${tot_hi:.2f}) may exceed the budget left this week (${bud['left']:.2f}). "
-                   "If the budget runs out, the run stops; finished papers are kept.")
+    usable = bud.get("usable") if bud["ok"] else None
+    limit = "monthly cap" if bud.get("binding") == "month" else "weekly limit"
+    when = (bud.get("month_reset") if bud.get("binding") == "month" else bud.get("week_reset")) or "the next reset"
+    if not blockers and usable is not None and usable <= 0:
+        st.error(f"No budget left: the {limit} is used up until {when}. Paid calls fail, so the run stops at the first "
+                 "one; papers whose answers are all stored from earlier runs still finish (free).",
+                 icon=":material/block:")
+    elif not blockers and usable is not None and (bud.get("low") or tot_hi > usable):
+        st.warning(f"Only {MD_DOLLAR}{usable:.2f} can be spent now (the {limit}, until {when}); the estimate is up to "
+                   f"{MD_DOLLAR}{tot_hi:.2f}. If the budget runs out, the run stops; finished papers are kept and the "
+                   "same run continues after the reset.", icon=":material/warning:")
 
     kit.models_status_caption()
     c1, c2 = st.columns([1, 2], vertical_alignment="center")
@@ -647,9 +721,12 @@ def step_start():
                                               [k for k in ss.nr_paper_only if ss.nr_paper_questions.get(k)])
         if plan_path:
             flags.append(f"--question-plan {plan_path}")
-        ids = " ".join(d.doc_id for d in sel[:60])
+        sel_path = corpus.save_selection([d.doc_id for d in sel]) if len(sel) > INLINE_IDS else None
+        ids = f"$(cat {sel_path})" if sel_path else " ".join(d.doc_id for d in sel)
         st.code("python evaluate_multi_papers.py " + " ".join(flags) + (f" --doc-ids {ids}" if ids else ""), language="bash")
-        st.caption("The same run from the command line." + (" Only the first 60 paper IDs are listed." if len(sel) > 60 else "")
+        st.caption("The same run from the command line (WSL / Linux shell)."
+                   + (f" All {len(sel)} selected paper IDs are saved in {sel_path}, one per line; the shell reads them "
+                      "into --doc-ids, so the command runs exactly this selection." if sel_path else "")
                    + (f" Your own questions are saved in {plan_path} and asked exactly as in the UI." if plan_path else ""))
     if start:
         cfg = {
@@ -672,6 +749,6 @@ def step_start():
             st.error("A run is already in progress.")
 
 
-with main:
+with main, kit.card("step"):
     {1: step_documents, 2: step_questions, 3: step_settings, 4: step_start}[ss.nr_step]()
     nav_buttons(ss.nr_step)

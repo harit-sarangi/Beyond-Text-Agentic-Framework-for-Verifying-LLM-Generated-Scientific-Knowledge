@@ -229,6 +229,38 @@ STAGE_COST = {
 STAGE_COST["vectara_noq"] = STAGE_COST["own"] = STAGE_COST["vectara"]
 CORRECTNESS_PER_GOLD_Q = 0.00147
 FIGURES_PER_NEW_PAPER = 0.008
+USD_PER_FIGURE = 0.0003      # one figure description with the default model (measured Oct 20-21)
+_FIG_CACHE = {}              # manifest path -> (mtime, figures without a usable description, checked at)
+FIG_RECHECK_SECONDS = 60     # New run asks for every selected paper on every click: check the file at most this often
+
+
+def _described(pv) -> bool:
+    """A stored figure description that is real: not a parse error and not the "File not found" placeholder
+    stored by runs before the F76 fix (such figures are described again by the next run)."""
+    return bool(pv) and pv.get("figure_type") != "parse_error"         and str(pv.get("key_trend", "")).strip().lower() != "file not found"
+
+
+def figures_to_describe(doc) -> int:
+    """Figures of a paper read before that still have no usable description: the next run describes them
+    (one vision call each). 0 for papers never read (their figures are estimated per paper)."""
+    if not doc.extracted:
+        return 0
+    mp = os.path.join(EXTRACTED_DIR, doc.doc_id, "extracted_manifest.json")
+    hit = _FIG_CACHE.get(mp)
+    now = time.time()
+    if hit and now - hit[2] < FIG_RECHECK_SECONDS:      # checked a moment ago: no file access at all
+        return hit[1]
+    try:
+        mtime = os.path.getmtime(mp)
+    except OSError:
+        return 0
+    if hit and hit[0] == mtime:
+        _FIG_CACHE[mp] = (mtime, hit[1], now)
+        return hit[1]
+    images = (_load_json(mp, {}).get("modalities") or {}).get("images", [])
+    n = sum(1 for im in images if not _described(im.get("parsed_vision")))
+    _FIG_CACHE[mp] = (mtime, n, now)
+    return n
 SECONDS_PER_Q = {"orkg": 4.6, "docbench": 9.1, "vectara": 6.0, "vectara_noq": 6.0, "own": 6.0}
 FIRST_READING_SECONDS = 60.0
 STAGE_ROLE = {"answering": "reasoning_model", "judge": "auditor_model", "image_check": "visual_support_model",
@@ -262,8 +294,8 @@ the cost of every stage was recorded. Per question, in thousandths of a dollar:
 | Image check | 0.09 | 0.42 | 1.62 |
 | Conflict check | 0.02 | 0.23 | 0.49 |
 
-Plus 1.47 per question with a gold answer (correctness judge) and 8 per paper read for the first time
-(figure descriptions).
+Plus 1.47 per question with a gold answer (correctness judge), and for figure descriptions 8 per paper read
+for the first time or 0.3 per figure of a paper read before that has no description yet.
 
 **Your run.** For each paper: number of planned questions x these numbers, then
 
@@ -301,7 +333,8 @@ def estimate_doc(doc: Doc, queries: list, models: dict, defaults: dict, s: dict)
         "cmci": n * c["cmci"] * ratio["cmci"],
         "correctness": sum(1 for q in queries if q.get("judge_correctness") and q.get("ground_truth"))
                        * CORRECTNESS_PER_GOLD_Q * ratio["correctness"],
-        "figures": FIGURES_PER_NEW_PAPER * ratio["figures"] if (not doc.extracted and s["verbalize"]) else 0.0,
+        "figures": ((FIGURES_PER_NEW_PAPER if not doc.extracted else figures_to_describe(doc) * USD_PER_FIGURE)
+                    * ratio["figures"]) if s["verbalize"] else 0.0,
     }
     usd = sum(stages.values())
     sec = n * SECONDS_PER_Q[doc.dataset] * (ANSWERING_MODE[s["reasoner"]] if s["reasoner"] == "agentic" else 1)
@@ -325,13 +358,17 @@ def fmt_seconds(s: float) -> str:
 # Budget and model capabilities (OpenRouter)
 # ------------------------------------------------------------------------------------------------
 def budget() -> dict:
-    """Remaining weekly API budget (OpenRouter key info). {} if it cannot be read. Never returns the key."""
+    """Remaining weekly API budget and this month's spending (OpenRouter key info). {} if it cannot be read.
+    Never returns the key."""
     try:
         from check_api_budget import key_status, next_reset
         d = key_status()
         reset = next_reset(d.get("limit_reset") or "")
+        month_reset = next_reset("monthly")
         return {"limit": d.get("limit"), "left": d.get("limit_remaining"), "week": d.get("usage_weekly"),
-                "reset": reset.astimezone().strftime("%a %d %b, %H:%M") if reset else None}
+                "reset": reset.astimezone().strftime("%a %d %b, %H:%M") if reset else None,
+                "month": d.get("usage_monthly"),
+                "month_reset": month_reset.astimezone().strftime("%a %d %b, %H:%M") if month_reset else None}
     except BaseException:   # key_status raises SystemExit when no key is configured
         return {}
 
@@ -339,9 +376,24 @@ def budget() -> dict:
 _MODELS_CACHE = os.path.join(CACHE_DIR, "openrouter_models.json")
 
 
+_CATALOG_MEMO = {"at": 0.0, "data": None}
+CATALOG_MEMO_SECONDS = 600
+
+
 def model_catalog() -> dict:
     """{model_id: {"name", "image": bool, "prompt", "completion", "context"}} from OpenRouter's public
-    model list (no key needed), cached for 7 days. {} if offline."""
+    model list (no key needed), cached for 7 days on disk and for 10 minutes in memory: the cost estimate asks
+    for it 12 times per selected paper, so 456 papers read the file 5,472 times per click (33 s from WSL)."""
+    now = time.time()
+    if _CATALOG_MEMO["data"] and now - _CATALOG_MEMO["at"] < CATALOG_MEMO_SECONDS:
+        return _CATALOG_MEMO["data"]
+    data = _model_catalog_from_disk_or_web()
+    if data:
+        _CATALOG_MEMO.update(at=now, data=data)
+    return data
+
+
+def _model_catalog_from_disk_or_web() -> dict:
     try:
         if os.path.exists(_MODELS_CACHE) and time.time() - os.path.getmtime(_MODELS_CACHE) < 7 * 86400:
             return _load_json(_MODELS_CACHE, {})
@@ -384,8 +436,8 @@ def role_used(role: str, has_gold_judging: bool, audit_mode: str, verbalize_figu
     if role == "vision_model" and not verbalize_figures:
         return False, "figure descriptions are switched off"
     if role == "vision_model" and not any_unread:
-        return False, ("all selected papers were read before; their figure descriptions are stored and reused "
-                       "(a different model here would only apply to new papers)")
+        return False, ("every figure of the selected papers already has a description; the stored descriptions "
+                       "are reused")
     return True, ""
 
 
@@ -456,6 +508,20 @@ def full_query_bank() -> dict:
     for f in ("data/benchmark_queries_orkg.json", "data/benchmark_queries_docbench.json"):
         bank.update(_load_json(f, {}))
     return bank
+
+
+def save_selection(doc_ids: list) -> str:
+    """Saves a paper selection for the CLI, one ID per line, and returns the path; the command reads it with
+    --doc-ids $(cat <path>). Named by a hash of the content, like the question plans, so the same selection
+    always gives the same file. Kept in data/question_plans, which the main folder shares."""
+    import hashlib
+    text = "\n".join(doc_ids) + "\n"
+    path = f"data/question_plans/selection_{hashlib.sha1(text.encode('utf-8')).hexdigest()[:10]}.txt"
+    if not os.path.exists(path):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8", newline="\n") as f:      # Linux line ends: read by the WSL shell
+            f.write(text)
+    return path
 
 
 def save_question_plan(mode: str, all_papers: list, paper_questions: dict, only_these: list):
